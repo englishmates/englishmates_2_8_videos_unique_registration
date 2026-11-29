@@ -310,8 +310,8 @@ async function hasActiveEnrollment(uid, courseId) {
 async function adminDashboard() {
   const [courses, enrollments, payments] = await Promise.all([
     col('lmsCourses').get(),
-    col('enrollments').limit(300).get(),
-    col('payments').limit(300).get()
+    col('enrollments').orderBy('updatedAt', 'desc').limit(300).get(),
+    col('payments').orderBy('updatedAt', 'desc').limit(300).get()
   ]);
   const courseMap = new Map(courses.docs.map(d => [d.id, d.data()]));
   const enrollmentRows = enrollments.docs.map(d => {
@@ -322,7 +322,7 @@ async function adminDashboard() {
     item.progressPercent = item.totalLessons ? Math.min(100, Math.round(item.completedLessons * 100 / item.totalLessons)) : 0;
     return item;
   });
-  const sortRecent = a => a.sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+  const sortRecent = a => a.sort((x, y) => String(y.updatedAt || y.createdAt || '').localeCompare(String(x.updatedAt || x.createdAt || '')));
   return {
     courses: courses.docs.map(d => {
       const item = serialize(d);

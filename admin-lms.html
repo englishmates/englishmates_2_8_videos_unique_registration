@@ -89,8 +89,8 @@
 <h2 class="text-xl font-black">Send course announcement</h2><p class="muted text-sm mt-1">Send an update to students with active access for one course.</p><form id="announcementForm" class="grid gap-3 mt-4"><select name="courseId" id="announcementCourse" required class="field rounded-xl px-3 py-3"><option value="">Choose a course</option></select><input name="title" required maxlength="140" placeholder="Announcement title" class="field rounded-xl px-3 py-3"><textarea name="message" required minlength="5" maxlength="600" rows="3" placeholder="Announcement message" class="field rounded-xl px-3 py-3"></textarea><button class="btn rounded-xl px-5 py-3 font-bold">Send announcement</button></form>
 </section>
 <section class="panel rounded-2xl p-5 md:p-6">
-<h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access.</p>
-<input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
+<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access. Review buttons appear after the learner submits payment details.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
+<p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
 </div>
 </section>
@@ -103,6 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const adminEmail = 'bddayma12@gmail.com';
   function slug(s) { return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0,72); }
   function setMessage(message, error) { $('adminMessage').textContent = message || ''; $('adminMessage').className = 'text-sm mt-4 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
+  function setEnrollmentMessage(message, error) { $('enrollmentMessage').textContent = message || ''; $('enrollmentMessage').className = 'text-sm mt-3 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
   async function load() {
     const result = await LMS.api('admin-dashboard');
     data = result;
@@ -118,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('enrollmentList').innerHTML = data.enrollments.length ? '<table class="w-full text-sm"><thead><tr class="text-left muted border-b border-white/10"><th class="p-2">Student / course</th><th class="p-2">Status</th><th class="p-2">Progress</th><th class="p-2">Payment</th><th class="p-2">Review</th></tr></thead><tbody>' + data.enrollments.map(e => {
       const p = payments[e.id];
       const proof = p && p.proofPath ? '<button data-proof="' + LMS.escape(p.id) + '" class="text-violet-300 underline">View proof</button>' : '';
-      const reviewActions = p && p.status === 'under_review' ? '<button data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve</button><button data-review="reject" data-payment="' + LMS.escape(p.id) + '" class="text-rose-300 underline">Reject</button>' : '';
+      const reviewActions = p && p.status === 'under_review' ? '<button type="button" data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve payment</button><button type="button" data-review="reject" data-payment="' + LMS.escape(p.id) + '" class="text-rose-300 underline">Reject payment</button>' : p && p.status === 'created' ? '<span class="muted">Waiting for learner payment details</span>' : !p && ['pending_payment','pending_review'].includes(e.status) ? '<span class="muted">Waiting for learner payment details</span>' : '';
       const accessActions = e.status === 'active' ? '<button data-access="suspended" data-enrollment="' + LMS.escape(e.id) + '" class="text-amber-200 underline">Suspend access</button>' : (e.status === 'suspended' ? '<button data-access="active" data-enrollment="' + LMS.escape(e.id) + '" class="text-emerald-300 underline">Restore access</button>' : '');
       const actions = reviewActions + accessActions;
       return '<tr data-enrollment-row data-search="' + LMS.escape([e.studentName,e.email,e.phone,e.courseName].join(' ').toLowerCase()) + '" class="border-b border-white/5"><td class="p-2"><strong>' + LMS.escape(e.studentName) + '</strong><br><span class="muted">' + LMS.escape(e.email) + ' · ' + LMS.escape(e.phone) + ' · ' + LMS.escape(e.courseName) + '</span></td><td class="p-2">' + LMS.escape(String(e.status || '').replace(/_/g,' ')) + '</td><td class="p-2">' + (e.completedLessons || 0) + ' / ' + (e.totalLessons || 0) + ' · ' + (e.progressPercent || 0) + '%</td><td class="p-2">' + LMS.escape(String(e.paymentStatus || '').replace(/_/g,' ')) + '<br>' + (p ? LMS.formatMoney(p.amountPaise || 0) + ' · UTR ' + LMS.escape(p.utr || 'awaiting UTR') + '<br>' : '') + proof + '</td><td class="p-2">' + actions + '</td></tr>';
@@ -127,11 +128,6 @@ document.addEventListener('DOMContentLoaded', function () {
     $('coursesList').querySelectorAll('[data-archive]').forEach(button => button.addEventListener('click', async () => {
       if (!confirm('Archive this course? Existing enrollment records will remain.')) return;
       try { await LMS.api('archive-course', { courseId: button.dataset.archive }); setMessage('Course archived.', false); await load(); }
-      catch (e) { setMessage(e.message, true); }
-    }));
-    $('enrollmentList').querySelectorAll('[data-review]').forEach(button => button.addEventListener('click', async () => {
-      const note = prompt('Optional payment review note:', '') || '';
-      try { await LMS.api('review-payment', { paymentId: button.dataset.payment, decision: button.dataset.review, note }); setMessage('Payment review saved.', false); await load(); }
       catch (e) { setMessage(e.message, true); }
     }));
     $('enrollmentList').querySelectorAll('[data-access]').forEach(button => button.addEventListener('click', async () => {
@@ -144,6 +140,28 @@ document.addEventListener('DOMContentLoaded', function () {
       catch (e) { if (proofWindow) proofWindow.close(); setMessage('Could not open payment proof: ' + e.message, true); }
     }));
   }
+  $('enrollmentList').addEventListener('click', async event => {
+    const button = event.target.closest('[data-review]');
+    if (!button || button.disabled) return;
+    const decision = button.dataset.review;
+    const paymentId = button.dataset.payment;
+    button.disabled = true;
+    button.textContent = decision === 'approve' ? 'Approving…' : 'Rejecting…';
+    setEnrollmentMessage(decision === 'approve' ? 'Approving payment and activating course access…' : 'Rejecting payment…', false);
+    try {
+      await LMS.api('review-payment', { paymentId, decision, note: '' });
+      const resultText = decision === 'approve' ? 'Payment approved; course access is active.' : 'Payment rejected; the learner can submit payment details again.';
+      setEnrollmentMessage(resultText, false);
+      setMessage(resultText, false);
+      try { await load(); }
+      catch (refreshError) { setEnrollmentMessage(resultText + ' The list could not refresh; use “Refresh requests” to reload it.', true); }
+    } catch (error) {
+      setEnrollmentMessage('Could not save this review: ' + error.message, true);
+      setMessage('Payment review failed: ' + error.message, true);
+      button.disabled = false;
+      button.textContent = decision === 'approve' ? 'Approve' : 'Reject';
+    }
+  });
   function editCourse(id) {
     const c = data.courses.find(item => item.id === id);
     if (!c) return;
@@ -419,6 +437,15 @@ document.addEventListener('DOMContentLoaded', function () {
     button.disabled = !queue.length;
   });
   $('studentSearch').addEventListener('input', () => { const q = $('studentSearch').value.trim().toLowerCase(); document.querySelectorAll('[data-enrollment-row]').forEach(row => { row.classList.toggle('hidden', !row.dataset.search.includes(q)); }); });
+  $('refreshEnrollments').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Refreshing…';
+    setEnrollmentMessage('Checking for new enrollment and payment requests…', false);
+    try { await load(); setEnrollmentMessage('Requests refreshed.', false); }
+    catch (error) { setEnrollmentMessage('Could not refresh requests: ' + error.message, true); }
+    finally { button.disabled = false; button.textContent = 'Refresh requests'; }
+  });
   $('exportCsv').addEventListener('click', () => {
     const headers = ['Student ID','Name','Email','Phone','Course','Enrollment status','Payment status','Amount'];
     const rows = data.enrollments.map(e => [e.studentId,e.studentName,e.email,e.phone,e.courseName,e.status,e.paymentStatus,Number(e.amountPaise || 0) / 100]);
