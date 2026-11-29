@@ -3,11 +3,37 @@
   const config = { apiKey: 'AIzaSyCFuF2PBq09cKOHBuoLDoypEgrI1gSmm4c', authDomain: 'englishmates-ratangarh-933f1.firebaseapp.com', projectId: 'englishmates-ratangarh-933f1', storageBucket: 'englishmates-ratangarh-933f1.firebasestorage.app', messagingSenderId: '501474121790', appId: '1:501474121790:web:5097a43a6be4e7bc07996f6' };
   const ADMIN_EMAIL = 'bddayma12@gmail.com';
   const $ = id => document.getElementById(id);
-  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, authModeRegister = true, communityTab = 'profile', communityProfileApproved = false, communityTabTouched = false, communityInitialTabSet = false;
+  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, authModeRegister = true, communityTab = 'profile', communityProfileApproved = false, communityTabTouched = false, communityInitialTabSet = false, feedbackSessionId = '';
+  const feedbackDismissedIds = new Set();
 
   function message(id, text, error = false) { const node = $(id); node.textContent = text || ''; node.className = `text-sm mt-3 ${error ? 'text-rose-300' : 'text-emerald-300'}`; if (text && window.EMUI && ['matchingMessage', 'profileMessage'].includes(id)) window.EMUI.toast(text, error ? 'error' : 'ok'); }
   function friendly(error) { const code = error?.code || ''; const map = { 'auth/email-already-in-use': 'This email already has an account. Please sign in.', 'auth/invalid-email': 'Enter a valid email address.', 'auth/weak-password': 'Choose a password with at least 6 characters.', 'auth/invalid-credential': 'The email or password is incorrect.', 'auth/unauthorized-domain': 'This website domain is not authorized in Firebase Authentication.', 'auth/popup-closed-by-user': 'Google sign-in was cancelled.' }; return map[code] || error?.message || 'Something went wrong. Please try again.'; }
   function show(id, visible) { $(id).classList.toggle('hidden', !visible); }
+  function feedbackWasDismissed(id) {
+    if (!id || feedbackDismissedIds.has(id)) return true;
+    try { if (localStorage.getItem(`englishmates:feedback-dismissed:${id}`) === '1') { feedbackDismissedIds.add(id); return true; } } catch (_) {}
+    return false;
+  }
+  function rememberFeedbackDismissal(id) {
+    if (!id) return;
+    feedbackDismissedIds.add(id);
+    try { localStorage.setItem(`englishmates:feedback-dismissed:${id}`, '1'); } catch (_) {}
+  }
+  function maybeShowFeedback(data) {
+    const recent = data?.recentSession;
+    if (data?.session || !recent?.id || recent.status !== 'ended' || recent.hadStarted !== true || feedbackWasDismissed(recent.id)) return;
+    const dialog = $('feedbackDialog');
+    if (dialog.open) return;
+    feedbackSessionId = recent.id;
+    $('feedbackRating').value = '';
+    $('feedbackNote').value = '';
+    $('feedbackDialogMessage').textContent = '';
+    dialog.showModal();
+  }
+  function dismissFeedback() {
+    rememberFeedbackDismissal(feedbackSessionId);
+    if ($('feedbackDialog').open) $('feedbackDialog').close();
+  }
   function selectCommunityTab(name, focus = false) {
     const tabs = [...document.querySelectorAll('[data-community-tab]')];
     const panels = [...document.querySelectorAll('[data-community-panel]')];
@@ -260,7 +286,7 @@
       if (!session) message('matchingMessage', 'No compatible learner was online this time. Try again in a minute, or invite one of your connections.', true);
     }
     show('callCard', !!session);
-    show('feedbackCard', !!data.recentSession);
+    maybeShowFeedback(data);
     if (!session) {
       lastChatKey = '';
       $('chatMessages').replaceChildren();
@@ -421,7 +447,25 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
     $('chatForm').addEventListener('submit', async event => { event.preventDefault(); const input = $('chatInput'), text = input.value.trim(), button = $('sendChat'); if (!text) return; button.disabled = true; try { await api('POST', { action: 'send-message', message: text }); input.value = ''; message('chatStatus', 'Message sent.'); await refreshDashboard(); } catch (error) { message('chatStatus', error.message, true); } finally { button.disabled = false; input.focus(); } });
     $('blockPartner').addEventListener('click', async () => { if (confirm('Block this learner and end the call?')) { await leaveAudio(); action('block-current-partner').catch(error => message('matchingMessage', error.message, true)); } });
     $('reportPartner').addEventListener('click', () => action('report-current-partner', { reason: $('reportReason').value, details: $('reportDetails').value }).catch(error => message('matchingMessage', error.message, true)));
-    $('sendFeedback').addEventListener('click', () => action('submit-feedback', { rating: $('feedbackRating').value, note: $('feedbackNote').value }).catch(error => message('matchingMessage', error.message, true)));
+    $('dismissFeedback').addEventListener('click', dismissFeedback);
+    $('closeFeedback').addEventListener('click', dismissFeedback);
+    $('feedbackDialog').addEventListener('cancel', () => rememberFeedbackDismissal(feedbackSessionId));
+    $('feedbackDialog').addEventListener('close', () => { rememberFeedbackDismissal(feedbackSessionId); feedbackSessionId = ''; });
+    $('feedbackDialog').addEventListener('click', event => { if (event.target === $('feedbackDialog')) dismissFeedback(); });
+    $('sendFeedback').addEventListener('click', async () => {
+      const sessionId = feedbackSessionId, rating = $('feedbackRating').value, button = $('sendFeedback');
+      if (!sessionId) { $('feedbackDialogMessage').textContent = 'This conversation is no longer available for feedback.'; return; }
+      if (!rating) { $('feedbackDialogMessage').textContent = 'Choose a rating, or select Not now.'; return; }
+      button.disabled = true; button.textContent = 'Sending…';
+      try {
+        const result = await api('POST', { action: 'submit-feedback', sessionId, rating, note: $('feedbackNote').value });
+        rememberFeedbackDismissal(sessionId);
+        $('feedbackDialog').close();
+        message('matchingMessage', result.message);
+        await refreshDashboard();
+      } catch (error) { $('feedbackDialogMessage').textContent = error.message; }
+      finally { button.disabled = false; button.textContent = 'Send feedback'; }
+    });
     auth.onAuthStateChanged(async user => { if (!user) { profileDirty = false; profileWizardTouched = false; setProfileWizardStep(0, false); } if (user) await user.reload(); if (user && !isCommunityUser(user)) { await auth.signOut(); setViews(null); message('authMessage', 'Use Google or email and password to sign in.', true); return; } setViews(user); if (!user) return; $('identity').textContent = user.emailVerified ? 'Verified Englishmates learner' : 'Email verification required'; if ((user.email || '').toLowerCase() === ADMIN_EMAIL) show('adminLink', true); if (user.emailVerified) { await refreshDashboard(); startPolling(); } });
   }
   initialise();

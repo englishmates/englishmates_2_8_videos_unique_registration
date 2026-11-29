@@ -221,7 +221,7 @@ async function dashboard(db, user) {
   let recentSession = null;
   if (!session && profile.data?.lastSessionId) {
     const last = await db.collection(COLLECTIONS.sessions).doc(profile.data.lastSessionId).get();
-    if (last.exists && ['ended', 'blocked', 'expired'].includes(last.data().status) && last.data().participants.includes(user.uid)) recentSession = { id: last.id, status: last.data().status };
+    if (last.exists && ['ended', 'blocked', 'expired'].includes(last.data().status) && last.data().participants.includes(user.uid)) recentSession = { id: last.id, status: last.data().status, hadStarted: !!last.data().startedAt };
   }
   let onlineLearners = 0;
   try { onlineLearners = (await db.collection(COLLECTIONS.queues).where('status', '==', 'waiting').count().get()).data().count; } catch (_) { /* Aggregate is optional in local emulators. */ }
@@ -277,10 +277,10 @@ exports.handler = async event => {
     }
     const current = await activeSession(db, user);
     if (action === 'submit-feedback' && (!current.ref || !current.data)) {
-      const lastId = own.data.lastSessionId;
+      const lastId = clean(body.sessionId, 120) || own.data.lastSessionId;
       if (!lastId) throw httpError(404, 'There is no completed call to rate.');
       const lastRef = db.collection(COLLECTIONS.sessions).doc(lastId); const lastSnap = await lastRef.get();
-      if (!lastSnap.exists || !['ended', 'blocked', 'expired'].includes(lastSnap.data().status)) throw httpError(409, 'Feedback becomes available after a call ends.');
+      if (!lastSnap.exists || !Array.isArray(lastSnap.data().participants) || !lastSnap.data().participants.includes(user.uid) || !lastSnap.data().startedAt || !['ended', 'blocked', 'expired'].includes(lastSnap.data().status)) throw httpError(409, 'Feedback becomes available after a call ends.');
       const rating = Number(body.rating); if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw httpError(400, 'Give a rating from 1 to 5.');
       await lastRef.collection('feedback').doc(user.uid).set({ rating, note: clean(body.note, 500), createdAt: admin.firestore.FieldValue.serverTimestamp() });
       return reply(200, { ok: true, message: 'Thank you for your feedback.' });
