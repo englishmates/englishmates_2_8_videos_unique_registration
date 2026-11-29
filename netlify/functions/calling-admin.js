@@ -5,6 +5,7 @@ const {
 const cors = require('../lib/cors');
 
 const STATUSES = ['approved', 'rejected', 'suspended'];
+const PASS_DAYS = 365;
 function millis(value) { return value && typeof value.toMillis === 'function' ? value.toMillis() : Number(value || 0); }
 
 function profileForAdmin(snapshot) {
@@ -96,7 +97,7 @@ exports.handler = async event => {
           const [paymentSnap, profileSnap] = await Promise.all([tx.get(paymentRef), tx.get(profileRef)]);
           if (!paymentSnap.exists || paymentSnap.data().status !== 'under_review' || !profileSnap.exists) throw httpError(409, 'This payment review is no longer pending.');
           const start = Math.max(Date.now(), millis(profileSnap.data().subscriptionEndsAt));
-          const end = start + 30 * 24 * 60 * 60 * 1000;
+          const end = start + PASS_DAYS * 24 * 60 * 60 * 1000;
           tx.update(paymentRef, { status: 'approved', reviewedBy: user.email, reviewedAt: admin.firestore.FieldValue.serverTimestamp() });
           tx.update(profileRef, { subscriptionEndsAt: admin.firestore.Timestamp.fromMillis(end), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
           return end;
@@ -105,7 +106,7 @@ exports.handler = async event => {
         await paymentRef.update({ status: 'rejected', reviewedBy: user.email, reviewedAt: admin.firestore.FieldValue.serverTimestamp() });
       }
       await audit(db, user, 'calling_subscription_' + decision, payment.data().uid, { paymentId: id, provider: 'upi', passEnd: passEnd || null });
-      return reply(200, { ok: true, message: decision === 'approve' ? 'UPI verified. A 30-day pass is active.' : 'UPI payment was rejected.' });
+      return reply(200, { ok: true, message: decision === 'approve' ? 'UPI verified. A 365-day pass is active.' : 'UPI payment was rejected.' });
     }
     if (action === 'resolve-report') {
       const id = clean(body.id, 160); const outcome = clean(body.outcome, 120);

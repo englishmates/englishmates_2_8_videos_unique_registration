@@ -43,7 +43,7 @@
           signal('calling-speech-blocked', { contextType: current.contextType, contextId: current.contextId, message: data.message });
         } else if (!data.paidActive && Number(data.remainingSeconds) <= 0) {
           stop(current.contextType);
-          signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: 'Today’s 10 free audio minutes are used. Activate a 30-day pass to continue.' });
+          signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: 'Today’s 10 free audio minutes are used. Activate a 365-day pass to continue.' });
         }
         return;
       }

@@ -4,7 +4,7 @@ const { admin, COLLECTIONS, authenticatedUser, clean, httpError, ownProfile, rep
 const cors = require('../lib/cors');
 
 const PRICE_PAISE = 29900;
-const PASS_DAYS = 30;
+const PASS_DAYS = 365;
 const FREE_SECONDS = 600;
 function now() { return Date.now(); }
 function asMillis(value) { return value && typeof value.toMillis === 'function' ? value.toMillis() : Number(value || 0); }
@@ -39,7 +39,8 @@ async function getSummary(db, user, profile) {
 async function razorpayRequest(path, method, body) {
   const key = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!key || !secret) throw httpError(503, 'Razorpay is not configured on this preview yet. Use UPI review or add the two Razorpay Netlify variables.');
+  const missing = [!key && 'RAZORPAY_KEY_ID', !secret && 'RAZORPAY_KEY_SECRET'].filter(Boolean);
+  if (missing.length) throw httpError(503, 'Razorpay is unavailable on this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Set the variable(s) for Deploy Previews and Functions, then redeploy this preview. UPI admin review is still available.');
   const response = await fetch('https://api.razorpay.com/v1' + path, {
     method: method || 'GET',
     headers: {
@@ -67,7 +68,7 @@ exports.handler = async event => {
       const order = await razorpayRequest('/orders', 'POST', {
         amount: PRICE_PAISE, currency: 'INR',
         receipt: 'cm-' + user.uid.slice(0, 12) + '-' + now(),
-        notes: { uid: user.uid, product: 'calling-community-30-day-pass' }
+        notes: { uid: user.uid, product: 'calling-community-365-day-pass' }
       });
       await db.collection(COLLECTIONS.subscriptionPayments).doc(order.id).set({
         uid: user.uid, provider: 'razorpay', orderId: order.id, amountPaise: PRICE_PAISE,
@@ -97,7 +98,7 @@ exports.handler = async event => {
         tx.update(own.ref, { subscriptionEndsAt: admin.firestore.Timestamp.fromMillis(nextEnd), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         return nextEnd;
       });
-      return reply(200, { ok: true, subscriptionEndsAt: new Date(end).toISOString(), message: 'Payment verified. Your Calling Community pass is active for 30 days.' });
+      return reply(200, { ok: true, subscriptionEndsAt: new Date(end).toISOString(), message: 'Payment verified. Your Calling Community pass is active for 365 days.' });
     }
     if (action === 'submit-upi-proof') {
       const utr = clean(body.utr, 48).replace(/\s+/g, '');
@@ -113,8 +114,16 @@ exports.handler = async event => {
     }
     throw httpError(400, 'Unknown billing action.');
   } catch (error) {
-    console.error('Calling billing:', error.message);
-    return reply(error.status || 500, { ok: false, error: error.message || 'Request failed.' });
+    const code = String(error.code || '').toUpperCase();
+    const message = String(error.message || 'Request failed.');
+    console.error('Calling billing:', code || error.status || 'unknown', message);
+    if (code === '7' || code.includes('PERMISSION_DENIED') || /insufficient permissions/i.test(message)) {
+      return reply(503, { ok: false, error: 'Firebase Admin cannot access Firestore. Grant Cloud Datastore User to the service account, confirm its JSON belongs to this project, then redeploy this preview.' });
+    }
+    if (code.includes('UNAUTHENTICATED') || code.includes('INVALID_CREDENTIAL')) {
+      return reply(503, { ok: false, error: 'Firebase could not authenticate the server request. Check the complete FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID for this deploy context.' });
+    }
+    return reply(error.status || 500, { ok: false, error: message });
   }
 };
 const handler = exports.handler;

@@ -26,11 +26,23 @@ const COLLECTIONS = Object.freeze({
 function store() {
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-    if (!raw) throw httpError(503, 'Calling Community is not configured yet.');
-    admin.initializeApp({
-      credential: admin.credential.cert(JSON.parse(raw)),
-      projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1'
-    });
+    if (!raw) throw httpError(503, 'Firebase server credentials are missing. Add the complete FIREBASE_SERVICE_ACCOUNT_JSON to Netlify Functions for this deploy context.');
+    let serviceAccount;
+    try { serviceAccount = JSON.parse(raw); }
+    catch (_) { throw httpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Paste the complete service-account JSON into the Netlify Functions environment.'); }
+    const projectId = String(process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1').trim();
+    if (!serviceAccount || !serviceAccount.client_email || !serviceAccount.private_key) {
+      throw httpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON must contain the service-account client_email and private_key fields; an email address alone is not enough.');
+    }
+    if (serviceAccount.project_id && serviceAccount.project_id !== projectId) {
+      throw httpError(503, 'Firebase service-account project_id does not match FIREBASE_PROJECT_ID. Use the Englishmates Firebase project credentials.');
+    }
+    try {
+      admin.initializeApp({ credential: admin.credential.cert(serviceAccount), projectId });
+    } catch (error) {
+      console.error('Firebase Admin initialization failed:', error.code || error.message);
+      throw httpError(503, 'Firebase Admin could not start. Recheck the complete service-account JSON and FIREBASE_PROJECT_ID in this deploy context.');
+    }
   }
   return admin.firestore();
 }

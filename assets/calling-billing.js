@@ -28,11 +28,11 @@
     const remaining = Math.max(0, Number(data.remainingSeconds ?? (600 - used)));
     const percent = Math.round((used / 600) * 100);
     $('callingUsageBar').style.width = percent + '%';
-    $('callingUsageLabel').textContent = data.paidActive ? 'Monthly pass active · free minutes refresh daily too' : 'Today’s free audio: ' + Math.floor(remaining / 60) + ' min ' + (remaining % 60) + ' sec left';
+    $('callingUsageLabel').textContent = data.paidActive ? 'Yearly pass active · free minutes refresh daily too' : 'Today’s free audio: ' + Math.floor(remaining / 60) + ' min ' + (remaining % 60) + ' sec left';
     $('callingUsagePercent').textContent = data.paidActive ? 'PASS ACTIVE' : percent + '% used';
     const end = data.subscriptionEndsAt ? new Date(data.subscriptionEndsAt).toLocaleDateString() : '';
-    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. This pass does not auto-renew.' : data.pendingReview ? 'Your UPI payment is waiting for admin verification.' : 'After today’s free 10 minutes, activate a 30-day pass for extended calls and rooms.';
-    $('callingRazorpay').textContent = data.paidActive ? 'Extend pass · ₹299' : 'Unlock 30 days · ₹299';
+    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. Your one-time yearly pass does not auto-renew.' : data.pendingReview ? 'Your UPI payment is waiting for admin verification.' : 'After today’s free 10 minutes, activate a 365-day pass for extended calls and rooms.';
+    $('callingRazorpay').textContent = data.paidActive ? 'Extend pass · ₹299 / year' : 'Unlock 1 year · ₹299';
     $('callingRazorpay').disabled = false;
   }
   async function refresh() {
@@ -48,7 +48,7 @@
       if (!window.Razorpay) throw new Error('Razorpay checkout could not load. Refresh the page and try again.');
       const checkout = new window.Razorpay({
         key: order.keyId, amount: order.amount, currency: order.currency, name: 'Englishmates',
-        description: 'Calling Community · 30-day pass', order_id: order.orderId,
+        description: 'Calling Community · 365-day pass', order_id: order.orderId,
         prefill: { email: user.email || order.email || '' }, theme: { color: '#6d5dfc' },
         handler: async response => {
           try {

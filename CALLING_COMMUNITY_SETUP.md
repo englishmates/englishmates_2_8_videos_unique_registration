@@ -41,14 +41,16 @@ All these collections are explicitly denied to browser clients in firestore.rule
 
 ## Required Netlify settings
 
-The existing service variables are required in the Deploy Preview context:
+The existing service variables are required in Netlify Functions for the Deploy Preview context:
 
 - FIREBASE_SERVICE_ACCOUNT_JSON
 - FIREBASE_PROJECT_ID (englishmates-ratangarh-933f1)
 - AGORA_APP_ID
 - AGORA_APP_CERTIFICATE
+- RAZORPAY_KEY_ID
+- RAZORPAY_KEY_SECRET
 
-The Agora certificate stays in Netlify and is used only to mint five-minute, membership-scoped tokens for one-to-one calls and topic rooms. Group-room participant UIDs are unique per room membership; no extra environment variable is required. If a required variable is absent, the preview shows a configuration error. A learner profile activates automatically after Google sign-in and submission of the required profile fields. Existing pending profiles are automatically activated when the learner loads their profile or an administrator opens the dashboard. Preview API calls use preview-suffixed collections. The code has not been published to the production website.
+The complete Firebase service-account JSON (including client_email and private_key) belongs in FIREBASE_SERVICE_ACCOUNT_JSON; the service-account email by itself is not enough. Set FIREBASE_PROJECT_ID to englishmates-ratangarh-933f1, and ensure the service account's own project_id matches. In Netlify, scope these variables to Functions and Deploy Previews, then create a new preview deploy after changing them. Keep all private keys and Razorpay secrets server-side. The Agora certificate stays in Netlify and is used only to mint short-lived, membership-scoped tokens for one-to-one calls and topic rooms. Group-room participant UIDs are unique per room membership; no extra environment variable is required. If a required variable is absent or invalid, the preview shows a configuration error. Preview API calls use preview-suffixed collections. The code has not been published to the production website.
 
 Agora RTC provides the existing managed real-time audio transport for one-to-one calls and group rooms of up to eight participants. The existing browser SDK subscribes to each remote learner's audio stream; this branch does not add a separate media vendor. No camera or recording track is initialized. Group usage consumes audio participant-minutes for each person in a room, so actual billing depends on room size and duration.
 
@@ -110,13 +112,13 @@ The Deploy Preview implementation adds short, user-microphone-only speech segmen
 
 ### 10-minute daily allowance and ₹299 pass
 
-Each learner receives 600 seconds of audio processing per India/IST calendar day, shared across 1:1 calls and rooms. The client stops audio when the allowance is used; the server also rejects new/renewed Agora tokens without an active pass or remaining free time. A verified pass adds 30 days from payment (or from the end of the current pass). It is a one-time payment and does not auto-renew. UPI uses the existing institute UPI address and admin review; the admin must manually check the UTR before approval.
+Each learner receives 600 seconds of audio processing per India/IST calendar day, shared across 1:1 calls and rooms. The client stops audio when the allowance is used; the server also rejects new/renewed Agora tokens without an active pass or remaining free time. A verified ₹299 pass adds 365 days from payment (or from the end of the current pass). It is a one-time payment and does not auto-renew. UPI uses the existing institute UPI address and admin review; the admin must manually check the UTR before approval.
 
-For Razorpay, add these **Netlify environment variables** to the Deploy Preview context and redeploy the preview:
+For Razorpay, add these **Netlify environment variables** for Netlify Functions in the Deploy Preview context and redeploy the preview:
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
 
-Keep the secret server-side only. The function creates ₹299 Razorpay orders, checks the payment signature, and verifies the payment/order/amount/status through Razorpay's server API before enabling access. If these variables are absent, UPI review remains available but the Razorpay button shows a setup error. No auto-renewal or recurring mandate is configured.
+Keep the secret server-side only. The function creates one-time ₹299 Razorpay orders, checks the payment signature, and verifies the payment/order/amount/status through Razorpay's server API before enabling one year of access. If these variables are absent from the Deploy Preview function runtime, UPI review remains available but the Razorpay button shows a setup error identifying the missing variable name(s). No auto-renewal or recurring mandate is configured.
 
 ### Rollout note
 
