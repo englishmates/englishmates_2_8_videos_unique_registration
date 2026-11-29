@@ -245,7 +245,7 @@
     show('leaveQueue', !!queue);
     $('joinQueue').disabled = !!queue || !!session;
     $('joinQueue').classList.toggle('opacity-60', !!queue || !!session);
-    $('joinQueue').textContent = queue ? 'Searching…' : 'Find a partner';
+    $('joinQueue').textContent = queue ? 'Searching…' : 'TALK';
     show('queueStatus', !!queue);
     clearInterval(queueTicker);
     if (queue) {
