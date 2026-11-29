@@ -3,11 +3,66 @@
   const config = { apiKey: 'AIzaSyCFuF2PBq09cKOHBuoLDoypEgrI1gSmm4c', authDomain: 'englishmates-ratangarh-933f1.firebaseapp.com', projectId: 'englishmates-ratangarh-933f1', storageBucket: 'englishmates-ratangarh-933f1.firebasestorage.app', messagingSenderId: '501474121790', appId: '1:501474121790:web:5097a43a6be4e7bc07996f6' };
   const ADMIN_EMAIL = 'bddayma12@gmail.com';
   const $ = id => document.getElementById(id);
-  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, authModeRegister = true;
+  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, authModeRegister = true, communityTab = 'profile', communityProfileApproved = false, communityTabTouched = false, communityInitialTabSet = false;
 
   function message(id, text, error = false) { const node = $(id); node.textContent = text || ''; node.className = `text-sm mt-3 ${error ? 'text-rose-300' : 'text-emerald-300'}`; if (text && window.EMUI && ['matchingMessage', 'profileMessage'].includes(id)) window.EMUI.toast(text, error ? 'error' : 'ok'); }
   function friendly(error) { const code = error?.code || ''; const map = { 'auth/email-already-in-use': 'This email already has an account. Please sign in.', 'auth/invalid-email': 'Enter a valid email address.', 'auth/weak-password': 'Choose a password with at least 6 characters.', 'auth/invalid-credential': 'The email or password is incorrect.', 'auth/unauthorized-domain': 'This website domain is not authorized in Firebase Authentication.', 'auth/popup-closed-by-user': 'Google sign-in was cancelled.' }; return map[code] || error?.message || 'Something went wrong. Please try again.'; }
   function show(id, visible) { $(id).classList.toggle('hidden', !visible); }
+  function selectCommunityTab(name, focus = false) {
+    const tabs = [...document.querySelectorAll('[data-community-tab]')];
+    const panels = [...document.querySelectorAll('[data-community-panel]')];
+    const target = tabs.find(tab => tab.dataset.communityTab === name);
+    if (!target) return;
+    if (!communityProfileApproved && name !== 'profile') {
+      $('communityTabMessage').textContent = 'Complete your speaking profile to open the community tabs.';
+      $('communityTabMessage').classList.remove('hidden');
+      return;
+    }
+    const callActive = !$('activeCallActions').classList.contains('hidden');
+    const roomActive = !$('activeRoomCard').classList.contains('hidden');
+    if (callActive && name !== 'practice') {
+      $('communityTabMessage').textContent = 'Your call is active. End the call before changing sections.';
+      $('communityTabMessage').classList.remove('hidden');
+      return;
+    }
+    if (roomActive && name !== 'rooms') {
+      $('communityTabMessage').textContent = 'Your room is active. Leave or end the room before changing sections.';
+      $('communityTabMessage').classList.remove('hidden');
+      return;
+    }
+    communityTab = name;
+    $('communityTabMessage').textContent = '';
+    $('communityTabMessage').classList.add('hidden');
+    tabs.forEach(tab => { const active = tab === target; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
+    panels.forEach(panel => panel.classList.toggle('hidden', panel.dataset.communityPanel !== name));
+    if (focus) target.focus();
+  }
+  function refreshCommunityTabs(status) {
+    communityProfileApproved = status === 'approved';
+    document.querySelectorAll('[data-community-tab]').forEach(tab => { tab.disabled = !communityProfileApproved && tab.dataset.communityTab !== 'profile'; });
+    if (!communityProfileApproved) { communityTab = 'profile'; selectCommunityTab('profile'); return; }
+    if (!communityInitialTabSet) {
+      communityInitialTabSet = true;
+      if (!communityTabTouched) communityTab = 'practice';
+    }
+    if (!$('activeCallActions').classList.contains('hidden')) communityTab = 'practice';
+    else if (!$('activeRoomCard').classList.contains('hidden')) communityTab = 'rooms';
+    selectCommunityTab(communityTab);
+  }
+  function bindCommunityTabs() {
+    const tabs = [...document.querySelectorAll('[data-community-tab]')];
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => { communityTabTouched = true; selectCommunityTab(tab.dataset.communityTab); });
+      tab.addEventListener('keydown', event => {
+        const enabled = tabs.filter(item => !item.disabled);
+        const current = enabled.indexOf(tab);
+        const next = event.key === 'ArrowRight' ? (current + 1) % enabled.length : event.key === 'ArrowLeft' ? (current + enabled.length - 1) % enabled.length : event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 : -1;
+        if (next < 0) return;
+        event.preventDefault(); communityTabTouched = true; selectCommunityTab(enabled[next].dataset.communityTab, true);
+      });
+    });
+    refreshCommunityTabs('new');
+  }
   function setAuthMode(register) { authModeRegister = register; show('registerForm', register); show('loginForm', !register); show('speechConsentGoogleWrap', true); $('registerTab').className = register ? 'btn primary flex-1' : 'btn flex-1 text-slate-300'; $('loginTab').className = register ? 'btn flex-1 text-slate-300' : 'btn primary flex-1'; message('authMessage', ''); }
   async function token() { return auth.currentUser.getIdToken(); }
   async function api(method, body) { const response = await fetch(Englishmates.api('calling-community'), { method, headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); let data = {}; try { data = await response.json(); } catch (_) {} if (!response.ok || !data.ok) { const error = new Error(data.error || 'Request failed.'); error.status = response.status; throw error; } return data; }
@@ -83,7 +138,7 @@
   }
   function renderProfile(profile) {
     const status = profile?.status || 'new'; show('statusBox', true); $('statusBox').textContent = statusCopy(status); $('statusBox').className = `rounded-2xl p-4 mt-6 text-sm ${status === 'approved' ? 'bg-emerald-500/10 text-emerald-100' : status === 'suspended' || status === 'rejected' ? 'bg-rose-500/10 text-rose-100' : 'bg-amber-500/10 text-amber-100'}`;
-    show('matchingPanel', status === 'approved'); if (!profile) return;
+    show('matchingPanel', status === 'approved'); refreshCommunityTabs(status); if (!profile) return;
     if (profileDirty) return; // the learner is editing: a background refresh must not reset their choices
     const fields = { fullName: 'fullName', alias: 'alias', age: 'age', city: 'city', state: 'state', level: 'level', preferredLanguage: 'language', locationPreference: 'locationPreference', goals: 'goals', intro: 'intro' };
     Object.entries(fields).forEach(([key, id]) => { if (profile[key] !== undefined) $(id).value = profile[key] || ''; });
@@ -295,6 +350,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
   }
 
   async function initialise() {
+    bindCommunityTabs();
     try { if (!firebase.apps.length) firebase.initializeApp(config); auth = firebase.auth(); } catch (error) { message('authMessage', 'Firebase could not start. Please check the site configuration.', true); return; }
     $('registerTab').addEventListener('click', () => setAuthMode(true)); $('loginTab').addEventListener('click', () => setAuthMode(false));
     $('registerForm').addEventListener('submit', async event => { event.preventDefault(); if (!$('speechConsentSignup').checked) { message('authMessage', 'Accept the speech moderation consent before creating an account.', true); return; } $('speechConsentProfile').checked = true; try { const result = await auth.createUserWithEmailAndPassword($('registerEmail').value.trim(), $('registerPassword').value); await result.user.updateProfile({ displayName: $('registerName').value.trim() }); await sendVerification(result.user); message('authMessage', 'Account created. Check your inbox for the verification link.'); } catch (error) { message('authMessage', friendly(error), true); } });

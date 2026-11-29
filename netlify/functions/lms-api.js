@@ -297,8 +297,15 @@ function youtubeIdFrom(value) {
   return m ? m[1] : '';
 }
 
-function materialMeta(file) {
-  return file && file.path ? { name: clean(file.name, 140), size: Number(file.size || 0) } : null;
+function materialEntries(value) {
+  const items = Array.isArray(value) ? value : value ? [value] : [];
+  return items.filter(item => item && item.path);
+}
+
+function materialMeta(value) {
+  return materialEntries(value).map(file => ({
+    path: clean(file.path, 300), name: clean(file.name, 140), size: Number(file.size || 0)
+  }));
 }
 
 async function hasActiveEnrollment(uid, courseId) {
@@ -961,18 +968,33 @@ async function handle(event) {
       for (const kind of MATERIAL_KINDS) {
         if (!(kind in (body.files || {}))) continue;
         const incoming = body.files[kind];
-        if (incoming === null) { if (current[kind] && current[kind].path) toDelete.push(current[kind].path); delete next[kind]; continue; }
-        const path = clean(incoming && incoming.path, 300);
-        if (!path.startsWith(materialsRoot + '/' + courseId + '/' + kind + '/') || path.includes('..')) throw fail(400, 'Invalid file location.');
-        const [exists] = await bucket.file(path).exists();
-        if (!exists) throw fail(400, 'The uploaded file could not be found. Please upload it again.');
-        const [meta] = await bucket.file(path).getMetadata();
-        if (Number(meta.size) > MATERIAL_MAX_BYTES) { await bucket.file(path).delete().catch(() => {}); throw fail(413, 'File must be 25 MB or smaller.'); }
-        if (current[kind] && current[kind].path && current[kind].path !== path) toDelete.push(current[kind].path);
-        next[kind] = { path, name: clean(incoming.name, 140) || 'file', size: Number(meta.size || 0), updatedAt: new Date().toISOString() };
+        const incomingList = incoming === null ? [] : (Array.isArray(incoming) ? incoming : [incoming]);
+        if (incomingList.length > 25) throw fail(400, 'A course can have up to 25 files in each materials section.');
+        const normalized = [];
+        const seenPaths = new Set();
+        for (const entry of incomingList) {
+          const path = clean(entry && entry.path, 300);
+          if (!path.startsWith(materialsRoot + '/' + courseId + '/' + kind + '/') || path.includes('..')) throw fail(400, 'Invalid file location.');
+          if (seenPaths.has(path)) throw fail(400, 'The same file cannot be attached more than once.');
+          seenPaths.add(path);
+          const name = clean(entry && entry.name, 140) || 'file';
+          const allowed = kind === 'pdf' ? /\.pdf$/i.test(name) : /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i.test(name);
+          if (!allowed) throw fail(400, kind === 'pdf' ? 'PDFs must use the .pdf file extension.' : 'This workbook file type is not supported.');
+          const [exists] = await bucket.file(path).exists();
+          if (!exists) throw fail(400, 'An uploaded file could not be found. Please upload it again.');
+          const [meta] = await bucket.file(path).getMetadata();
+          if (Number(meta.size) > MATERIAL_MAX_BYTES) throw fail(413, 'Each file must be 25 MB or smaller.');
+          normalized.push({ path, name, size: Number(meta.size || 0), updatedAt: new Date().toISOString() });
+        }
+        const retainedPaths = new Set(normalized.map(file => file.path));
+        for (const previous of materialEntries(current[kind])) {
+          if (!retainedPaths.has(previous.path)) toDelete.push(previous.path);
+        }
+        if (normalized.length) next[kind] = normalized;
+        else delete next[kind];
       }
       await ref.set({ materials: next, updatedAt: now() }, { merge: true });
-      await Promise.all(toDelete.map(p => bucket.file(p).delete().catch(() => {})));
+      await Promise.all([...new Set(toDelete)].map(p => bucket.file(p).delete().catch(() => {})));
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course-files', courseId, createdAt: now() });
       return response(event, 200, { ok: true, materials: { workbook: materialMeta(next.workbook), pdf: materialMeta(next.pdf) } });
     }
@@ -989,13 +1011,21 @@ async function handle(event) {
       const bucket = admin.storage().bucket();
       const files = {};
       for (const kind of MATERIAL_KINDS) {
-        const f = materials[kind];
-        if (!f || !f.path || !String(f.path).startsWith(materialsRoot + '/' + courseId + '/')) continue;
-        const [url] = await bucket.file(f.path).getSignedUrl({
-          action: 'read', expires: Date.now() + 20 * 60 * 1000,
-          responseDisposition: 'inline; filename="' + String(f.name || kind).replace(/[^\w.\- ]/g, '_') + '"'
-        });
-        files[kind] = { name: f.name, size: f.size, url };
+        const entries = materialEntries(materials[kind]);
+        const results = [];
+        for (const f of entries) {
+          if (!String(f.path).startsWith(materialsRoot + '/' + courseId + '/' + kind + '/') || String(f.path).includes('..')) continue;
+          const filename = String(f.name || kind).replace(/[^\w.\- ]/g, '_');
+          const expires = Date.now() + 20 * 60 * 1000;
+          const [url] = await bucket.file(f.path).getSignedUrl({
+            action: 'read', expires, responseDisposition: 'inline; filename="' + filename + '"'
+          });
+          const [downloadUrl] = await bucket.file(f.path).getSignedUrl({
+            action: 'read', expires, responseDisposition: 'attachment; filename="' + filename + '"'
+          });
+          results.push({ name: f.name, size: f.size, url, downloadUrl });
+        }
+        if (results.length) files[kind] = results;
       }
       return response(event, 200, { ok: true, files });
     }

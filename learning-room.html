@@ -82,14 +82,28 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!enrolled) return;
     try {
       const result = await LMS.api('course-materials', { courseId });
-      const kinds = Object.keys(result.files || {});
-      if (!kinds.length) return;
-      $('filesList').innerHTML = kinds.map(k => '<button type="button" data-file="' + k + '" class="btn rounded-xl px-4 py-3 text-sm font-bold text-white text-left pr-10">' + fileLabels[k][0] + ' ' + fileLabels[k][1] + '<span class="block text-xs font-normal opacity-80 truncate">' + LMS.escape(result.files[k].name) + '</span></button>').join('');
+      const rows = Object.entries(result.files || {}).flatMap(([kind, value]) => {
+        const files = Array.isArray(value) ? value : value ? [value] : [];
+        return files.map((file, index) => ({ kind, file, index }));
+      });
+      if (!rows.length) return;
+      $('filesList').innerHTML = rows.map(({ kind, file, index }) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">' + fileLabels[kind][0] + ' ' + fileLabels[kind][1] + '</p><p class="block text-xs font-normal opacity-80 truncate mt-1">' + LMS.escape(file.name || 'Course attachment') + '</p></div><div class="flex gap-2"><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
       $('filesPanel').classList.remove('hidden');
-      document.querySelectorAll('[data-file]').forEach(btn => btn.addEventListener('click', async () => {
-        const win = window.open('about:blank', '_blank');
-        try { const fresh = await LMS.api('course-materials', { courseId }); const f = fresh.files[btn.dataset.file]; if (!f) throw new Error('File not available.'); if (win) win.location = f.url; else location.href = f.url; }
+      $('filesList').querySelectorAll('[data-file-kind]').forEach(btn => btn.addEventListener('click', async () => {
+        const win = btn.dataset.fileMode === 'open' ? window.open('about:blank', '_blank') : null;
+        btn.disabled = true;
+        try {
+          const fresh = await LMS.api('course-materials', { courseId });
+          const value = fresh.files?.[btn.dataset.fileKind];
+          const files = Array.isArray(value) ? value : value ? [value] : [];
+          const file = files[Number(btn.dataset.fileIndex)];
+          if (!file) throw new Error('File not available. Refresh and try again.');
+          const url = btn.dataset.fileMode === 'download' ? (file.downloadUrl || file.url) : file.url;
+          if (btn.dataset.fileMode === 'open' && win) win.location = url;
+          else location.href = url;
+        }
         catch (e) { if (win) win.close(); $('learningMessage').textContent = e.message; EMUI.toast(e.message, 'error'); }
+        finally { btn.disabled = false; }
       }));
     } catch (_) { /* practice files are optional */ }
   }

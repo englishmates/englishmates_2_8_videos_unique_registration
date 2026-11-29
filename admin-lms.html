@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2)}</style>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}</style>
 </head>
 <body data-admin-auth="password">
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between"><a href="./" class="font-black text-xl">ENGLISHMATES</a><a href="./courses.html" class="text-sm text-violet-300">View course marketplace</a></nav></header>
@@ -20,24 +20,29 @@
 <div class="panel rounded-2xl p-4 flex justify-between items-center"><div><p class="text-xs muted">SIGNED IN AS</p><p id="identity" class="font-bold mt-1"></p></div><button id="logout" class="rounded-xl border border-white/10 px-4 py-2">Sign out</button></div>
 <p id="adminMessage" class="text-sm mt-4" role="status"></p>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"><div class="panel rounded-xl p-4"><p class="muted text-xs">Courses</p><p id="countCourses" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Enrollments</p><p id="countEnrollments" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Payment review</p><p id="countPayments" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Active students</p><p id="countActive" class="text-2xl font-black mt-1">0</p></div></div>
-<div class="grid xl:grid-cols-2 gap-5 mt-5">
-<section class="panel rounded-2xl p-5 md:p-6">
+<nav id="lmsAdminTabs" class="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90 p-2 mt-5 sticky top-2 z-30" role="tablist" aria-label="LMS admin sections">
+<button id="adminTabCourses" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="true" aria-controls="adminPanelCourses" data-admin-tab="courses">Courses</button>
+<button id="adminTabEditor" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelEditor" data-admin-tab="editor" tabindex="-1">Course setup</button>
+<button id="adminTabVideos" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelVideos" data-admin-tab="videos" tabindex="-1">Lessons &amp; videos</button>
+<button id="adminTabAnnouncements" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelAnnouncements" data-admin-tab="announcements" tabindex="-1">Announcements</button>
+<button id="adminTabEnrollments" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelEnrollments" data-admin-tab="enrollments" tabindex="-1">Enrollments &amp; payments <span id="enrollmentTabCount" class="hidden ml-1 rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white" aria-label="Payments awaiting review">0</span></button>
+</nav>
+<div id="lmsAdminPanels" class="space-y-5 mt-5">
+<section id="adminPanelCourses" data-admin-panel="courses" role="tabpanel" aria-labelledby="adminTabCourses" class="panel rounded-2xl p-5 md:p-6">
 <div class="flex flex-wrap justify-between gap-3"><div><h2 class="text-xl font-black">Course catalog</h2><p class="muted text-sm mt-1">Create, edit and publish courses. Changes in this preview stay in preview data.</p></div><button id="newCourse" class="btn rounded-xl px-4 py-2 font-bold">+ New course</button></div>
 <p class="muted text-sm mt-3">Legacy records stay unchanged during migration. Import creates only missing course IDs as LMS drafts; review each draft before publishing.</p><div class="flex flex-wrap gap-2 mt-4"><button id="importLegacy" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Import missing legacy courses as drafts</button><button id="exportCsv" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Export enrollments CSV</button></div>
 <div id="coursesList" class="grid gap-3 mt-4"></div>
 </section>
-<section class="panel rounded-2xl p-5 md:p-6">
+<section id="adminPanelEditor" data-admin-panel="editor" role="tabpanel" aria-labelledby="adminTabEditor" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Add or edit a course</h2><p class="muted text-sm mt-1">Use rupee amounts; the server stores the price in paise.</p>
 <form id="courseForm" class="grid md:grid-cols-2 gap-3 mt-4">
 <input name="title" required maxlength="140" placeholder="Course name" class="field rounded-xl px-3 py-3">
 <input name="price" required type="number" min="0" step="1" placeholder="Fee (₹)" class="field rounded-xl px-3 py-3">
 <textarea name="description" required minlength="10" maxlength="1600" rows="3" placeholder="Short description" class="field rounded-xl px-3 py-3 md:col-span-2"></textarea>
-<div class="md:col-span-2"><p class="text-sm font-bold">Workbook</p>
-<label class="dz mt-2 flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 hover:bg-violet-500/10 p-5 cursor-pointer" id="dz_workbook"><span class="font-semibold text-sm">Drag &amp; drop here, or click to choose</span><span class="muted text-xs mt-1">Students practise from it · PDF, Word, Excel or PowerPoint · up to 25 MB</span><span id="dzName_workbook" class="text-xs text-violet-200 mt-2 break-all"></span><progress id="dzBar_workbook" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><input id="file_workbook" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="hidden"></label>
-<button type="button" id="dzRemove_workbook" class="hidden text-xs text-rose-300 mt-2 underline">Remove this file</button></div>
-<div class="md:col-span-2"><p class="text-sm font-bold">PDF file</p>
-<label class="dz mt-2 flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 hover:bg-violet-500/10 p-5 cursor-pointer" id="dz_pdf"><span class="font-semibold text-sm">Drag &amp; drop here, or click to choose</span><span class="muted text-xs mt-1">Notes / study material · up to 25 MB</span><span id="dzName_pdf" class="text-xs text-violet-200 mt-2 break-all"></span><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><input id="file_pdf" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="hidden"></label>
-<button type="button" id="dzRemove_pdf" class="hidden text-xs text-rose-300 mt-2 underline">Remove this file</button></div>
+<div class="md:col-span-2"><p class="text-sm font-bold">Workbooks and study files</p>
+<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_workbook" role="group" aria-label="Workbook file upload"><p class="font-semibold text-sm">Drop one or more workbook files here</p><p class="muted text-xs mt-1">Or browse for Word, Excel, PowerPoint, PDF or ZIP files · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="workbook" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse workbooks</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_workbook" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="material-input" aria-label="Choose workbook files"><progress id="dzBar_workbook" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_workbook" class="grid gap-2 mt-3" role="list" aria-label="Workbook files"></div></div></div>
+<div class="md:col-span-2"><p class="text-sm font-bold">PDFs and notes</p>
+<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_pdf" role="group" aria-label="PDF file upload"><p class="font-semibold text-sm">Drop one or more PDFs here</p><p class="muted text-xs mt-1">PDF documents only · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="pdf" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse PDFs</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_pdf" type="file" multiple accept="application/pdf,.pdf" class="material-input" aria-label="Choose PDF files"><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_pdf" class="grid gap-2 mt-3" role="list" aria-label="PDF files"></div></div></div>
 <label class="flex items-center gap-2 text-sm md:col-span-2"><input name="published" type="checkbox" class="w-4 h-4"> Publish in the marketplace</label>
 <details class="md:col-span-2 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">More options (optional)</summary>
 <div class="grid md:grid-cols-2 gap-3 mt-4">
@@ -63,7 +68,7 @@
 <div class="flex flex-wrap gap-2 md:col-span-2"><button id="saveCourseBtn" class="btn rounded-xl px-5 py-3 font-bold">Save course</button><button id="clearCourse" type="button" class="rounded-xl border border-white/10 px-5 py-3">Clear</button></div>
 </form>
 </section>
-<section class="panel rounded-2xl p-5 md:p-6 xl:col-span-2">
+<section id="adminPanelVideos" data-admin-panel="videos" role="tabpanel" aria-labelledby="adminTabVideos" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Add course videos</h2>
 <p class="muted text-sm mt-1">Choose a course, select all its videos at once and press Upload. Mark one video as the free demo; every other video stays locked until the student enrolls.</p>
 <select id="lessonCourse" class="field rounded-xl px-3 py-3 mt-4"><option value="">Choose a course</option></select>
@@ -85,10 +90,10 @@
 <p class="muted text-xs mt-1">Tap the badge to switch a video between free demo and locked.</p>
 <div id="courseLessons" class="grid gap-2 mt-3"><p class="muted text-sm">Choose a course to see its videos.</p></div>
 </section>
-<section class="panel rounded-2xl p-5 md:p-6">
+<section id="adminPanelAnnouncements" data-admin-panel="announcements" role="tabpanel" aria-labelledby="adminTabAnnouncements" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Send course announcement</h2><p class="muted text-sm mt-1">Send an update to students with active access for one course.</p><form id="announcementForm" class="grid gap-3 mt-4"><select name="courseId" id="announcementCourse" required class="field rounded-xl px-3 py-3"><option value="">Choose a course</option></select><input name="title" required maxlength="140" placeholder="Announcement title" class="field rounded-xl px-3 py-3"><textarea name="message" required minlength="5" maxlength="600" rows="3" placeholder="Announcement message" class="field rounded-xl px-3 py-3"></textarea><button class="btn rounded-xl px-5 py-3 font-bold">Send announcement</button></form>
 </section>
-<section class="panel rounded-2xl p-5 md:p-6">
+<section id="adminPanelEnrollments" data-admin-panel="enrollments" role="tabpanel" aria-labelledby="adminTabEnrollments" class="hidden panel rounded-2xl p-5 md:p-6">
 <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access. Review buttons appear after the learner submits payment details.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
 <p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
@@ -104,12 +109,35 @@ document.addEventListener('DOMContentLoaded', function () {
   function slug(s) { return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0,72); }
   function setMessage(message, error) { $('adminMessage').textContent = message || ''; $('adminMessage').className = 'text-sm mt-4 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
   function setEnrollmentMessage(message, error) { $('enrollmentMessage').textContent = message || ''; $('enrollmentMessage').className = 'text-sm mt-3 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
+  const adminTabs = [...document.querySelectorAll('[data-admin-tab]')];
+  const adminPanels = [...document.querySelectorAll('[data-admin-panel]')];
+  let hasUserSelectedAdminTab = false;
+  function activateAdminTab(name, focus = false) {
+    const selected = adminTabs.find(tab => tab.dataset.adminTab === name);
+    if (!selected) return;
+    adminTabs.forEach(tab => { const active = tab === selected; tab.setAttribute('aria-selected', String(active)); tab.tabIndex = active ? 0 : -1; });
+    adminPanels.forEach(panel => panel.classList.toggle('hidden', panel.dataset.adminPanel !== name));
+    if (focus) selected.focus();
+  }
+  adminTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => { hasUserSelectedAdminTab = true; activateAdminTab(tab.dataset.adminTab); });
+    tab.addEventListener('keydown', event => {
+      const next = event.key === 'ArrowRight' ? (index + 1) % adminTabs.length : event.key === 'ArrowLeft' ? (index + adminTabs.length - 1) % adminTabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? adminTabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault(); hasUserSelectedAdminTab = true; activateAdminTab(adminTabs[next].dataset.adminTab, true);
+    });
+  });
+  activateAdminTab('courses');
   async function load() {
     const result = await LMS.api('admin-dashboard');
     data = result;
     $('countCourses').textContent = data.courses.length;
     $('countEnrollments').textContent = data.enrollments.length;
-    $('countPayments').textContent = data.payments.filter(p => p.status === 'under_review').length;
+    const reviewCount = data.payments.filter(p => p.status === 'under_review').length;
+    $('countPayments').textContent = reviewCount;
+    $('enrollmentTabCount').textContent = reviewCount;
+    $('enrollmentTabCount').classList.toggle('hidden', reviewCount === 0);
+    if (reviewCount && !hasUserSelectedAdminTab) activateAdminTab('enrollments');
     $('countActive').textContent = data.enrollments.filter(e => e.status === 'active').length;
     $('coursesList').innerHTML = data.courses.length ? data.courses.map(c =>
       '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(c.category || '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>').join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
@@ -176,9 +204,11 @@ document.addEventListener('DOMContentLoaded', function () {
     f.order.value = c.order || 1; f.popularity.value = c.popularity || 0; f.faqs.value = (c.faqs || []).map(x => x.question + ' | ' + x.answer).join('\n'); f.published.checked = c.status === 'published';
     resetFiles(c.materials);
     if (c.demoVideoId || c.requirements || c.faqs && c.faqs.length) form.querySelector('details').open = true;
+    hasUserSelectedAdminTab = true;
+    activateAdminTab('editor');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('newCourse').addEventListener('click', () => { form.reset(); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.scrollIntoView({ behavior: 'smooth' }); });
+  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
   $('clearCourse').addEventListener('click', () => { form.reset(); resetFiles(); });
   $('importLegacy').addEventListener('click', async () => {
     if (!confirm('Import only legacy course IDs that are missing from this LMS catalog as drafts? Existing LMS courses and all old catalog/student records will be left unchanged.')) return;
@@ -241,50 +271,95 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // ---- Workbook / PDF drag-and-drop (uploaded to Firebase Storage when the course is saved) ----
+  // ---- Multiple workbook / PDF attachments ----
   const KINDS = ['workbook', 'pdf'];
   const MAX_FILE = 25 * 1024 * 1024;
-  let pendingFiles = { workbook: null, pdf: null }, removedFiles = { workbook: false, pdf: false }, existingFiles = {};
+  const MAX_MATERIALS = 25;
+  const MATERIAL_EXTENSIONS = { workbook: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i, pdf: /\.pdf$/i };
+  let pendingFiles = { workbook: [], pdf: [] }, removedMaterialPaths = { workbook: new Set(), pdf: new Set() }, existingFiles = {};
   const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function materialList(value) { return Array.isArray(value) ? value.filter(item => item && item.path) : value && value.path ? [value] : []; }
   function showFile(kind) {
-    const f = pendingFiles[kind], old = !removedFiles[kind] && existingFiles[kind];
-    $('dzName_' + kind).textContent = f ? 'Selected: ' + f.name + ' (' + fmtSize(f.size) + ') — uploads when you press Save course'
-      : old ? 'Current file: ' + old.name + ' (' + fmtSize(old.size || 0) + ')' : '';
-    $('dzRemove_' + kind).classList.toggle('hidden', !(f || old));
+    const target = $('dzName_' + kind);
+    const old = materialList(existingFiles[kind]);
+    const visibleOld = old.map((file, index) => ({ ...file, index })).filter(file => !removedMaterialPaths[kind].has(file.path));
+    const pending = pendingFiles[kind].map((file, index) => ({ file, index }));
+    const rows = visibleOld.map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/40 p-3"><div class="min-w-0"><p class="text-sm font-semibold break-all">' + LMS.escape(file.name || 'Attachment') + '</p><p class="muted text-xs">Saved · ' + fmtSize(file.size || 0) + '</p></div><div class="flex shrink-0 gap-2"><button type="button" data-material-download="' + kind + '" data-material-index="' + file.index + '" class="rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Download</button><button type="button" data-material-remove="' + kind + '" data-material-path="' + LMS.escape(file.path) + '" class="rounded-lg border border-rose-300/30 px-3 py-1.5 text-xs text-rose-200">Remove</button></div></article>');
+    const queue = pending.map(item => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/20 bg-violet-500/[.06] p-3"><div class="min-w-0"><p class="text-sm font-semibold break-all">' + LMS.escape(item.file.name) + '</p><p class="text-xs text-violet-200">Ready to upload · ' + fmtSize(item.file.size) + '</p></div><button type="button" data-material-remove-pending="' + kind + '" data-material-index="' + item.index + '" class="rounded-lg border border-white/10 px-3 py-1.5 text-xs">Remove from queue</button></article>');
+    const marked = removedMaterialPaths[kind].size;
+    target.innerHTML = rows.concat(queue).join('') || '<p class="muted text-sm">No files added yet.</p>';
+    if (marked) target.insertAdjacentHTML('beforeend', '<p class="text-xs text-amber-200">' + marked + ' saved file(s) marked for removal. This takes effect when you save the course.</p>');
   }
   function resetFiles(materials) {
-    pendingFiles = { workbook: null, pdf: null }; removedFiles = { workbook: false, pdf: false };
-    existingFiles = materials || {}; KINDS.forEach(showFile);
+    pendingFiles = { workbook: [], pdf: [] };
+    removedMaterialPaths = { workbook: new Set(), pdf: new Set() };
+    existingFiles = materials || {};
+    KINDS.forEach(showFile);
   }
-  function pickFile(kind, file) {
-    if (!file) return;
-    if (file.size > MAX_FILE) { setMessage('That file is larger than 25 MB.', true); return; }
-    pendingFiles[kind] = file; removedFiles[kind] = false; showFile(kind); setMessage('', false);
+  function pickFiles(kind, fileList) {
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+    const remaining = materialList(existingFiles[kind]).filter(file => !removedMaterialPaths[kind].has(file.path)).length + pendingFiles[kind].length;
+    let added = 0;
+    for (const file of incoming) {
+      if (!MATERIAL_EXTENSIONS[kind].test(file.name)) { setMessage(kind === 'pdf' ? file.name + ' is not a PDF file.' : file.name + ' is not a supported workbook or study file.', true); continue; }
+      if (file.size > MAX_FILE) { setMessage(file.name + ' is larger than 25 MB.', true); continue; }
+      if (remaining + added >= MAX_MATERIALS) { setMessage('A course can have up to 25 ' + (kind === 'pdf' ? 'PDFs' : 'workbook files') + '.', true); break; }
+      pendingFiles[kind].push(file); added++;
+    }
+    if (added) { showFile(kind); setMessage(added + ' file(s) added to the ' + (kind === 'pdf' ? 'PDF' : 'workbook') + ' queue. Save the course to upload them.', false); }
   }
   KINDS.forEach(kind => {
-    const zone = $('dz_' + kind), input = $('file_' + kind);
-    input.addEventListener('change', () => { pickFile(kind, input.files[0]); input.value = ''; });
-    ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('over'); }));
-    ['dragleave', 'drop'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.remove('over'); }));
-    zone.addEventListener('drop', e => pickFile(kind, e.dataTransfer && e.dataTransfer.files[0]));
-    $('dzRemove_' + kind).addEventListener('click', e => { e.preventDefault(); pendingFiles[kind] = null; removedFiles[kind] = true; showFile(kind); });
+    const zone = $('dz_' + kind), input = $('file_' + kind), list = $('dzName_' + kind);
+    document.querySelector('[data-material-browse="' + kind + '"]').addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { pickFiles(kind, input.files); input.value = ''; });
+    ['dragenter', 'dragover'].forEach(type => zone.addEventListener(type, event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; zone.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(type => zone.addEventListener(type, event => { event.preventDefault(); zone.classList.remove('over'); }));
+    zone.addEventListener('drop', event => pickFiles(kind, event.dataTransfer && event.dataTransfer.files));
+    zone.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === zone) { event.preventDefault(); input.click(); } });
+    list.addEventListener('click', async event => {
+      const removePending = event.target.closest('[data-material-remove-pending]');
+      if (removePending) { pendingFiles[kind].splice(Number(removePending.dataset.materialIndex), 1); showFile(kind); return; }
+      const removeSaved = event.target.closest('[data-material-remove]');
+      if (removeSaved) { removedMaterialPaths[kind].add(removeSaved.dataset.materialPath); showFile(kind); return; }
+      const download = event.target.closest('[data-material-download]');
+      if (!download) return;
+      const courseId = form.elements.courseId.value.trim();
+      if (!courseId) { setMessage('Save the course before downloading its attachments.', true); return; }
+      const popup = window.open('about:blank', '_blank');
+      download.disabled = true;
+      try {
+        const result = await LMS.api('course-materials', { courseId });
+        const entries = Array.isArray(result.files?.[kind]) ? result.files[kind] : result.files?.[kind] ? [result.files[kind]] : [];
+        const file = entries[Number(download.dataset.materialIndex)];
+        if (!file) throw new Error('This attachment is no longer available. Refresh the course and try again.');
+        if (popup) popup.location = file.downloadUrl || file.url; else location.href = file.downloadUrl || file.url;
+      } catch (error) { if (popup) popup.close(); setMessage('Could not download attachment: ' + error.message, true); }
+      finally { download.disabled = false; }
+    });
   });
   function uploadMaterial(courseId, kind, file) {
     return new Promise((resolve, reject) => {
       const safe = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80);
-      const path = LMS.storagePath('course-materials', courseId + '/' + kind + '/' + Date.now() + '-' + safe);
+      const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+      const path = LMS.storagePath('course-materials', courseId + '/' + kind + '/' + Date.now() + '-' + unique + '-' + safe);
       const bar = $('dzBar_' + kind); bar.classList.remove('hidden'); bar.value = 0;
       const task = LMS.storage.ref(path).put(file, { contentType: file.type || 'application/octet-stream' });
       task.on('state_changed', snap => { bar.value = Math.round(snap.bytesTransferred / snap.totalBytes * 100); },
-        err => { bar.classList.add('hidden'); reject(new Error('File upload failed: ' + (err.code || err.message))); },
+        error => { bar.classList.add('hidden'); reject(new Error('File upload failed: ' + (error.code || error.message))); },
         () => { bar.value = 100; setTimeout(() => bar.classList.add('hidden'), 600); resolve({ path, name: file.name }); });
     });
   }
   async function saveCourseFiles(courseId) {
     const files = {};
     for (const kind of KINDS) {
-      if (pendingFiles[kind]) { setMessage('Uploading ' + (kind === 'pdf' ? 'PDF file' : 'Workbook') + '…', false); files[kind] = await uploadMaterial(courseId, kind, pendingFiles[kind]); }
-      else if (removedFiles[kind] && existingFiles[kind]) files[kind] = null;
+      const retained = materialList(existingFiles[kind]).filter(file => !removedMaterialPaths[kind].has(file.path)).map(file => ({ path: file.path, name: file.name }));
+      if (!pendingFiles[kind].length && !removedMaterialPaths[kind].size) continue;
+      files[kind] = retained;
+      for (let index = 0; index < pendingFiles[kind].length; index++) {
+        setMessage('Uploading ' + (kind === 'pdf' ? 'PDF ' : 'workbook ') + (index + 1) + ' of ' + pendingFiles[kind].length + '…', false);
+        files[kind].push(await uploadMaterial(courseId, kind, pendingFiles[kind][index]));
+      }
     }
     if (!Object.keys(files).length) return null;
     const result = await LMS.api('save-course-files', { courseId, files });
