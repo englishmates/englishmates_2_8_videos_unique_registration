@@ -219,10 +219,15 @@ exports.handler = async event => {
       const roomId = roomRef.id;
       const profileRef = own.ref;
       const queueRef = db.collection(COLLECTIONS.queues).doc(user.uid);
+      const courseBenefitRef = db.collection(COLLECTIONS.courseBenefits).doc(user.uid);
       await db.runTransaction(async tx => {
-        const [profileSnap, queueSnap] = await Promise.all([tx.get(profileRef), tx.get(queueRef)]);
+        const [profileSnap, queueSnap, courseBenefitSnap] = await Promise.all([tx.get(profileRef), tx.get(queueRef), tx.get(courseBenefitRef)]);
         if (!profileSnap.exists) throw httpError(404, 'Complete your speaking profile first.');
         const profile = profileSnap.data();
+        const courseBenefit = courseBenefitSnap.data() || {};
+        const benefitActive = stampMs(courseBenefit.cycleEndsAt) > now();
+        const roomHostLimit = benefitActive ? Math.max(0, Number(courseBenefit.roomHostLimit || 0)) : 0;
+        if (roomHostLimit && Number(courseBenefit.roomsHosted || 0) >= roomHostLimit) throw httpError(429, 'Your recorded-course topic-room host allowance for this 30-day period is used. You can still join public rooms.');
         requireEligible(profile);
         if (profile.activeRoomId) throw httpError(409, 'You are already in a topic room. Leave it before creating another.');
         if (profile.activeSessionId) throw httpError(409, 'Finish or decline your one-to-one call before creating a room.');
@@ -242,6 +247,7 @@ exports.handler = async event => {
           availableForRequests: false, availability: 'in_room', lastSeenAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
+        if (roomHostLimit) tx.update(courseBenefitRef, { roomsHosted: admin.firestore.FieldValue.increment(1), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
         if (queueSnap.exists) tx.delete(queueRef);
       });
       await audit(db, user, 'topic_room_created', roomId, { topic: input.topic, durationMinutes: input.durationMinutes, capacity: input.capacity });

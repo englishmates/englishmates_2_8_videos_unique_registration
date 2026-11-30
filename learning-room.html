@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
       m.lessons.map(l => {
         number++;
         const badge = l.completed ? '<span class="text-emerald-300">✓ Completed</span>' : (l.locked ? '<span>🔒 Locked</span>' : (l.preview && !enrolled ? '<span class="text-emerald-300 font-bold">🔓 Free demo</span>' : '<span>' + (l.durationMinutes ? l.durationMinutes + ' min' : 'Lesson') + '</span>'));
-        return '<button data-lesson="' + LMS.escape(l.id) + '" data-module-id="' + LMS.escape(m.id) + '" class="w-full text-left rounded-xl border border-white/5 bg-white/[.03] hover:bg-white/[.08] p-3 text-sm flex gap-3 items-start ' + (l.locked ? 'opacity-70' : '') + '"><span class="shrink-0 w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-xs font-black text-violet-200">' + (l.locked ? '🔒' : number) + '</span><span class="min-w-0"><span class="block font-semibold">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + badge + '</span></span></button>';
+        return '<button data-lesson="' + LMS.escape(l.id) + '" data-module-id="' + LMS.escape(m.id) + '" class="w-full text-left rounded-xl border border-white/5 bg-white/[.03] hover:bg-white/[.08] p-3 text-sm flex gap-3 items-start ' + (l.locked ? 'opacity-70' : '') + '"><span class="shrink-0 w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-xs font-black text-violet-200">' + (l.locked ? '🔒' : number) + '</span><span class="min-w-0"><span class="block font-semibold">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + badge + '</span></span></button>';
       }).join('') +
       '</div></section>').join('') || '<p class="muted text-sm">No published lessons yet. Please contact your instructor.</p>';
     const total = modules.reduce((n, m) => n + m.lessons.length, 0);
@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const first = enrolled ? all[0] : (all.find(x => x.lesson.preview) || all[0]);
     if (first) selectLesson(first.module, first.lesson);
   }
-  const fileLabels = { workbook: ['📘', 'Workbook'], pdf: ['📄', 'PDF file'] };
+  const fileLabels = { workbook: ['📘', 'Workbook'], pdf: ['📄', 'PDF file'], vocabulary: ['🧠', 'Vocabulary pack'] };
   async function loadFiles() {
     $('filesPanel').classList.add('hidden'); $('filesList').innerHTML = '';
     if (!enrolled) return;
@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('lessonAssignment').textContent = lesson.assignment || '';
     $('assignmentPanel').classList.toggle('hidden', !lesson.assignment && !lesson.resourceUrl);
     if (lesson.resourceUrl) { $('resourceLink').href = lesson.resourceUrl; $('resourceLink').classList.remove('hidden'); } else $('resourceLink').classList.add('hidden');
-    $('moduleName').textContent = module.title;
+    $('moduleName').textContent = lesson.dayNumber && !/^day\s*0*\d+(?:\s|$)/i.test(module.title) ? 'Day ' + lesson.dayNumber + ' · ' + module.title : module.title;
     $('lessonTitle').textContent = lesson.title;
     $('lessonDescription').textContent = lesson.description || '';
     $('learningMessage').textContent = '';

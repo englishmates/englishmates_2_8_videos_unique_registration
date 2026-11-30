@@ -17,6 +17,7 @@ const COLLECTIONS = Object.freeze({
   failures: `callingFailures${suffix}`,
   rooms: `callingRooms${suffix}`,
   dailyUsage: `callingAudioUsage${suffix}`,
+  courseBenefits: `callingCourseBenefits${suffix}`,
   subscriptionPayments: `callingSubscriptionPayments${suffix}`,
   languageEvents: `callingLanguageEvents${suffix}`,
   languageModeration: `callingLanguageModeration${suffix}`,

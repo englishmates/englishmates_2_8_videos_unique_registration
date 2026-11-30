@@ -136,27 +136,42 @@ exports.handler = async event => {
     const day = istDay();
     const usageRef = db.collection(COLLECTIONS.dailyUsage).doc(user.uid + '_' + day);
     const claimRef = db.collection(COLLECTIONS.audioChunkClaims).doc(hash(user.uid + '|' + kind + '|' + contextId + '|' + sequence));
+    const courseBenefitRef = db.collection(COLLECTIONS.courseBenefits).doc(user.uid);
     const moderationRef = db.collection(COLLECTIONS.languageModeration).doc(hash(user.uid));
     const reservation = await db.runTransaction(async tx => {
-      const [claimSnap, usageSnap, profileSnap] = await Promise.all([tx.get(claimRef), tx.get(usageRef), tx.get(own.ref)]);
-      if (claimSnap.exists) return { duplicate: true, remaining: Math.max(0, FREE_SECONDS - Number(usageSnap.data()?.seconds || 0)), paid: millis(profileSnap.data()?.subscriptionEndsAt) > now() };
+      const [claimSnap, usageSnap, profileSnap, courseBenefitSnap] = await Promise.all([tx.get(claimRef), tx.get(usageRef), tx.get(own.ref), tx.get(courseBenefitRef)]);
       const profile = profileSnap.data();
       const paid = millis(profile.subscriptionEndsAt) > now();
-      const used = Number(usageSnap.data()?.seconds || 0);
-      if (!paid && used >= FREE_SECONDS) throw httpError(402, 'Your 10 free audio minutes for today are used.');
-      const reservedSeconds = paid ? 0 : Math.min(8, FREE_SECONDS - used);
-      tx.create(claimRef, { uid: user.uid, contextType: kind, contextId, sequence, seconds: reservedSeconds || 8, createdAt: admin.firestore.FieldValue.serverTimestamp(), deleteAt: admin.firestore.Timestamp.fromMillis(now() + 30 * 24 * 60 * 60 * 1000) });
-      if (!paid) tx.set(usageRef, {
+      const used = Math.min(FREE_SECONDS, Number(usageSnap.data()?.seconds || 0));
+      const freeRemaining = Math.max(0, FREE_SECONDS - used);
+      const benefit = courseBenefitSnap.data() || {};
+      const benefitExpiresAt = millis(benefit.cycleEndsAt);
+      const courseBonusRemaining = benefitExpiresAt > now() ? Math.max(0, Number(benefit.remainingSeconds || 0)) : 0;
+      const remaining = paid ? FREE_SECONDS : freeRemaining + courseBonusRemaining;
+      if (claimSnap.exists) return { duplicate: true, remaining, freeRemaining, courseBonusRemaining, benefitExpiresAt, paid };
+      if (!paid && !freeRemaining && !courseBonusRemaining) throw httpError(402, 'Your free daily audio and recorded-course bonus minutes are used.');
+      const source = paid ? 'pass' : freeRemaining ? 'daily-free' : 'course-bonus';
+      const reservedSeconds = paid ? 0 : Math.min(8, source === 'daily-free' ? freeRemaining : courseBonusRemaining);
+      tx.create(claimRef, { uid: user.uid, contextType: kind, contextId, sequence, allowance: source, seconds: reservedSeconds || 8, createdAt: admin.firestore.FieldValue.serverTimestamp(), deleteAt: admin.firestore.Timestamp.fromMillis(now() + 30 * 24 * 60 * 60 * 1000) });
+      if (source === 'daily-free') tx.set(usageRef, {
         uid: user.uid, day, seconds: used + reservedSeconds,
         deleteAt: admin.firestore.Timestamp.fromMillis(now() + 90 * 24 * 60 * 60 * 1000),
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
-      return { duplicate: false, paid, remaining: paid ? FREE_SECONDS : Math.max(0, FREE_SECONDS - used - reservedSeconds) };
+      if (source === 'course-bonus') tx.update(courseBenefitRef, {
+        remainingSeconds: Math.max(0, courseBonusRemaining - reservedSeconds),
+        consumedSeconds: Number(benefit.consumedSeconds || 0) + reservedSeconds,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      const nextFree = source === 'daily-free' ? freeRemaining - reservedSeconds : freeRemaining;
+      const nextBonus = source === 'course-bonus' ? courseBonusRemaining - reservedSeconds : courseBonusRemaining;
+      return { duplicate: false, paid, freeRemaining: nextFree, courseBonusRemaining: nextBonus, benefitExpiresAt, remaining: paid ? FREE_SECONDS : nextFree + nextBonus };
     });
-    if (reservation.duplicate) return reply(200, { ok: true, duplicate: true, paidActive: reservation.paid, remainingSeconds: reservation.remaining });
+    const allowancePayload = { paidActive: reservation.paid, remainingSeconds: reservation.remaining, freeRemainingSeconds: reservation.freeRemaining, courseBonusRemainingSeconds: reservation.courseBonusRemaining, courseBonusExpiresAt: reservation.benefitExpiresAt ? new Date(reservation.benefitExpiresAt).toISOString() : null };
+    if (reservation.duplicate) return reply(200, { ok: true, duplicate: true, ...allowancePayload });
     const detected = await transcribe(audioBase64);
     const isHindi = /^hi(?:-|$)/i.test(detected.language) && detected.transcript.length >= 2;
-    if (!isHindi) return reply(200, { ok: true, language: detected.language || null, paidActive: reservation.paid, remainingSeconds: reservation.remaining });
+    if (!isHindi) return reply(200, { ok: true, language: detected.language || null, ...allowancePayload });
     const flaggedAt = now();
     const flaggedUntil = admin.firestore.Timestamp.fromMillis(flaggedAt + FLAG_RETENTION_DAYS * 24 * 60 * 60 * 1000);
     let strikes = 0;
@@ -183,9 +198,9 @@ exports.handler = async event => {
     });
     if (strikes >= 3) {
       await endContextForSuspension(db, user.uid, kind, contextId);
-      return reply(200, { ok: true, blocked: true, strikes, paidActive: reservation.paid, remainingSeconds: reservation.remaining, message: 'Hindi was detected three times. Audio has ended and your account is suspended pending admin review.' });
+      return reply(200, { ok: true, blocked: true, strikes, ...allowancePayload, message: 'Hindi was detected three times. Audio has ended and your account is suspended pending admin review.' });
     }
-    return reply(200, { ok: true, warning: true, strikes, paidActive: reservation.paid, remainingSeconds: reservation.remaining, message: 'Hindi was detected. Please continue in English. This is warning ' + strikes + ' of 2; a third detection will suspend audio access.' });
+    return reply(200, { ok: true, warning: true, strikes, ...allowancePayload, message: 'Hindi was detected. Please continue in English. This is warning ' + strikes + ' of 2; a third detection will suspend audio access.' });
   } catch (error) {
     console.error('Calling transcription:', error.message);
     const status = error.status || 500;

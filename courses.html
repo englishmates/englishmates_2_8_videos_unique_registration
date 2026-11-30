@@ -17,6 +17,7 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
 .card .thumb{transition:transform .6s ease}.card:hover .thumb{transform:scale(1.06)}
 .chip{border:1px solid #334155;color:#cbd5e1;border-radius:999px;padding:.5rem 1rem;font-size:.875rem;font-weight:700;transition:all .2s}.chip:hover{border-color:#8b5cf6}.chip[aria-pressed=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .skeleton{background:linear-gradient(90deg,#10192b,#18243b,#10192b);background-size:200% 100%;animation:sk 1.4s linear infinite}@keyframes sk{to{background-position:-200% 0}}
+.tier-card{background:linear-gradient(145deg,#142039,#0c1425);border:1px solid #2a3b59;min-width:0}.tier-card[data-tier=intermediate]{background:linear-gradient(145deg,#28213b,#111729);border-color:#4f3b70}.tier-card[data-tier=advanced]{background:linear-gradient(145deg,#123332,#0c1826);border-color:#28615f}.tier-card img{object-fit:cover}.tier-price{min-height:2.5rem;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.card,.card .thumb{transition:none}.card:hover{transform:none}.card:hover .thumb{transform:none}.skeleton{animation:none}}
 </style>
 </head>
@@ -28,7 +29,8 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
   </nav>
 </header>
 <main class="max-w-7xl mx-auto px-4 py-10 md:py-16">
-  <div class="max-w-3xl"><h1 class="text-4xl md:text-6xl font-black leading-[1.05]">Learn spoken English at your own pace.</h1><p class="muted mt-5 text-lg">Short recorded classes you can watch any time. Open a course to see its details and enrollment options.</p></div>
+  <div class="max-w-3xl"><h1 class="text-4xl md:text-6xl font-black leading-[1.05]">Learn spoken English at your own pace.</h1><p class="muted mt-5 text-lg">Browse recorded, online, and in-person English courses. Open a course to see its details, schedule, and enrollment options.</p></div>
+  <section class="mt-9" aria-labelledby="recordedTiersTitle"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.2em] font-black text-cyan-200">Choose your level</p><h2 id="recordedTiersTitle" class="mt-2 text-2xl md:text-3xl font-black">30-day recorded English courses</h2></div><p class="muted max-w-xl text-sm">Choose the level that fits you. Course access validity and included benefits are shown on each course.</p></div><div id="recordedTierCards" class="grid gap-4 mt-5 md:grid-cols-3" aria-live="polite"></div></section>
   <div id="levelChips" class="flex flex-wrap gap-2 mt-8" role="group" aria-label="Filter by level"><button class="chip" data-level="" aria-pressed="true">All levels</button><button class="chip" data-level="beginner" aria-pressed="false">Beginner</button><button class="chip" data-level="intermediate" aria-pressed="false">Intermediate</button><button class="chip" data-level="advanced" aria-pressed="false">Advanced</button></div>
   <section class="panel rounded-2xl p-4 mt-4 grid md:grid-cols-[1fr_230px_210px] gap-3">
     <input id="search" class="field rounded-xl px-4 py-3" type="search" placeholder="Search courses, skills or instructor">
@@ -44,6 +46,33 @@ document.addEventListener('DOMContentLoaded', async function () {
   const $ = id => document.getElementById(id);
   let courses = [];
   let level = '';
+  const tierOrder = ['basic', 'intermediate', 'advanced'];
+  const tierTitles = { basic: 'Basic', intermediate: 'Intermediate', advanced: 'Advanced' };
+  function tierOf(course) {
+    if (course.courseTier) return String(course.courseTier).toLowerCase();
+    const recorded = course.courseMode === 'recorded' || /recorded/i.test(course.category || '');
+    if (!recorded) return '';
+    const text = (String(course.title || '') + ' ' + String(course.level || '')).toLowerCase();
+    return tierOrder.find(tier => new RegExp('\\b' + tier + '\\b').test(text)) || '';
+  }
+  function renderRecordedTiers() {
+    $('recordedTierCards').innerHTML = tierOrder.map(tier => {
+      const course = courses.find(item => item.status === 'published' && tierOf(item) === tier);
+      const unavailable = '<article class="tier-card rounded-2xl p-5" data-tier="' + tier + '"><p class="text-xs uppercase tracking-widest text-violet-200 font-black">' + tierTitles[tier] + '</p><h3 class="mt-2 text-xl font-black">' + tierTitles[tier] + ' English</h3><p class="muted text-sm mt-2">No published ' + tierTitles[tier] + ' recorded course is available right now.</p></article>';
+      if (!course) return unavailable;
+      const focal = (course.thumbnailFocalX ?? 50) + '% ' + (course.thumbnailFocalY ?? 50) + '%';
+      const cover = course.thumbnailUrl ? '<img src="' + LMS.escape(course.thumbnailUrl) + '" alt="' + LMS.escape(course.title) + ' cover" loading="lazy" class="w-full h-full" style="object-position:' + focal + '">' : '<div class="h-full w-full bg-gradient-to-br from-blue-500/30 to-violet-500/20 grid place-items-center text-4xl font-black">' + tierTitles[tier] + '</div>';
+      const perks = [];
+      if (course.materialAvailability?.workbook) perks.push(course.materialAvailability.workbook + ' workbook file(s)');
+      if (course.benefits?.audioBonusMinutes) perks.push(course.benefits.audioBonusMinutes + ' bonus audio min');
+      if (course.benefits?.roomHostLimit) perks.push(course.benefits.roomHostLimit + ' hosted topic rooms');
+      if (course.materialAvailability?.vocabulary) perks.push(course.materialAvailability.vocabulary + ' vocabulary pack(s)');
+      const scheduledQa = (course.groupQaSessions || []).slice(0, Number(course.benefits?.groupQaCount || 0));
+      if (scheduledQa.length) perks.push(scheduledQa.length + ' scheduled tutor Q&A session(s)');
+      const summary = [course.curriculumDays || 30, 'days', course.accessValidityDays ? course.accessValidityDays + ' days access' : 'access validity shown on details'].join(' · ');
+      return '<article class="tier-card rounded-2xl overflow-hidden flex flex-col" data-tier="' + tier + '"><div class="relative aspect-video overflow-hidden bg-slate-950">' + cover + '<span class="absolute top-3 left-3 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-bold">' + tierTitles[tier] + ' · Recorded</span></div><div class="p-5 flex flex-1 flex-col min-w-0"><p class="text-xs text-cyan-100">' + LMS.escape(summary) + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(course.title) + '</h3><p class="muted mt-2 text-sm flex-1 break-words">' + LMS.escape(course.shortDescription || course.description || '') + '</p>' + (perks.length ? '<p class="mt-4 text-xs text-slate-200">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-5 flex flex-wrap items-center justify-between gap-3"><strong class="tier-price text-2xl font-black">' + (course.pricePaise == null ? 'Fee on request' : LMS.formatMoney(course.pricePaise)) + '</strong><a class="btn rounded-xl px-4 py-2.5 text-sm font-bold text-white" href="./course-details.html?id=' + encodeURIComponent(course.id) + '">View course</a></div></div></article>';
+    }).join('');
+  }
   function render() {
     const term = $('search').value.trim().toLowerCase();
     const category = $('category').value;
@@ -60,12 +89,13 @@ document.addEventListener('DOMContentLoaded', async function () {
       const price = c.pricePaise === null ? 'Fee on request' : LMS.formatMoney(c.pricePaise);
       const off = c.pricePaise != null && c.originalPricePaise && c.originalPricePaise > c.pricePaise ? Math.round((1 - c.pricePaise / c.originalPricePaise) * 100) : 0;
       const hours = c.totalMinutes ? (c.totalMinutes >= 60 ? (Math.round(c.totalMinutes / 6) / 10) + ' hours' : c.totalMinutes + ' min') : '';
+      const focal = (c.thumbnailFocalX ?? 50) + '% ' + (c.thumbnailFocalY ?? 50) + '%';
       const image = c.thumbnailUrl
-        ? '<img src="' + LMS.escape(c.thumbnailUrl) + '" alt="" loading="lazy" class="thumb absolute inset-0 w-full h-full object-cover">'
+        ? '<img src="' + LMS.escape(c.thumbnailUrl) + '" alt="' + LMS.escape(c.title + ' course cover') + '" loading="lazy" class="thumb absolute inset-0 w-full h-full object-cover" style="object-position:' + focal + '">'
         : '<div class="absolute inset-0 bg-gradient-to-br ' + tone + ' flex items-center justify-center"><span class="thumb text-8xl font-black opacity-80">' + LMS.escape((c.title || 'E').trim().charAt(0).toUpperCase()) + '</span></div>';
       const facts = [c.duration ? '🗓 ' + c.duration : '', c.lectureCount ? '🎬 ' + c.lectureCount + ' videos' : '', hours ? '⏱ ' + hours : ''].filter(Boolean).map(t => '<span>' + LMS.escape(t) + '</span>').join('');
       return '<article class="card rounded-2xl overflow-hidden hover:-translate-y-1"><a href="./course-details.html?id=' + encodeURIComponent(c.id) + '" class="block">' +
-        '<div class="relative h-48 overflow-hidden bg-[#0b1221]">' + image +
+        '<div class="relative aspect-video overflow-hidden bg-[#0b1221]">' + image +
           '<span class="absolute top-3 left-3 text-xs font-bold bg-black/55 backdrop-blur rounded-full px-3 py-1">' + LMS.escape(c.level) + '</span>' +
           (off ? '<span class="absolute top-3 right-3 text-xs font-black bg-amber-400 text-black rounded-full px-3 py-1">' + off + '% off</span>' : '') +
           (c.previewCount ? '<span class="absolute bottom-3 left-3 text-xs font-bold bg-emerald-400 text-black rounded-full px-3 py-1">🔓 Free demo lesson</span>' : '') +
@@ -73,9 +103,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         '<div class="p-5"><h2 class="text-xl font-bold">' + LMS.escape(c.title) + '</h2>' +
         '<p class="muted text-sm mt-2 min-h-10">' + LMS.escape(c.shortDescription || c.description || '') + '</p>' +
         (facts ? '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs muted mt-4">' + facts + '</div>' : '') +
-        '<div class="flex items-end justify-between mt-5"><div><p class="text-2xl font-black text-white">' + price + '</p>' + (off ? '<p class="text-xs muted line-through">' + LMS.formatMoney(c.originalPricePaise) + '</p>' : '') + '</div><span class="btn rounded-xl px-4 py-2.5 font-bold text-sm">' + (c.previewCount ? 'Start free demo' : 'View course') + '</span></div></div></a></article>';
+        '<div class="flex flex-wrap items-end justify-between gap-3 mt-5"><div class="min-w-0"><p class="text-2xl font-black text-white break-words">' + price + '</p>' + (off ? '<p class="text-xs muted line-through">' + LMS.formatMoney(c.originalPricePaise) + '</p>' : '') + '</div><span class="btn rounded-xl px-4 py-2.5 font-bold text-sm">' + (c.previewCount ? 'Start free demo' : 'View course') + '</span></div></div></a></article>';
     }).join('') : '<div class="panel rounded-2xl p-8 sm:col-span-2 lg:col-span-3 text-center"><h2 class="font-bold text-xl">No courses found</h2><p class="muted mt-2">Try another search or level, or check back when the next course is published.</p></div>';
     $('status').textContent = list.length + (list.length === 1 ? ' course' : ' courses');
+    renderRecordedTiers();
   }
   ['search','category','sort'].forEach(id => $(id).addEventListener('input', render));
   document.querySelectorAll('[data-level]').forEach(chip => chip.addEventListener('click', () => {

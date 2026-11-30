@@ -29,12 +29,19 @@ async function extendPass(db, profileRef, profile) {
 }
 async function getSummary(db, user, profile) {
   const day = istDay();
-  const usage = await db.collection(COLLECTIONS.dailyUsage).doc(user.uid + '_' + day).get();
+  const [usage, courseBenefitSnap] = await Promise.all([
+    db.collection(COLLECTIONS.dailyUsage).doc(user.uid + '_' + day).get(),
+    db.collection(COLLECTIONS.courseBenefits).doc(user.uid).get()
+  ]);
   const used = Math.min(FREE_SECONDS, Number(usage.data()?.seconds || 0));
   const pass = passSummary(profile);
+  const courseBenefit = courseBenefitSnap.data() || {};
+  const cycleEndsAt = asMillis(courseBenefit.cycleEndsAt);
+  const courseBonusRemainingSeconds = cycleEndsAt > now() ? Math.max(0, Number(courseBenefit.remainingSeconds || 0)) : 0;
+  const freeRemainingSeconds = Math.max(0, FREE_SECONDS - used);
   const paymentDocs = await db.collection(COLLECTIONS.subscriptionPayments).where('uid', '==', user.uid).limit(30).get();
   const pendingReview = paymentDocs.docs.some(doc => doc.data().status === 'under_review');
-  return { ok: true, day, freeDailySeconds: FREE_SECONDS, usedSeconds: used, remainingSeconds: pass.active ? FREE_SECONDS : Math.max(0, FREE_SECONDS - used), paidActive: pass.active, subscriptionEndsAt: pass.endsAt, pendingReview };
+  return { ok: true, day, freeDailySeconds: FREE_SECONDS, usedSeconds: used, freeRemainingSeconds, courseBonusRemainingSeconds, courseBonusExpiresAt: cycleEndsAt ? new Date(cycleEndsAt).toISOString() : null, courseBonusMinutesGranted: Number(courseBenefit.entitlementMinutes || 0), roomHostLimit: cycleEndsAt > now() ? Number(courseBenefit.roomHostLimit || 0) : 0, roomsHosted: cycleEndsAt > now() ? Number(courseBenefit.roomsHosted || 0) : 0, remainingSeconds: pass.active ? FREE_SECONDS : freeRemainingSeconds + courseBonusRemainingSeconds, paidActive: pass.active, subscriptionEndsAt: pass.endsAt, pendingReview };
 }
 async function razorpayRequest(path, method, body) {
   const key = process.env.RAZORPAY_KEY_ID;

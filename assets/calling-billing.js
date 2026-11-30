@@ -25,13 +25,16 @@
   function paint(data) {
     if (!data || !$('callingPlan')) return;
     const used = Math.min(600, Number(data.usedSeconds || 0));
-    const remaining = Math.max(0, Number(data.remainingSeconds ?? (600 - used)));
+    const freeRemaining = Math.max(0, Number(data.freeRemainingSeconds ?? (600 - used)));
+    const courseBonus = Math.max(0, Number(data.courseBonusRemainingSeconds || 0));
     const percent = Math.round((used / 600) * 100);
     $('callingUsageBar').style.width = percent + '%';
-    $('callingUsageLabel').textContent = data.paidActive ? 'Yearly pass active · free minutes refresh daily too' : 'Today’s free audio: ' + Math.floor(remaining / 60) + ' min ' + (remaining % 60) + ' sec left';
+    $('callingUsageLabel').textContent = data.paidActive ? 'Yearly pass active · free minutes refresh daily too' : 'Today’s free audio: ' + Math.floor(freeRemaining / 60) + ' min ' + (freeRemaining % 60) + ' sec left';
     $('callingUsagePercent').textContent = data.paidActive ? 'PASS ACTIVE' : percent + '% used';
+    const bonusEnd = data.courseBonusExpiresAt ? ' · expires ' + new Date(data.courseBonusExpiresAt).toLocaleDateString() : '';
+    $('callingCourseBonus').textContent = courseBonus ? 'Recorded-course bonus: ' + Math.floor(courseBonus / 60) + ' min ' + (courseBonus % 60) + ' sec remaining' + bonusEnd + (data.roomHostLimit ? ' · topic rooms: ' + Number(data.roomsHosted || 0) + '/' + data.roomHostLimit + ' hosted' : '') : 'Recorded-course audio bonus: none active';
     const end = data.subscriptionEndsAt ? new Date(data.subscriptionEndsAt).toLocaleDateString() : '';
-    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. Your one-time yearly pass does not auto-renew.' : data.pendingReview ? 'Your UPI payment is waiting for admin verification.' : 'After today’s free 10 minutes, activate a 365-day pass for extended calls and rooms.';
+    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. Your one-time yearly pass does not auto-renew.' : data.pendingReview ? 'Your UPI payment is waiting for admin verification.' : 'After daily free minutes and any recorded-course bonus, activate a 365-day pass for extended calls and rooms.';
     $('callingRazorpay').textContent = data.paidActive ? 'Extend pass · ₹299 / year' : 'Unlock 1 year · ₹299';
     $('callingRazorpay').disabled = false;
   }

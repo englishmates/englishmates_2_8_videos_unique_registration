@@ -21,9 +21,15 @@ exports.handler = async event => {
     requireEligible(profile.data);
     requireSpeechConsent(profile.data);
     const passEndsAt = profile.data.subscriptionEndsAt?.toMillis?.() || Number(profile.data.subscriptionEndsAt || 0);
-    const usage = await db.collection(COLLECTIONS.dailyUsage).doc(user.uid + '_' + istDay()).get();
+    const [usage, courseBenefits] = await Promise.all([
+      db.collection(COLLECTIONS.dailyUsage).doc(user.uid + '_' + istDay()).get(),
+      db.collection(COLLECTIONS.courseBenefits).doc(user.uid).get()
+    ]);
     const remaining = Math.max(0, 600 - Number(usage.data()?.seconds || 0));
-    if (passEndsAt <= Date.now() && remaining <= 0) throw httpError(402, 'Your 10 free audio minutes for today are used. Activate a pass to continue.');
+    const benefitData = courseBenefits.data() || {};
+    const benefitEndsAt = benefitData.cycleEndsAt?.toMillis?.() || Number(benefitData.cycleEndsAt || 0);
+    const courseBonusRemaining = benefitEndsAt > Date.now() ? Math.max(0, Number(benefitData.remainingSeconds || 0)) : 0;
+    if (passEndsAt <= Date.now() && remaining + courseBonusRemaining <= 0) throw httpError(402, 'Your free daily audio minutes and recorded-course bonus minutes are used. Activate the one-year pass to continue.');
     const appId = process.env.AGORA_APP_ID;
     const certificate = process.env.AGORA_APP_CERTIFICATE;
     if (!appId || !certificate) throw httpError(503, 'Audio is not configured yet.');

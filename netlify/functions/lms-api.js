@@ -119,7 +119,11 @@ function serialize(doc) {
     createdAt: timestampValue(value.createdAt),
     updatedAt: timestampValue(value.updatedAt),
     reviewedAt: timestampValue(value.reviewedAt),
-    paidAt: timestampValue(value.paidAt)
+    paidAt: timestampValue(value.paidAt),
+    accessStartedAt: timestampValue(value.accessStartedAt),
+    accessEndsAt: timestampValue(value.accessEndsAt),
+    courseBenefitsActivatedAt: timestampValue(value.courseBenefitsActivatedAt),
+    courseBenefitsExpiresAt: timestampValue(value.courseBenefitsExpiresAt)
   });
 }
 
@@ -139,6 +143,11 @@ function parseMoneyPaise(course) {
 }
 
 function publicCourse(id, c, source) {
+  const category = clean(c.category || c.tag || 'Spoken English', 80);
+  const courseMode = clean(c.courseMode || (/recorded/i.test(category) ? 'recorded' : ''), 20).toLowerCase();
+  const level = clean(c.level || 'All levels', 40);
+  const tierFromText = (String(c.title || c.name || '') + ' ' + level).toLowerCase();
+  const courseTier = clean(c.courseTier || (courseMode === 'recorded' && /\bbasic\b/.test(tierFromText) ? 'basic' : courseMode === 'recorded' && /\bintermediate\b/.test(tierFromText) ? 'intermediate' : courseMode === 'recorded' && /\badvanced\b/.test(tierFromText) ? 'advanced' : ''), 20).toLowerCase();
   return {
     id,
     source: source || 'lms',
@@ -146,10 +155,27 @@ function publicCourse(id, c, source) {
     name: clean(c.name || c.title, 140),
     description: clean(c.description || c.shortDescription, 1600),
     shortDescription: clean(c.shortDescription || c.description, 260),
-    category: clean(c.category || c.tag || 'Spoken English', 80),
-    level: clean(c.level || 'All levels', 40),
+    category,
+    courseMode,
+    courseTier,
+    level,
     language: clean(c.language || 'English', 60),
     duration: clean(c.duration, 80),
+    curriculumDays: Math.max(0, Math.min(30, Number(c.curriculumDays || (/recorded/i.test(c.category || c.tag || '') ? 30 : 0)))),
+    accessValidityDays: Math.max(0, Math.min(3650, Number(c.accessValidityDays || 0))),
+    thumbnailFocalX: Math.max(0, Math.min(100, Number(c.thumbnailFocalX ?? 50))),
+    thumbnailFocalY: Math.max(0, Math.min(100, Number(c.thumbnailFocalY ?? 50))),
+    benefits: {
+      audioBonusMinutes: Math.max(0, Math.min(600, Number(c.benefits?.audioBonusMinutes || 0))),
+      roomHostLimit: Math.max(0, Math.min(30, Number(c.benefits?.roomHostLimit || 0))),
+      groupQaCount: Math.max(0, Math.min(10, Number(c.benefits?.groupQaCount || 0)))
+    },
+    groupQaSessions: Array.isArray(c.groupQaSessions) ? c.groupQaSessions.slice(0, 10).map(s => ({
+      sessionId: clean(s.sessionId || slug(clean(s.date, 40) + '-' + clean(s.teacher, 100)), 120),
+      date: clean(s.date, 40), teacher: clean(s.teacher, 100), capacity: Math.max(0, Number(s.capacity || 0)),
+      bookedCount: Math.max(0, Number(s.bookedCount || 0)), bookingUrl: clean(s.bookingUrl, 700)
+    })).filter(s => s.sessionId && Number.isFinite(Date.parse(s.date)) && Date.parse(s.date) > Date.now() && s.teacher && s.capacity > 0 && (/^https:\/\//i.test(s.bookingUrl) || /^\/(?!\/)/.test(s.bookingUrl))) : [],
+    materialAvailability: Object.fromEntries(['workbook', 'pdf', 'vocabulary'].map(kind => [kind, materialEntries(c.materials?.[kind]).length])),
     startDate: clean(c.startDate, 24),
     endDate: clean(c.endDate, 24),
     enrollmentDeadline: clean(c.enrollmentDeadline, 24),
@@ -244,13 +270,13 @@ async function ensureProfile(uid, decoded, details = {}) {
   return serialize(saved);
 }
 
-async function getContent(courseId) {
+async function getContent(courseId, includeUnpublished = false) {
   const modulesSnap = await col('lmsCourseContent').doc(courseId).collection('modules').orderBy('order').get();
   const modules = [];
   for (const moduleDoc of modulesSnap.docs) {
     const lessonSnap = await moduleDoc.ref.collection('lessons').orderBy('order').get();
     modules.push(Object.assign({ id: moduleDoc.id }, moduleDoc.data(), {
-      lessons: lessonSnap.docs.filter(d => d.data().published !== false).map(d => {
+      lessons: lessonSnap.docs.filter(d => includeUnpublished || d.data().published !== false).map(d => {
         const lesson = d.data();
         return {
           id: d.id,
@@ -261,6 +287,7 @@ async function getContent(courseId) {
           assignment: clean(lesson.assignment, 1600),
           hasVideo: Boolean(lesson.videoUid || lesson.youtubeId),
           durationMinutes: Number(lesson.durationMinutes || 0),
+          dayNumber: Math.max(0, Math.min(30, Number(lesson.dayNumber || 0))),
           order: Number(lesson.order || 0),
           preview: lesson.preview === true
         };
@@ -286,7 +313,7 @@ async function recountCourse(courseId) {
 }
 
 const materialsRoot = suffix ? 'course-materials-preview' : 'course-materials';
-const MATERIAL_KINDS = ['workbook', 'pdf'];
+const MATERIAL_KINDS = ['workbook', 'pdf', 'vocabulary'];
 const MATERIAL_MAX_BYTES = 25 * 1024 * 1024;
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -311,7 +338,56 @@ function materialMeta(value) {
 async function hasActiveEnrollment(uid, courseId) {
   const id = crypto.createHash('sha256').update(uid + ':' + courseId).digest('hex').slice(0, 40);
   const snap = await col('enrollments').doc(id).get();
-  return snap.exists && snap.data().status === 'active' ? { id, data: snap.data() } : null;
+  if (!snap.exists || snap.data().status !== 'active') return null;
+  const end = snap.data().accessEndsAt;
+  const endMs = end && typeof end.toMillis === 'function' ? end.toMillis() : Number(end || 0);
+  return endMs && endMs <= Date.now() ? null : { id, data: snap.data() };
+}
+
+function recordedBenefitRefs(uid, enrollmentId) {
+  const callSuffix = suffix;
+  return {
+    balance: db().collection('callingCourseBenefits' + callSuffix).doc(uid),
+    grant: db().collection('callingCourseBenefitGrants' + callSuffix).doc(enrollmentId)
+  };
+}
+
+function grantCourseBenefits(tx, uid, enrollmentId, courseBenefits, balanceSnap, grantSnap) {
+  if (!courseBenefits || grantSnap.exists) return {};
+  const audioMinutes = Math.max(0, Math.min(600, Number(courseBenefits.audioBonusMinutes || 0)));
+  const roomHostLimit = Math.max(0, Math.min(30, Number(courseBenefits.roomHostLimit || 0)));
+  const groupQaCount = Math.max(0, Math.min(10, Number(courseBenefits.groupQaCount || 0)));
+  if (!audioMinutes && !roomHostLimit && !groupQaCount) return {};
+  const current = balanceSnap.exists ? balanceSnap.data() : {};
+  const currentEnd = current.cycleEndsAt && typeof current.cycleEndsAt.toMillis === 'function' ? current.cycleEndsAt.toMillis() : Number(current.cycleEndsAt || 0);
+  const time = Date.now();
+  const activeCycle = currentEnd > time;
+  const cycleId = activeCycle ? String(current.cycleId || '') : crypto.randomBytes(12).toString('hex');
+  const targetMinutes = activeCycle ? Math.max(Number(current.entitlementMinutes || 0), audioMinutes) : audioMinutes;
+  const deltaMinutes = activeCycle ? Math.max(0, targetMinutes - Number(current.entitlementMinutes || 0)) : audioMinutes;
+  const startsAt = activeCycle ? current.cycleStartsAt : admin.firestore.Timestamp.fromMillis(time);
+  const endsAt = activeCycle ? current.cycleEndsAt : admin.firestore.Timestamp.fromMillis(time + 30 * 24 * 60 * 60 * 1000);
+  const balanceRef = recordedBenefitRefs(uid, enrollmentId).balance;
+  const grantRef = recordedBenefitRefs(uid, enrollmentId).grant;
+  const next = {
+    uid, cycleId, cycleStartsAt: startsAt, cycleEndsAt: endsAt,
+    entitlementMinutes: targetMinutes,
+    remainingSeconds: (activeCycle ? Number(current.remainingSeconds || 0) : 0) + deltaMinutes * 60,
+    consumedSeconds: activeCycle ? Number(current.consumedSeconds || 0) : 0,
+    roomHostLimit: activeCycle ? Math.max(Number(current.roomHostLimit || 0), roomHostLimit) : roomHostLimit,
+    roomsHosted: activeCycle ? Number(current.roomsHosted || 0) : 0,
+    groupQaCount: activeCycle ? Math.max(Number(current.groupQaCount || 0), groupQaCount) : groupQaCount,
+    groupQaUsedCount: activeCycle ? Number(current.groupQaUsedCount || 0) : 0,
+    updatedAt: now()
+  };
+  tx.set(balanceRef, next, { merge: true });
+  tx.create(grantRef, { uid, enrollmentId, cycleId, audioMinutes: deltaMinutes, roomHostLimit, groupQaCount, createdAt: now() });
+  return {
+    courseBenefitsCycleId: cycleId,
+    courseBenefitsActivatedAt: startsAt,
+    courseBenefitsExpiresAt: endsAt,
+    courseBenefitsGrantedMinutes: deltaMinutes
+  };
 }
 
 async function adminDashboard() {
@@ -334,7 +410,7 @@ async function adminDashboard() {
     courses: courses.docs.map(d => {
       const item = serialize(d);
       const m = item.materials || {};
-      item.materials = { workbook: materialMeta(m.workbook), pdf: materialMeta(m.pdf) };
+      item.materials = { workbook: materialMeta(m.workbook), pdf: materialMeta(m.pdf), vocabulary: materialMeta(m.vocabulary) };
       return item;
     }),
     enrollments: sortRecent(enrollmentRows),
@@ -364,6 +440,54 @@ async function handle(event) {
       const item = publicCourse(found.id, found.data, found.source);
       if (item.status !== 'published') return response(event, 404, { ok: false, error: 'Course not found.' });
       return response(event, 200, { ok: true, course: item });
+    }
+
+    if (action === 'book-group-qa') {
+      const user = await userFromEvent(event);
+      const courseId = clean(body.courseId, 120);
+      const sessionId = slug(body.sessionId);
+      if (!courseId || !sessionId) throw fail(400, 'Choose a course Q&A session.');
+      const enrollment = await hasActiveEnrollment(user.uid, courseId);
+      if (!enrollment || enrollment.data.courseMode !== 'recorded' || !enrollment.data.courseTier || Number(enrollment.data.courseBenefitSnapshot?.groupQaCount || 0) < 1) throw fail(403, 'An active recorded-course enrollment with a group tutor Q&A benefit is required to reserve this session.');
+      const cycleId = clean(enrollment.data.courseBenefitsCycleId, 100);
+      if (!cycleId) throw fail(403, 'This enrollment does not include a current group Q&A allowance.');
+      const courseRef = col('lmsCourses').doc(courseId);
+      const benefitRef = db().collection('callingCourseBenefits' + suffix).doc(user.uid);
+      const bookingId = crypto.createHash('sha256').update(user.uid + ':' + courseId + ':' + cycleId + ':' + sessionId).digest('hex').slice(0, 40);
+      const bookingRef = col('courseQaBookings').doc(bookingId);
+      let result;
+      await db().runTransaction(async tx => {
+        const enrollmentRef = col('enrollments').doc(enrollment.id);
+        const [courseSnap, enrollmentSnap, benefitSnap, bookingSnap] = await Promise.all([
+          tx.get(courseRef), tx.get(enrollmentRef), tx.get(benefitRef), tx.get(bookingRef)
+        ]);
+        if (!courseSnap.exists || courseSnap.data().status !== 'published') throw fail(404, 'This recorded course is not available.');
+        if (!enrollmentSnap.exists || enrollmentSnap.data().status !== 'active' || enrollmentSnap.data().courseBenefitsCycleId !== cycleId || Number(enrollmentSnap.data().courseBenefitSnapshot?.groupQaCount || 0) < 1) throw fail(403, 'Your course Q&A entitlement is not active.');
+        const accessEnd = enrollmentSnap.data().accessEndsAt && typeof enrollmentSnap.data().accessEndsAt.toMillis === 'function' ? enrollmentSnap.data().accessEndsAt.toMillis() : Number(enrollmentSnap.data().accessEndsAt || 0);
+        if (accessEnd && accessEnd <= Date.now()) throw fail(403, 'Your course content access period has ended.');
+        const benefit = benefitSnap.data() || {};
+        const benefitEnd = benefit.cycleEndsAt && typeof benefit.cycleEndsAt.toMillis === 'function' ? benefit.cycleEndsAt.toMillis() : Number(benefit.cycleEndsAt || 0);
+        if (benefit.cycleId !== cycleId || benefitEnd <= Date.now()) throw fail(403, 'Your 30-day group Q&A entitlement has ended.');
+        if (bookingSnap.exists) { result = { alreadyBooked: true, bookingUrl: bookingSnap.data().bookingUrl }; return; }
+        const groupQaCount = Number(benefit.groupQaCount || 0);
+        const groupQaUsedCount = Number(benefit.groupQaUsedCount || 0);
+        if (!groupQaCount || groupQaUsedCount >= groupQaCount) throw fail(403, 'Your group tutor Q&A allowance for this 30-day period is used.');
+        const sessions = Array.isArray(courseSnap.data().groupQaSessions) ? courseSnap.data().groupQaSessions : [];
+        const index = sessions.findIndex(session => slug(session.sessionId || clean(session.date, 40) + '-' + clean(session.teacher, 100)) === sessionId);
+        if (index < 0) throw fail(404, 'This group Q&A session is no longer available.');
+        const session = sessions[index];
+        const sessionDate = Date.parse(session.date || '');
+        const bookingUrl = clean(session.bookingUrl, 700);
+        if (!Number.isFinite(sessionDate) || sessionDate <= Date.now() || !session.teacher || !Number(session.capacity) || !(/^https:\/\//i.test(bookingUrl) || /^\/(?!\/)/.test(bookingUrl))) throw fail(409, 'This Q&A booking is not fully configured or has already passed.');
+        const bookedCount = Number(session.bookedCount || 0);
+        if (bookedCount >= Number(session.capacity)) throw fail(409, 'This group Q&A is full.');
+        const updatedSessions = sessions.map((entry, entryIndex) => entryIndex === index ? Object.assign({}, entry, { bookedCount: bookedCount + 1 }) : entry);
+        tx.update(courseRef, { groupQaSessions: updatedSessions, updatedAt: now() });
+        tx.update(benefitRef, { groupQaUsedCount: groupQaUsedCount + 1, updatedAt: now() });
+        tx.create(bookingRef, { uid: user.uid, courseId, courseName: enrollment.data.courseName, enrollmentId: enrollment.id, cycleId, sessionId, date: session.date, teacher: session.teacher, bookingUrl, status: 'reserved', createdAt: now() });
+        result = { alreadyBooked: false, bookingUrl, date: session.date, teacher: session.teacher };
+      });
+      return response(event, 200, { ok: true, ...result });
     }
 
     if (action === 'course-reviews') {
@@ -421,6 +545,9 @@ async function handle(event) {
       const enrollments = [];
       for (const doc of snapshot.docs.slice(0, 30)) {
         const item = serialize(doc);
+        const accessEnd = item.accessEndsAt ? Date.parse(item.accessEndsAt) : 0;
+        item.accessExpired = item.status === 'active' && Boolean(accessEnd && accessEnd <= Date.now());
+        if (item.accessExpired) item.status = 'expired';
         const courseSnap = await col('lmsCourses').doc(item.courseId).get();
         item.totalLessons = Number((courseSnap.exists && courseSnap.data().lectureCount) || item.totalLessons || 0);
         item.completedLessons = Number(item.completedLessons || 0);
@@ -493,20 +620,34 @@ async function handle(event) {
       const profile = await ensureProfile(user.uid, user, { name, phone, qualification, city, state });
       const enrollmentId = crypto.createHash('sha256').update(user.uid + ':' + courseId).digest('hex').slice(0, 40);
       const ref = col('enrollments').doc(enrollmentId);
+      const recordedBenefits = p.courseMode === 'recorded' && p.courseTier ? p.benefits : null;
+      const benefitRefs = recordedBenefits ? recordedBenefitRefs(user.uid, enrollmentId) : null;
       let alreadyExists = false;
       await db().runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (snap.exists) { alreadyExists = true; return; }
         const free = amount === 0;
+        let benefitPatch = {};
+        if (free && benefitRefs) {
+          const [balanceSnap, grantSnap] = await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]);
+          benefitPatch = grantCourseBenefits(tx, user.uid, enrollmentId, recordedBenefits, balanceSnap, grantSnap);
+        }
+        const activatedAt = free ? admin.firestore.Timestamp.now() : null;
+        const accessEndsAt = free && p.accessValidityDays > 0
+          ? admin.firestore.Timestamp.fromMillis(Date.now() + p.accessValidityDays * 24 * 60 * 60 * 1000)
+          : null;
         const data = {
           uid: user.uid, studentId: profile.studentId, studentName: name,
           email: String(user.email).toLowerCase(), phone, qualification, city, state,
           courseId, courseName: p.title, courseSource: course.source,
           courseStartDate: p.startDate, courseEndDate: p.endDate, duration: p.duration,
+        courseMode: p.courseMode, courseTier: p.courseTier, curriculumDays: p.curriculumDays,
+          accessValidityDays: p.accessValidityDays, courseBenefitSnapshot: recordedBenefits,
+          ...(free ? { accessStartedAt: activatedAt, accessEndsAt } : {}),
           amountPaise: amount, totalLessons: Number(p.lectureCount || 0), completedLessons: 0,
           paymentStatus: free ? 'not_required' : 'unpaid',
           status: free ? 'active' : 'pending_payment',
-          createdAt: now(), updatedAt: now()
+          createdAt: now(), updatedAt: now(), ...benefitPatch
         };
         tx.create(ref, data);
       });
@@ -633,7 +774,7 @@ async function handle(event) {
       const content = await getContent(courseId);
       return response(event, 200, { ok: true, modules: content.map(m => ({
         id: m.id, title: m.title,
-        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, preview: l.preview, hasVideo: l.hasVideo, locked: !l.preview }))
+        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview, hasVideo: l.hasVideo, locked: !l.preview }))
       })) });
     }
 
@@ -742,6 +883,8 @@ async function handle(event) {
       await db().runTransaction(async tx => {
         const [progressSnap, enrollmentSnap] = await Promise.all([tx.get(progressRef), tx.get(enrollmentRef)]);
         if (!enrollmentSnap.exists || enrollmentSnap.data().status !== 'active') throw fail(403, 'Your enrollment is no longer active.');
+        const accessEnd = enrollmentSnap.data().accessEndsAt && typeof enrollmentSnap.data().accessEndsAt.toMillis === 'function' ? enrollmentSnap.data().accessEndsAt.toMillis() : Number(enrollmentSnap.data().accessEndsAt || 0);
+        if (accessEnd && accessEnd <= Date.now()) throw fail(403, 'Your course content access period has ended.');
         if (!progressSnap.exists || progressSnap.data().completed !== true) {
           tx.set(progressRef, {
             uid: user.uid, courseId, enrollmentId: enrollment.id, lessonId,
@@ -761,6 +904,41 @@ async function handle(event) {
     if (action === 'admin-dashboard') {
       await requireAdmin(event);
       return response(event, 200, Object.assign({ ok: true }, await adminDashboard()));
+    }
+
+    if (action === 'sync-recorded-course-benefits') {
+      const actor = await requireAdmin(event);
+      const activeEnrollments = await col('enrollments').where('status', '==', 'active').limit(500).get();
+      let considered = 0, granted = 0, skipped = 0;
+      for (const enrollmentDoc of activeEnrollments.docs) {
+        const enrollment = enrollmentDoc.data();
+        if (!['paid', 'not_required'].includes(enrollment.paymentStatus)) { skipped++; continue; }
+        const accessEnd = enrollment.accessEndsAt && typeof enrollment.accessEndsAt.toMillis === 'function' ? enrollment.accessEndsAt.toMillis() : Number(enrollment.accessEndsAt || 0);
+        if (accessEnd && accessEnd <= Date.now()) { skipped++; continue; }
+        const found = await findCourse(clean(enrollment.courseId, 120));
+        if (!found) { skipped++; continue; }
+        const course = publicCourse(found.id, found.data, found.source);
+        if (course.courseMode !== 'recorded' || !course.courseTier) { skipped++; continue; }
+        considered++;
+        const courseBenefits = enrollment.courseBenefitSnapshot || course.benefits;
+        const refs = recordedBenefitRefs(enrollment.uid, enrollmentDoc.id);
+        let newlyGranted = false;
+        await db().runTransaction(async tx => {
+          const [freshEnrollment, balanceSnap, grantSnap] = await Promise.all([tx.get(enrollmentDoc.ref), tx.get(refs.balance), tx.get(refs.grant)]);
+          if (!freshEnrollment.exists || freshEnrollment.data().status !== 'active' || !['paid', 'not_required'].includes(freshEnrollment.data().paymentStatus)) return;
+          if (grantSnap.exists) return;
+          const benefitPatch = grantCourseBenefits(tx, enrollment.uid, enrollmentDoc.id, courseBenefits, balanceSnap, grantSnap);
+          if (!Object.keys(benefitPatch).length) return;
+          tx.update(enrollmentDoc.ref, {
+            courseMode: 'recorded', courseTier: course.courseTier, curriculumDays: course.curriculumDays,
+            courseBenefitSnapshot: courseBenefits, ...benefitPatch, updatedAt: now()
+          });
+          newlyGranted = true;
+        });
+        if (newlyGranted) granted++; else skipped++;
+      }
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'sync-recorded-course-benefits', considered, granted, skipped, createdAt: now() });
+      return response(event, 200, { ok: true, considered, granted, skipped });
     }
 
     if (action === 'import-legacy-courses') {
@@ -840,9 +1018,30 @@ async function handle(event) {
         title, name: title, description,
         shortDescription: clean(body.shortDescription || description, 260),
         category: clean(body.category || 'Spoken English', 80),
+        courseMode: ['recorded', 'online', 'offline'].includes(clean(body.courseMode, 20).toLowerCase()) ? clean(body.courseMode, 20).toLowerCase() : '',
+        courseTier: ['basic', 'intermediate', 'advanced'].includes(clean(body.courseTier, 20).toLowerCase()) ? clean(body.courseTier, 20).toLowerCase() : '',
         level: clean(body.level || 'Beginner', 40),
         language: clean(body.language || 'English', 60),
         duration: clean(body.duration, 80),
+        curriculumDays: Math.max(0, Math.min(30, Math.round(Number(body.curriculumDays || 0)))),
+        accessValidityDays: Math.max(0, Math.min(3650, Math.round(Number(body.accessValidityDays || 0)))),
+        thumbnailFocalX: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalX ?? 50)))),
+        thumbnailFocalY: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalY ?? 50)))),
+        benefits: {
+          audioBonusMinutes: Math.max(0, Math.min(600, Math.round(Number(body.benefits?.audioBonusMinutes || 0)))),
+          roomHostLimit: Math.max(0, Math.min(30, Math.round(Number(body.benefits?.roomHostLimit || 0)))),
+          groupQaCount: Math.max(0, Math.min(10, Math.round(Number(body.benefits?.groupQaCount || 0))))
+        },
+        groupQaSessions: Array.isArray(body.groupQaSessions) ? body.groupQaSessions.slice(0, 10).map(session => {
+          const date = clean(session.date, 40), teacher = clean(session.teacher, 100);
+          const sessionId = slug(session.sessionId || date + '-' + teacher);
+          const previous = old && old.exists ? (old.data().groupQaSessions || []).find(item => slug(item.sessionId || clean(item.date, 40) + '-' + clean(item.teacher, 100)) === sessionId) : null;
+          return {
+            sessionId, date, teacher,
+            capacity: Math.max(0, Math.min(100, Math.round(Number(session.capacity || 0)))),
+            bookedCount: Number(previous?.bookedCount || 0), bookingUrl: clean(session.bookingUrl, 700)
+          };
+        }) : [],
         startDate: clean(body.startDate, 24),
         endDate: clean(body.endDate, 24),
         enrollmentDeadline: clean(body.enrollmentDeadline, 24),
@@ -862,6 +1061,28 @@ async function handle(event) {
         order: Math.max(1, Number(body.order || 999)),
         updatedAt: now()
       };
+      if (data.courseMode === 'recorded') {
+        data.curriculumDays = data.curriculumDays || 30;
+        if (!data.courseTier) throw fail(400, 'Choose Basic, Intermediate or Advanced for this recorded course.');
+        if (data.status === 'published' && data.accessValidityDays < 1) throw fail(400, 'Set course access validity in days before publishing a recorded course.');
+        if (data.groupQaSessions.some(session => !session.sessionId || !Number.isFinite(Date.parse(session.date)) || !session.teacher || !session.capacity || !(/^https:\/\//i.test(session.bookingUrl) || /^\/(?!\/)/.test(session.bookingUrl)))) throw fail(400, 'Each group Q&A needs a date, teacher, seat limit and secure booking URL.');
+        if (data.groupQaSessions.some(session => session.bookedCount > session.capacity)) throw fail(409, 'A group Q&A session already has more reservations than the new capacity. Keep its capacity at or above the booked count.');
+        if (data.status === 'published') {
+          const content = await getContent(courseId);
+          const lessons = content.flatMap(module => module.lessons);
+          if (!lessons.some(lesson => lesson.hasVideo)) throw fail(400, 'Publish at least one real, published video lesson before making this recorded course available.');
+          if (lessons.length > 30) throw fail(400, 'A 30-day recorded course can contain up to 30 published lessons.');
+        }
+        const [existingLmsCourses, legacyCourses] = await Promise.all([col('lmsCourses').get(), db().collection('courses').get()]);
+        const sameTier = [
+          ...existingLmsCourses.docs.filter(doc => doc.id !== courseId).map(doc => ({ id: doc.id, data: doc.data(), source: 'lms' })),
+          ...legacyCourses.docs.filter(doc => doc.id !== courseId).map(doc => ({ id: doc.id, data: doc.data(), source: 'legacy' }))
+        ].find(item => {
+          const candidate = publicCourse(item.id, item.data, item.source);
+          return candidate.courseMode === 'recorded' && candidate.courseTier === data.courseTier;
+        });
+        if (sameTier) throw fail(409, 'A ' + data.courseTier + ' recorded course already exists (' + sameTier.id + '). Edit that course instead of creating a duplicate.');
+      }
       if (!old.exists) data.createdAt = now();
       await ref.set(data, { merge: true });
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course', courseId, status: data.status, createdAt: now() });
@@ -935,8 +1156,18 @@ async function handle(event) {
         const existing = await moduleRef.collection('lessons').get();
         lessonOrder = existing.docs.reduce((max, d) => Math.max(max, Number(d.data().order || 0)), 0) + 1;
       }
+      const courseIsRecorded = String(courseSnap.data().courseMode || '').toLowerCase() === 'recorded';
+      const requestedDay = Number(body.dayNumber || 0);
+      if (requestedDay && (!Number.isInteger(requestedDay) || requestedDay < 1 || requestedDay > 30)) throw fail(400, 'Recorded lessons must use a day number from 1 to 30.');
+      const dayNumber = courseIsRecorded ? (requestedDay || Math.min(lessonOrder, Number(courseSnap.data().curriculumDays || 30))) : 0;
       const lessonId = body.lessonId ? slug(body.lessonId) : (slug(title) + '-' + lessonOrder).slice(0, 80);
-      await moduleRef.collection('lessons').doc(lessonId).set({
+      const lessonRef = moduleRef.collection('lessons').doc(lessonId);
+      if (courseIsRecorded && !(await lessonRef.get()).exists) {
+        const savedModules = await getContent(courseId, true);
+        const lessonCount = savedModules.reduce((count, module) => count + module.lessons.length, 0);
+        if (lessonCount >= 30) throw fail(400, 'A 30-day recorded course can contain up to 30 lessons.');
+      }
+      await lessonRef.set({
         title, description,
         videoUid: youtubeId ? null : videoUid,
         videoProvider: youtubeId ? 'youtube' : 'cloudflare-stream',
@@ -944,6 +1175,7 @@ async function handle(event) {
         durationMinutes: youtubeId
           ? Math.max(0, Math.min(180, Math.round(Number(body.durationMinutes || 0))))
           : Math.max(1, Math.min(180, Number(body.durationMinutes || 1))),
+        dayNumber,
         order: lessonOrder,
         preview: body.preview === true, published: body.published !== false,
         notes: clean(body.notes, 3000), resourceUrl: clean(body.resourceUrl, 700), assignment: clean(body.assignment, 1600), updatedAt: now()
@@ -978,8 +1210,8 @@ async function handle(event) {
           if (seenPaths.has(path)) throw fail(400, 'The same file cannot be attached more than once.');
           seenPaths.add(path);
           const name = clean(entry && entry.name, 140) || 'file';
-          const allowed = kind === 'pdf' ? /\.pdf$/i.test(name) : /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i.test(name);
-          if (!allowed) throw fail(400, kind === 'pdf' ? 'PDFs must use the .pdf file extension.' : 'This workbook file type is not supported.');
+          const allowed = kind === 'pdf' ? /\.pdf$/i.test(name) : kind === 'vocabulary' ? /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|zip)$/i.test(name) : /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i.test(name);
+          if (!allowed) throw fail(400, kind === 'pdf' ? 'PDFs must use the .pdf file extension.' : kind === 'vocabulary' ? 'Use PDF, Office, CSV or ZIP files for vocabulary packs.' : 'This workbook file type is not supported.');
           const [exists] = await bucket.file(path).exists();
           if (!exists) throw fail(400, 'An uploaded file could not be found. Please upload it again.');
           const [meta] = await bucket.file(path).getMetadata();
@@ -996,7 +1228,7 @@ async function handle(event) {
       await ref.set({ materials: next, updatedAt: now() }, { merge: true });
       await Promise.all([...new Set(toDelete)].map(p => bucket.file(p).delete().catch(() => {})));
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course-files', courseId, createdAt: now() });
-      return response(event, 200, { ok: true, materials: { workbook: materialMeta(next.workbook), pdf: materialMeta(next.pdf) } });
+      return response(event, 200, { ok: true, materials: { workbook: materialMeta(next.workbook), pdf: materialMeta(next.pdf), vocabulary: materialMeta(next.vocabulary) } });
     }
 
     if (action === 'course-materials') {
@@ -1034,7 +1266,38 @@ async function handle(event) {
       await requireAdmin(event);
       const courseId = clean(body.courseId, 120);
       if (!courseId) throw fail(400, 'Choose a course.');
-      return response(event, 200, { ok: true, modules: await getContent(courseId) });
+      return response(event, 200, { ok: true, modules: await getContent(courseId, true) });
+    }
+
+    if (action === 'reorder-course-content') {
+      const actor = await requireAdmin(event);
+      const courseId = clean(body.courseId, 120);
+      const requested = Array.isArray(body.modules) ? body.modules : [];
+      if (!courseId || requested.length > 50) throw fail(400, 'Choose a course with up to 50 modules.');
+      const modulesRef = col('lmsCourseContent').doc(courseId).collection('modules');
+      const moduleSnap = await modulesRef.get();
+      const existingIds = new Set(moduleSnap.docs.map(doc => doc.id));
+      const requestedIds = requested.map(item => slug(item && item.id));
+      if (requestedIds.length !== existingIds.size || new Set(requestedIds).size !== existingIds.size || requestedIds.some(id => !existingIds.has(id))) throw fail(409, 'Refresh this course. Its module list changed before reordering.');
+      const writes = [];
+      for (let moduleIndex = 0; moduleIndex < requested.length; moduleIndex++) {
+        const moduleId = requestedIds[moduleIndex];
+        const moduleRef = modulesRef.doc(moduleId);
+        writes.push({ ref: moduleRef, data: { order: moduleIndex + 1, updatedAt: now() } });
+        const lessonSnap = await moduleRef.collection('lessons').get();
+        const lessons = Array.isArray(requested[moduleIndex].lessons) ? requested[moduleIndex].lessons : [];
+        const lessonIds = lessons.map(item => slug(item && item.id));
+        const existingLessonIds = new Set(lessonSnap.docs.map(doc => doc.id));
+        if (lessonIds.length !== existingLessonIds.size || new Set(lessonIds).size !== existingLessonIds.size || lessonIds.some(id => !existingLessonIds.has(id))) throw fail(409, 'Refresh this course. Its lesson list changed before reordering.');
+        lessons.forEach((lesson, lessonIndex) => writes.push({ ref: moduleRef.collection('lessons').doc(lessonIds[lessonIndex]), data: { order: lessonIndex + 1, updatedAt: now() } }));
+      }
+      for (let index = 0; index < writes.length; index += 400) {
+        const batch = db().batch();
+        writes.slice(index, index + 400).forEach(write => batch.set(write.ref, write.data, { merge: true }));
+        await batch.commit();
+      }
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'reorder-course-content', courseId, createdAt: now() });
+      return response(event, 200, { ok: true });
     }
 
     if (action === 'set-lesson-preview') {
@@ -1109,12 +1372,26 @@ async function handle(event) {
         if (!enrollmentSnap.exists) throw fail(404, 'Enrollment not found.');
         const approved = decision === 'approve';
         const nextPayment = approved ? 'paid' : 'rejected';
+        const enrollment = enrollmentSnap.data();
+        const benefitSnapshot = enrollment.courseBenefitSnapshot;
+        const benefitRefs = approved && benefitSnapshot ? recordedBenefitRefs(enrollment.uid, payment.enrollmentId) : null;
+        let benefitPatch = {};
+        if (benefitRefs) {
+          const [balanceSnap, grantSnap] = await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]);
+          benefitPatch = grantCourseBenefits(tx, enrollment.uid, payment.enrollmentId, benefitSnapshot, balanceSnap, grantSnap);
+        }
+        const activatedAt = approved ? admin.firestore.Timestamp.now() : null;
+        const accessEndsAt = approved && Number(enrollment.accessValidityDays || 0) > 0
+          ? admin.firestore.Timestamp.fromMillis(Date.now() + Number(enrollment.accessValidityDays) * 24 * 60 * 60 * 1000)
+          : null;
         tx.update(paymentRef, {
           status: nextPayment, reviewedBy: actor.email, reviewedAt: now(), reviewNote: clean(body.note, 500), updatedAt: now()
         });
         tx.update(enrollmentRef, {
           paymentStatus: nextPayment,
           status: approved ? 'active' : 'pending_payment',
+          ...(approved ? { accessStartedAt: activatedAt, accessEndsAt } : {}),
+          ...benefitPatch,
           reviewedBy: actor.email, reviewedAt: now(), updatedAt: now()
         });
         const notificationRef = col('userNotifications').doc();
