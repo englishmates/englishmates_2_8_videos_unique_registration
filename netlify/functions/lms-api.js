@@ -144,10 +144,13 @@ function parseMoneyPaise(course) {
 
 function publicCourse(id, c, source) {
   const category = clean(c.category || c.tag || 'Spoken English', 80);
-  const courseMode = clean(c.courseMode || (/recorded/i.test(category) ? 'recorded' : ''), 20).toLowerCase();
+  const title = String(c.title || c.name || '');
+  const legacyBasicRecorded = id === 'class-1-basic-english-module-1'
+    || (/^basic\s+english\b/i.test(title) && /\b30\s*days?\b/i.test(String(c.duration || '')) && Number(c.lectureCount || 0) > 0);
+  const courseMode = clean(c.courseMode || (/recorded/i.test(category) || legacyBasicRecorded ? 'recorded' : ''), 20).toLowerCase();
   const level = clean(c.level || 'All levels', 40);
-  const tierFromText = (String(c.title || c.name || '') + ' ' + level).toLowerCase();
-  const courseTier = clean(c.courseTier || (courseMode === 'recorded' && /\bbasic\b/.test(tierFromText) ? 'basic' : courseMode === 'recorded' && /\bintermediate\b/.test(tierFromText) ? 'intermediate' : courseMode === 'recorded' && /\badvanced\b/.test(tierFromText) ? 'advanced' : ''), 20).toLowerCase();
+  const tierFromText = (title + ' ' + level).toLowerCase();
+  const courseTier = clean(c.courseTier || (courseMode === 'recorded' && (legacyBasicRecorded || /\bbasic\b/.test(tierFromText)) ? 'basic' : courseMode === 'recorded' && /\bintermediate\b/.test(tierFromText) ? 'intermediate' : courseMode === 'recorded' && /\badvanced\b/.test(tierFromText) ? 'advanced' : ''), 20).toLowerCase();
   return {
     id,
     source: source || 'lms',
@@ -161,7 +164,7 @@ function publicCourse(id, c, source) {
     level,
     language: clean(c.language || 'English', 60),
     duration: clean(c.duration, 80),
-    curriculumDays: Math.max(0, Math.min(30, Number(c.curriculumDays || (/recorded/i.test(c.category || c.tag || '') ? 30 : 0)))),
+    curriculumDays: Math.max(0, Math.min(30, Number(c.curriculumDays || (courseMode === 'recorded' ? 30 : 0)))),
     accessValidityDays: Math.max(0, Math.min(3650, Number(c.accessValidityDays || 0))),
     thumbnailFocalX: Math.max(0, Math.min(100, Number(c.thumbnailFocalX ?? 50))),
     thumbnailFocalY: Math.max(0, Math.min(100, Number(c.thumbnailFocalY ?? 50))),
@@ -949,11 +952,17 @@ async function handle(event) {
       for (const document of legacy.docs) {
         const ref = col('lmsCourses').doc(document.id);
         const oldCourse = document.data();
+        const inferred = publicCourse(document.id, oldCourse, 'legacy');
+        const recordedDefaults = inferred.courseMode === 'recorded' && inferred.courseTier ? {
+          courseMode: inferred.courseMode, courseTier: inferred.courseTier,
+          curriculumDays: inferred.curriculumDays || 30,
+          ...(inferred.courseTier === 'basic' && !oldCourse.benefits ? { benefits: { audioBonusMinutes: 30, roomHostLimit: 0, groupQaCount: 0 } } : {})
+        } : {};
         const amount = parseMoneyPaise(oldCourse);
         const created = await db().runTransaction(async tx => {
           const existing = await tx.get(ref);
           if (existing.exists) return false;
-          tx.create(ref, Object.assign({}, oldCourse, {
+          tx.create(ref, Object.assign({}, oldCourse, recordedDefaults, {
             title: clean(oldCourse.title || oldCourse.name, 140),
             pricePaise: amount,
             originalPricePaise: amount,
