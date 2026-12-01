@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Englishmates Spoken English & AI Academy",
+  "short_name": "Englishmates",
+  "description": "Learn Spoken English, Communication Skills and practical AI with Englishmates.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#070b17",
+  "theme_color": "#070b17",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "./assets/pwa-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/pwa-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
