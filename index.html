@@ -6,7 +6,7 @@
   <title>Englishmates Institute Ratangarh | Spoken English & AI Academy</title>
   <meta name="description" content="Englishmates Institute, Ratangarh — Spoken English, Public Speaking, Communication Skills and AI & ChatGPT training. Book a demo and start learning.">
   <meta name="keywords" content="spoken English classes Ratangarh, English speaking course Ratangarh, AI classes Ratangarh, ChatGPT course Ratangarh, public speaking Ratangarh">
-  <meta name="theme-color" content="#070b17">
+  <meta name="theme-color" content="#070b17">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="icon" href="./assets/pwa-icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="./assets/pwa-icon.svg">
   <meta property="og:title" content="Englishmates — Communication & AI Academy">
   <meta property="og:description" content="Speak English confidently. Master AI. Build your future.">
   <meta property="og:type" content="website">
@@ -1032,6 +1032,16 @@
     }
   });
 }());
+</script>
+<script>
+  // Register the site's existing Firebase Messaging worker for PWA offline fallback.
+  // This intentionally reuses the same worker so Firebase push notifications keep working.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' })
+        .catch(function (error) { console.warn('Englishmates PWA worker registration failed:', error); });
+    });
+  }
 </script>
 </body>
 </html>
