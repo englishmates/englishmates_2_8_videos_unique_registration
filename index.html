@@ -48,6 +48,7 @@
     .field{background:rgba(2,6,23,.7);border:1px solid rgba(148,163,184,.25);color:#f8fafc}
     .field::placeholder{color:#64748b}
     .muted{color:#94a3b8}
+    .course-cover-img{display:block;width:100%;height:100%;background:#080f1e}
   </style>
   <script src="assets/site-config.js"></script>
     <script src="assets/lms.js" defer></script>
@@ -1007,8 +1008,10 @@
       if (mode === 'latest') list.sort((a,b) => String(b.createdAt || b.startDate || '').localeCompare(String(a.createdAt || a.startDate || '')));
       if (mode === 'popular') list.sort((a,b) => (b.popularity || 0) - (a.popularity || 0));
       byId('lmsCourseGrid').innerHTML = list.length ? list.map(c => {
-        const image = c.thumbnailUrl ? '<img src="' + LMS.escape(c.thumbnailUrl) + '" alt="" loading="lazy" class="w-full h-48 object-cover">' :
-          '<div class="w-full h-48 bg-gradient-to-br from-blue-600/30 via-violet-600/30 to-rose-500/20 flex items-center justify-center text-5xl">✦</div>';
+        const fit = c.thumbnailFit === 'cover' ? 'cover' : 'contain';
+        const focal = (c.thumbnailFocalX ?? 50) + '% ' + (c.thumbnailFocalY ?? 50) + '%';
+        const image = c.thumbnailUrl ? '<div class="relative aspect-video w-full overflow-hidden bg-[#080f1e]"><img src="' + LMS.escape(c.thumbnailUrl) + '" alt="' + LMS.escape(c.title + ' course cover') + '" loading="lazy" class="course-cover-img absolute inset-0" style="object-fit:' + fit + ';object-position:' + focal + '"></div>' :
+          '<div class="aspect-video w-full bg-gradient-to-br from-blue-600/30 via-violet-600/30 to-rose-500/20 flex items-center justify-center text-5xl">✦</div>';
         const price = c.pricePaise === null ? 'Fee on request' : LMS.formatMoney(c.pricePaise);
         return '<article class="card rounded-2xl overflow-hidden transition hover:-translate-y-1"><a href="./course-details.html?id=' + encodeURIComponent(c.id) + '" class="block">' + image +
           '<div class="p-5"><div class="flex items-center justify-between gap-2"><span class="text-xs text-violet-200 bg-violet-400/10 rounded-full px-3 py-1">' + LMS.escape(c.category) + '</span><span class="text-xs muted">' + LMS.escape(c.level) + '</span></div>' +

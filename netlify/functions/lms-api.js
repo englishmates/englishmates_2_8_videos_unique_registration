@@ -168,6 +168,7 @@ function publicCourse(id, c, source) {
     accessValidityDays: Math.max(0, Math.min(3650, Number(c.accessValidityDays || 0))),
     thumbnailFocalX: Math.max(0, Math.min(100, Number(c.thumbnailFocalX ?? 50))),
     thumbnailFocalY: Math.max(0, Math.min(100, Number(c.thumbnailFocalY ?? 50))),
+    thumbnailFit: c.thumbnailFit === 'cover' ? 'cover' : 'contain',
     benefits: {
       audioBonusMinutes: Math.max(0, Math.min(600, Number(c.benefits?.audioBonusMinutes || 0))),
       roomHostLimit: Math.max(0, Math.min(30, Number(c.benefits?.roomHostLimit || 0))),
@@ -1036,6 +1037,7 @@ async function handle(event) {
         accessValidityDays: Math.max(0, Math.min(3650, Math.round(Number(body.accessValidityDays || 0)))),
         thumbnailFocalX: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalX ?? 50)))),
         thumbnailFocalY: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalY ?? 50)))),
+        thumbnailFit: body.thumbnailFit === 'cover' ? 'cover' : 'contain',
         benefits: {
           audioBonusMinutes: Math.max(0, Math.min(600, Math.round(Number(body.benefits?.audioBonusMinutes || 0)))),
           roomHostLimit: Math.max(0, Math.min(30, Math.round(Number(body.benefits?.roomHostLimit || 0)))),
@@ -1070,6 +1072,13 @@ async function handle(event) {
         order: Math.max(1, Number(body.order || 999)),
         updatedAt: now()
       };
+      if (old && old.exists) {
+        const previous = publicCourse(courseId, old.data(), 'lms');
+        if (previous.courseMode === 'recorded' && previous.courseTier
+          && (data.courseMode !== 'recorded' || data.courseTier !== previous.courseTier)) {
+          throw fail(409, 'This course already owns the ' + previous.courseTier + ' tier. Keep its tier unchanged; use “+ New course” to add another level so the existing course is preserved.');
+        }
+      }
       if (data.courseMode === 'recorded') {
         data.curriculumDays = data.curriculumDays || 30;
         if (!data.courseTier) throw fail(400, 'Choose Basic, Intermediate or Advanced for this recorded course.');

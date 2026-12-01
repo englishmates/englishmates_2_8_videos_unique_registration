@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}</style>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
 </head>
 <body>
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex gap-4 text-sm"><a href="./courses.html" class="text-violet-300">All courses</a><a href="./student-dashboard.html" class="text-slate-300">My learning</a></div></nav></header>
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('originalPrice').textContent = c.originalPricePaise && c.originalPricePaise > c.pricePaise ? 'Original price: ' + LMS.formatMoney(c.originalPricePaise) : '';
     $('dates').textContent = [c.startDate && ('Starts ' + c.startDate), c.endDate && ('Ends ' + c.endDate), c.enrollmentDeadline && ('Enroll by ' + c.enrollmentDeadline)].filter(Boolean).join(' · ') || 'Course dates will be shared after enrollment.';
     $('requirements').textContent = c.requirements || 'No prior experience is required unless stated by the instructor.';
-    if (c.thumbnailUrl) { const image = document.createElement('img'); image.src = c.thumbnailUrl; image.alt = c.title + ' course cover image'; image.className = 'w-full h-full object-cover'; image.style.objectPosition = (c.thumbnailFocalX ?? 50) + '% ' + (c.thumbnailFocalY ?? 50) + '%'; $('banner').replaceChildren(image); }
+    if (c.thumbnailUrl) { const image = document.createElement('img'); image.src = c.thumbnailUrl; image.alt = c.title + ' course cover image'; image.className = 'course-cover-img'; image.style.objectFit = c.thumbnailFit === 'cover' ? 'cover' : 'contain'; image.style.objectPosition = (c.thumbnailFocalX ?? 50) + '% ' + (c.thumbnailFocalY ?? 50) + '%'; $('banner').replaceChildren(image); }
     if (c.courseMode === 'recorded' && c.courseTier) {
       $('recordedOverview').classList.remove('hidden');
       $('recordedOverviewTitle').textContent = c.courseTier.charAt(0).toUpperCase() + c.courseTier.slice(1) + ' · ' + (c.curriculumDays || 30) + '-day learning path';

@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}</style>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
 </head>
 <body data-admin-auth="password">
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between"><a href="./" class="font-black text-xl">ENGLISHMATES</a><a href="./courses.html" class="text-sm text-violet-300">View course marketplace</a></nav></header>
@@ -40,7 +40,7 @@
 <input name="price" required type="number" min="0" step="1" placeholder="Fee (₹)" class="field rounded-xl px-3 py-3">
 <textarea name="description" required minlength="10" maxlength="1600" rows="3" placeholder="Short description" class="field rounded-xl px-3 py-3 md:col-span-2"></textarea>
 <label class="text-sm muted">Course mode<select name="courseMode" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Existing / other course</option><option value="recorded">Recorded course</option><option value="online">Online course</option><option value="offline">Offline course</option></select></label>
-<label class="text-sm muted">Recorded tier<select name="courseTier" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Not a tier course</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+<label class="text-sm muted">Recorded tier<select name="courseTier" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Not a tier course</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><span id="courseTierLockHint" class="hidden block text-xs mt-1">This course’s tier is fixed. Use “+ New course” to add another level.</span></label>
 <label class="text-sm muted">Learning path length (days)<input name="curriculumDays" type="number" min="1" max="30" value="30" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="text-sm muted">Content access validity (days)<input name="accessValidityDays" type="number" min="1" max="3650" value="365" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Separate from the 30-day curriculum. Leave set to the policy you want learners to see.</span></label>
 <label class="text-sm muted">Bonus audio minutes per 30-day entitlement<input name="audioBonusMinutes" type="number" min="0" max="600" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
@@ -64,7 +64,7 @@
 <input name="startDate" type="date" class="field rounded-xl px-3 py-3"><input name="endDate" type="date" class="field rounded-xl px-3 py-3"><input name="enrollmentDeadline" type="date" class="field rounded-xl px-3 py-3">
 <input name="instructorName" placeholder="Instructor name" class="field rounded-xl px-3 py-3">
 <input name="instructorPhoto" placeholder="Instructor photo URL (optional)" class="field rounded-xl px-3 py-3 md:col-span-2">
-<label class="text-sm muted">Cover focal point X (%)<input name="thumbnailFocalX" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><label class="text-sm muted">Cover focal point Y (%)<input name="thumbnailFocalY" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Cover image fit<select name="thumbnailFit" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="contain">Show the full image (recommended)</option><option value="cover">Fill the frame (crop edges)</option></select><span class="block text-xs mt-1">The same 16:9 framing is used on the marketplace, course page, and phones.</span></label><label class="text-sm muted">Cover focal point X (%)<input name="thumbnailFocalX" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><label class="text-sm muted">Cover focal point Y (%)<input name="thumbnailFocalY" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="md:col-span-2 text-sm muted">Course image (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="field rounded-xl px-3 py-3 mt-1"></label>
 <textarea name="outcomes" rows="2" placeholder="Learning outcomes (one per line)" class="field rounded-xl px-3 py-3"></textarea>
 <textarea name="features" rows="2" placeholder="Course features (one per line)" class="field rounded-xl px-3 py-3"></textarea>
@@ -212,12 +212,14 @@ document.addEventListener('DOMContentLoaded', function () {
     editingThumbnailUrl = c.thumbnailUrl || '';
     f.courseMode.value = c.courseMode || (/recorded/i.test(c.category || '') ? 'recorded' : '');
     f.courseTier.value = c.courseTier || '';
+    f.courseTier.disabled = Boolean(c.courseTier);
+    $('courseTierLockHint').classList.toggle('hidden', !c.courseTier);
     f.level.value = c.level || 'Beginner'; f.language.value = c.language || 'English'; f.duration.value = c.duration || '';
     f.curriculumDays.value = c.curriculumDays || (/recorded/i.test(c.category || '') ? 30 : '');
     f.accessValidityDays.value = c.accessValidityDays || '';
     f.audioBonusMinutes.value = c.benefits?.audioBonusMinutes || 0; f.roomHostLimit.value = c.benefits?.roomHostLimit || 0; f.groupQaCount.value = c.benefits?.groupQaCount || 0;
     f.groupQaSessions.value = JSON.stringify(c.groupQaSessions || [], null, 2);
-    f.thumbnailFocalX.value = c.thumbnailFocalX ?? 50; f.thumbnailFocalY.value = c.thumbnailFocalY ?? 50;
+    f.thumbnailFocalX.value = c.thumbnailFocalX ?? 50; f.thumbnailFocalY.value = c.thumbnailFocalY ?? 50; f.thumbnailFit.value = c.thumbnailFit === 'cover' ? 'cover' : 'contain';
     f.price.value = c.pricePaise == null ? '' : Number(c.pricePaise) / 100; f.originalPrice.value = c.originalPricePaise == null ? (c.pricePaise == null ? '' : Number(c.pricePaise) / 100) : Number(c.originalPricePaise) / 100;
     f.startDate.value = c.startDate || ''; f.endDate.value = c.endDate || ''; f.enrollmentDeadline.value = c.enrollmentDeadline || '';
     f.instructorName.value = c.instructorName || ''; f.instructorPhoto.value = c.instructorPhoto || '';
@@ -231,8 +233,8 @@ document.addEventListener('DOMContentLoaded', function () {
     activateAdminTab('editor');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
-  $('clearCourse').addEventListener('click', () => { form.reset(); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
+  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
+  $('clearCourse').addEventListener('click', () => { form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
   form.elements.courseTier.addEventListener('change', () => {
     if (form.elements.courseId.value.trim()) return;
     const tier = form.elements.courseTier.value;
@@ -257,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (f.audioBonusMinutes.value) perks.push(f.audioBonusMinutes.value + ' bonus audio minutes');
     if (f.roomHostLimit.value) perks.push(f.roomHostLimit.value + ' hosted topic rooms / entitlement cycle');
     if (f.groupQaCount.value) perks.push(f.groupQaCount.value + ' scheduled Q&A slots when configured');
-    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="h-full w-full object-cover" style="object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-violet-200">' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
+    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-violet-200">' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
   }
   $('previewCourseBtn').addEventListener('click', () => { makeLocalCoursePreview(); previewReviewed = false; $('adminCoursePreview').classList.remove('hidden'); });
   $('confirmCoursePreview').addEventListener('click', () => { previewReviewed = true; setMessage('Preview reviewed. You can publish this course when ready.', false); });
@@ -295,7 +297,7 @@ document.addEventListener('DOMContentLoaded', function () {
       title: f.title.value.trim(), category: f.category.value.trim(), level: f.level.value,
       courseMode: f.courseMode.value, courseTier: f.courseTier.value,
       curriculumDays: Number(f.curriculumDays.value || 0), accessValidityDays: Number(f.accessValidityDays.value || 0),
-      thumbnailFocalX: Number(f.thumbnailFocalX.value || 50), thumbnailFocalY: Number(f.thumbnailFocalY.value || 50),
+      thumbnailFocalX: Number(f.thumbnailFocalX.value || 50), thumbnailFocalY: Number(f.thumbnailFocalY.value || 50), thumbnailFit: f.thumbnailFit.value,
       benefits: { audioBonusMinutes: Number(f.audioBonusMinutes.value || 0), roomHostLimit: Number(f.roomHostLimit.value || 0), groupQaCount: Number(f.groupQaCount.value || 0) },
       groupQaSessions,
       language: f.language.value.trim(), duration: f.duration.value.trim(),
@@ -317,6 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const base64 = await LMS.fileBase64(file, 3 * 1024 * 1024);
         const upload = await LMS.api('upload-course-thumbnail', { courseId: result.course.id, fileName: file.name, contentType: file.type, base64 });
         body.thumbnailUrl = upload.thumbnailUrl;
+        body.courseId = result.course.id;
         result = await LMS.api('save-course', body);
       }
       const materials = await saveCourseFiles(result.course.id);
