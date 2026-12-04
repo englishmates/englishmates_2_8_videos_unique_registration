@@ -52,6 +52,13 @@
   </style>
   <script src="assets/site-config.js"></script>
     <script src="assets/lms.js" defer></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Englishmates">
+  <script src="assets/pwa.js" defer></script>
 </head>
 <body>
   <div class="fixed inset-0 grid-bg opacity-30 pointer-events-none"></div>
@@ -71,6 +78,7 @@
         <a class="nav-link" href="#gallery">Activities</a>
         
         
+        <button type="button" data-install-englishmates class="rounded-full border border-white/15 px-4 py-2.5 text-white hover:bg-white/10" aria-label="Install Englishmates app">Install app</button>
         <a class="btn-coral text-white px-5 py-2.5 rounded-full" href="#enroll">Book a Demo</a>
       </div>
       <button id="menuBtn" class="md:hidden p-2 text-white" aria-label="Open menu"><i data-lucide="menu"></i></button>
@@ -79,6 +87,7 @@
       <div class="flex flex-col gap-4 pt-4 text-sm font-semibold">
         <a class="nav-link" href="#programs">See All Courses</a><a class="nav-link" href="#tutor-preview">Find a Tutor</a><a class="nav-link" href="./tutor-apply.html">Become a Tutor</a><a class="nav-link" href="./calling-community.html">Calling Community</a><a class="nav-link" href="./student-dashboard.html">My Learning</a><a class="nav-link" href="#ai-lab">Learning Hub</a>
         
+        <button type="button" data-install-englishmates class="rounded-xl border border-white/15 px-5 py-3 text-white text-left" aria-label="Install Englishmates app">Install app</button>
         <a href="#enroll" class="btn-coral text-white text-center px-5 py-3 rounded-xl">Book a Demo</a>
       </div>
     </div>
