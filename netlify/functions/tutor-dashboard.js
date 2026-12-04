@@ -85,6 +85,21 @@ async function createMeetEvent(store,tutor,booking,bookingRef){
  if(!meetLink)throw new Error('Google Calendar has not finished generating the Meet link. Please retry in a moment.');
  return {meetLink,googleEventId:eventData.id};
 }
+async function refundTutorBooking(store,booking,bookingRef,reason){
+ const paymentId=clean(booking.paymentId,100),amountPaise=Math.round(Number(booking.amountPaise)||0),orderId=clean(booking.paymentOrderId,100);
+ const paymentRef=store.collection('tutorBookingPayments'+suffix).doc(orderId);
+ if(!paymentId||amountPaise<=0){await bookingRef.update({refundStatus:'attention_required',refundMessage:'Paid booking is missing its verified payment reference.',updatedAt:admin.firestore.FieldValue.serverTimestamp()});return 'attention_required';}
+ const claim=await store.runTransaction(async tx=>{const snap=await tx.get(bookingRef);if(!snap.exists)throw Object.assign(new Error('Paid class request not found.'),{status:404});const current=snap.data(),status=clean(current.refundStatus,30);if(['processed','pending','requested','attention_required'].includes(status))return {claimed:false,status};tx.update(bookingRef,{refundStatus:'requested',updatedAt:admin.firestore.FieldValue.serverTimestamp()});return {claimed:true,status:'requested'};});
+ if(!claim.claimed)return claim.status;
+ try{
+  const key=process.env.RAZORPAY_KEY_ID,secret=process.env.RAZORPAY_KEY_SECRET;if(!key||!secret)throw new Error('Razorpay credentials are not available to this deploy.');
+  const response=await fetch('https://api.razorpay.com/v1/payments/'+encodeURIComponent(paymentId)+'/refund',{method:'POST',headers:{Authorization:'Basic '+Buffer.from(key+':'+secret).toString('base64'),'Content-Type':'application/json'},body:JSON.stringify({amount:amountPaise,notes:{bookingId:bookingRef.id,reason:clean(reason,100)}})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error?.description||'Razorpay refund failed.');
+  const status=data.status==='processed'?'processed':'pending';
+  await Promise.all([bookingRef.update({refundStatus:status,refundId:clean(data.id,100),refundRequestedAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()}),paymentRef.set({refundStatus:status,refundId:clean(data.id,100),refundRequestedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true})]);
+  return status;
+ }catch(error){console.error('Tutor booking refund:',bookingRef.id,error.message);await Promise.all([bookingRef.update({refundStatus:'attention_required',refundMessage:'Refund needs admin follow-up in Razorpay.',updatedAt:admin.firestore.FieldValue.serverTimestamp()}),paymentRef.set({refundStatus:'attention_required',refundMessage:'Refund needs admin follow-up in Razorpay.'},{merge:true}).catch(()=>{})]);return 'attention_required';}
+}
 const SCHEDULES = 'tutorWeeklyAvailability' + suffix;
 const BLOCKS = 'tutorAvailabilityBlocks' + suffix;
 const BOOKINGS = 'tutorBookings' + suffix;
@@ -135,6 +150,7 @@ exports.handler = async event => {
       const blocks = blockSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
         .sort((a,b) => String(a.date).localeCompare(String(b.date)));
       const bookings = bookingSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(booking => booking.status !== 'payment_pending' && !(booking.status === 'pending' && booking.paymentStatus !== 'paid'))
         .sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
       const introVideoPlaybackUrl = await tutorStreamPlaybackUrl(clean(tutor.introVideoUid, 80), Number(tutor.introVideoDurationSeconds) || MAX_INTRO_VIDEO_SECONDS).catch(() => '');
       return reply(200, {
@@ -232,15 +248,28 @@ exports.handler = async event => {
       const booking = await ref.get();
       if (!booking.exists || booking.data().tutorId !== tutor.id) return reply(404, { ok: false, error: 'Booking request not found.' });
       if(status==='confirmed'){
-        const current=booking.data();
-        if(current.status==='confirmed'&&current.meetLink)return reply(200,{ok:true,message:'Booking is already confirmed.',meetLink:current.meetLink});
-        if(current.status!=='pending')return reply(409,{ok:false,error:'Only pending requests can be confirmed.'});
-        const meeting=await createMeetEvent(store,tutor,current,ref);
+        const claim=await store.runTransaction(async tx=>{
+          const snap=await tx.get(ref);if(!snap.exists||snap.data().tutorId!==tutor.id)throw Object.assign(new Error('Booking request not found.'),{status:404});
+          const current=snap.data();if(current.status==='confirmed'&&current.meetLink)return {already:true,current};
+          if(current.status!=='pending')throw Object.assign(new Error('Only a paid pending request can be confirmed.'),{status:409});
+          if(current.paymentStatus!=='paid'||!current.paymentId||Number(current.amountPaise)<=0)throw Object.assign(new Error('This request has no verified session payment. Do not confirm it; ask the student to submit a new paid booking request.'),{status:409});
+          tx.update(ref,{status:'confirming',confirmStartedAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()});return {already:false,current};
+        });
+        if(claim.already)return reply(200,{ok:true,message:'Booking is already confirmed.',meetLink:claim.current.meetLink});
+        const current=claim.current;
+        let meeting;
+        try{meeting=await createMeetEvent(store,tutor,current,ref);}
+        catch(error){await ref.update({status:'pending',confirmStartedAt:admin.firestore.FieldValue.delete(),updatedAt:admin.firestore.FieldValue.serverTimestamp()}).catch(()=>{});throw error;}
         await ref.update({status:'confirmed',meetLink:meeting.meetLink,googleEventId:meeting.googleEventId,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
         return reply(200,{ok:true,message:'Booking confirmed and Google Meet created.',meetLink:meeting.meetLink});
       }
-      await ref.update({ status, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-      return reply(200, { ok: true, message: 'Booking status updated.' });
+      const current=await store.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists||snap.data().tutorId!==tutor.id)throw Object.assign(new Error('Booking request not found.'),{status:404});const data=snap.data();if(!['pending','payment_pending'].includes(data.status))throw Object.assign(new Error('Only an open request can be declined or cancelled.'),{status:409});tx.update(ref,{status,updatedAt:admin.firestore.FieldValue.serverTimestamp()});return data;});
+      if(current.slotLockId)await store.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+      if(current.paymentStatus==='paid'){
+        const refundStatus=await refundTutorBooking(store,current,ref,status==='rejected'?'tutor_declined':'tutor_cancelled');
+        return reply(200,{ok:true,message:refundStatus==='attention_required'?'Request declined. The payment refund needs administrator follow-up.':refundStatus==='processed'?'Request declined and the student payment was refunded.':'Request declined. The student refund is being processed.'});
+      }
+      return reply(200, { ok: true, message: 'Unpaid request closed. No payment was collected.' });
     }
 
     if (body.action === 'unblock-date') {

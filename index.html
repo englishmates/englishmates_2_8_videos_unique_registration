@@ -23,6 +23,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <style>
     :root{--bg:#070b17;--panel:#0d1424;--panel2:#111b30;--line:#22304a;--blue:#60a5fa;--purple:#a78bfa;--coral:#fb7185;--green:#34d399}
     html{scroll-behavior:smooth}
@@ -225,11 +226,12 @@
             <input name="studentName" required maxlength="90" placeholder="Your full name" class="rounded-xl bg-black/20 border border-white/10 p-3 text-white">
             <input name="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" class="rounded-xl bg-black/20 border border-white/10 p-3 text-white">
             <input name="email" required type="email" placeholder="Email address" class="rounded-xl bg-black/20 border border-white/10 p-3 text-white sm:col-span-2">
-            <button id="sendBookingRequest" class="btn-primary rounded-xl p-3 text-white font-bold sm:col-span-2">Send 30-minute class request</button>
+            <button id="sendBookingRequest" class="btn-primary rounded-xl p-3 text-white font-bold sm:col-span-2">Continue to secure payment</button>
+            <button id="retryBookingVerification" type="button" class="hidden rounded-xl border border-amber-300/30 p-3 text-amber-200 font-bold sm:col-span-2">Retry payment verification</button>
             <p id="bookingFormMessage" role="status" class="text-sm sm:col-span-2"></p>
           </form>
         </div>
-        <p class="text-xs text-slate-500 mt-5">Class requests remain pending until the tutor confirms them. Confirmed sessions are scheduled through the tutor’s connected Google Calendar with a Google Meet link. All times are India Standard Time (IST).</p>
+        <p class="text-xs text-slate-500 mt-5">The student pays the listed fee first. Only after payment is verified does the request reach the tutor. The tutor must approve it before a class is confirmed and a Google Meet link is created. If the tutor declines, the system requests a refund. All times are India Standard Time (IST).</p>
       </div>
     </section>
 
@@ -917,7 +919,7 @@
 
     // Student-facing approved tutor directory and 30-minute booking requests.
     const tutorList=$('#publicTutorList'), bookingForm=$('#studentBookingForm');
-    let publicTutors=[];
+    let publicTutors=[],pendingTutorPayment=null;
     function safeTutorPlayback(value){try{const url=new URL(String(value||''));return url.protocol==='https:'&&/^[a-z0-9.-]+\.cloudflarestream\.com$/i.test(url.hostname)&&/^\/[A-Za-z0-9._~-]+\/iframe$/.test(url.pathname)?url.href:'';}catch(_){return '';}}
     async function loadPublicTutors(){
       tutorList.innerHTML='<p class="text-sm text-slate-400">Loading approved tutors…</p>';
@@ -932,9 +934,9 @@
             ?'<iframe src="'+esc(video)+'" title="'+esc(name)+' introduction video" class="w-full aspect-video bg-black" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
             :'<div class="w-full aspect-video bg-gradient-to-br from-slate-950 via-violet-950/50 to-slate-900 grid place-items-center text-center p-6" aria-label="Tutor introduction video not available yet"><div><span class="inline-grid place-items-center w-12 h-12 rounded-full bg-white/10 text-violet-200 text-xl">▶</span><p class="text-white font-bold mt-3">Introduction video coming soon</p><p class="text-slate-400 text-xs mt-1">A protected introduction video will appear here when ready.</p></div></div>';
           const experience=t.experience?'<span class="shrink-0 text-xs rounded-full bg-violet-400/10 text-violet-200 px-3 py-1">'+esc(t.experience)+'</span>':'';
-          const booking=slots.length
-            ?'<label class="block text-xs text-slate-400 mt-4">Available 30-minute slots</label><select data-tutor-slot="'+esc(t.id)+'" class="w-full mt-2 rounded-xl bg-[#080f1e] border border-white/10 p-3 text-white"><option value="">Choose a date and time</option>'+slots.map(s=>'<option value="'+esc(s.date+'|'+s.startTime)+'">'+esc(s.date)+' · '+esc(s.startTime)+'–'+esc(s.endTime)+' IST</option>').join('')+'</select><button type="button" data-book-tutor="'+esc(t.id)+'" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white mt-3">Request this tutor</button>'
-            :'<div class="mt-4 rounded-xl border border-white/10 bg-white/[.025] p-3 text-sm text-slate-400">No open class slots right now.</div><button type="button" disabled class="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-400 bg-white/5 mt-3 cursor-not-allowed">Currently unavailable</button>';
+          const fee=Number(t.sessionFeePaise||0),booking=slots.length&&fee>0
+            ?'<p class="text-sm font-bold text-emerald-200 mt-4">30-minute session · ₹'+(fee/100).toFixed(2)+'</p><label class="block text-xs text-slate-400 mt-3">Available 30-minute slots</label><select data-tutor-slot="'+esc(t.id)+'" class="w-full mt-2 rounded-xl bg-[#080f1e] border border-white/10 p-3 text-white"><option value="">Choose a date and time</option>'+slots.map(s=>'<option value="'+esc(s.date+'|'+s.startTime)+'">'+esc(s.date)+' · '+esc(s.startTime)+'–'+esc(s.endTime)+' IST</option>').join('')+'</select><button type="button" data-book-tutor="'+esc(t.id)+'" class="btn-primary rounded-xl px-4 py-2.5 text-sm font-bold text-white mt-3">Choose this tutor</button>'
+            :'<p class="text-sm font-bold text-emerald-200 mt-4">30-minute session · '+(fee>0?'₹'+(fee/100).toFixed(2):'Price being set by Englishmates')+'</p><div class="mt-3 rounded-xl border border-white/10 bg-white/[.025] p-3 text-sm text-slate-400">'+(fee>0?'No open class slots right now.':'Booking will open after the tutor’s price is configured.')+'</div><button type="button" disabled class="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-400 bg-white/5 mt-3 cursor-not-allowed">Currently unavailable</button>';
           return '<article class="rounded-2xl border border-white/10 bg-white/[.025] overflow-hidden">'+player+'<div class="p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><h4 class="font-extrabold text-white text-lg">'+esc(name)+'</h4><p class="text-sm text-violet-200 mt-1">'+esc(t.subjects||'Englishmates Tutor')+'</p></div>'+experience+'</div>'+(t.bio?'<p class="text-sm text-slate-300 leading-6 mt-4">'+esc(t.bio)+'</p>':'')+booking+'</div></article>';
         }).join('');
       }catch(e){tutorList.innerHTML='<p class="text-sm text-rose-300">'+esc(e.message)+'</p>';}
@@ -946,16 +948,27 @@
       if(!(auth&&auth.currentUser&&auth.currentUser.emailVerified)){studentMsg('Please sign in with a verified email to request a class.',true);$('#studentAuthBox').scrollIntoView({behavior:'smooth',block:'center'});return;}
       const [date,startTime]=select.value.split('|');
       bookingForm.elements.tutorId.value=tutor.id;bookingForm.elements.date.value=date;bookingForm.elements.startTime.value=startTime;
-      $('#selectedTutorLabel').textContent=tutor.name+' · '+date+' · '+startTime+' IST (30 minutes)';
+      $('#selectedTutorLabel').textContent=tutor.name+' · '+date+' · '+startTime+' IST (30 minutes) · ₹'+(Number(tutor.sessionFeePaise||0)/100).toFixed(2)+' due before request';
       $('#bookingFormMessage').textContent='';bookingForm.classList.remove('hidden');bookingForm.scrollIntoView({behavior:'smooth',block:'center'});
     });
+    function loadRazorpay(){if(window.Razorpay)return Promise.resolve();return new Promise((resolve,reject)=>{let script=document.querySelector('script[data-razorpay-checkout]');if(!script){script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.dataset.razorpayCheckout='true';document.head.appendChild(script);}script.addEventListener('load',resolve,{once:true});script.addEventListener('error',()=>reject(new Error('Secure checkout could not load. Check your connection and try again.')),{once:true});});}
+    async function bookingPaymentRequest(body){const r=await fetch(Englishmates.api('student-bookings'),{method:'POST',headers:await studentHeaders(),body:JSON.stringify(body),cache:'no-store'}),data=await r.json().catch(()=>({}));if(!r.ok||!data.ok)throw new Error(data.error||'Could not process the secure payment.');return data;}
+    async function verifyTutorBookingPayment(payment){if(!payment)return;const btn=$('#sendBookingRequest'),retry=$('#retryBookingVerification');retry.disabled=true;$('#bookingFormMessage').textContent='Verifying your payment securely…';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-violet-200';try{const result=await bookingPaymentRequest({action:'verify-payment',...payment});pendingTutorPayment=null;retry.classList.add('hidden');$('#bookingFormMessage').textContent=result.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-emerald-300';bookingForm.reset();bookingForm.classList.add('hidden');await Promise.all([loadPublicTutors(),loadMyBookings()]);}catch(error){$('#bookingFormMessage').textContent=error.message+' If checkout charged you, retry verification here before trying to pay again.';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';retry.classList.remove('hidden');await Promise.all([loadPublicTutors(),loadMyBookings()]);}finally{btn.disabled=false;retry.disabled=false;}}
+    $('#retryBookingVerification').addEventListener('click',()=>verifyTutorBookingPayment(pendingTutorPayment));
     bookingForm.addEventListener('submit',async e=>{
-      e.preventDefault();const btn=$('#sendBookingRequest');btn.disabled=true;$('#bookingFormMessage').textContent='Sending your request…';
+      e.preventDefault();const btn=$('#sendBookingRequest');btn.disabled=true;$('#bookingFormMessage').textContent='Preparing secure checkout…';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-violet-200';
       const payload=Object.fromEntries(new FormData(bookingForm).entries());
-      try{if(!(auth&&auth.currentUser))throw new Error('Please sign in first.');const r=await fetch(Englishmates.api('student-bookings'),{method:'POST',headers:await studentHeaders(),body:JSON.stringify(payload)}),data=await r.json();if(!r.ok||!data.ok)throw new Error(data.error||'Could not send request.');
-        $('#bookingFormMessage').textContent=data.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-emerald-300';bookingForm.reset();bookingForm.classList.add('hidden');await loadPublicTutors();loadMyBookings();
-      }catch(err){$('#bookingFormMessage').textContent=err.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';await loadPublicTutors();}
-      finally{btn.disabled=false;}
+      try{
+        if(!(auth&&auth.currentUser&&auth.currentUser.emailVerified))throw new Error('Please sign in with a verified email first.');
+        const order=await bookingPaymentRequest({action:'create-payment-order',...payload});await loadRazorpay();
+        const abandon=()=>bookingPaymentRequest({action:'abandon-payment',orderId:order.orderId}).catch(()=>{});let checkoutPaymentCallback=false;
+        const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Englishmates',description:'30-minute class with '+order.tutorName,order_id:order.orderId,prefill:{email:order.email||auth.currentUser.email},theme:{color:'#7047df'},handler:async payment=>{
+          checkoutPaymentCallback=true;
+          pendingTutorPayment=payment;await verifyTutorBookingPayment(payment);
+        },modal:{ondismiss:async()=>{if(checkoutPaymentCallback)return;await abandon();$('#bookingFormMessage').textContent='Checkout closed. No tutor request was sent.';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-slate-300';btn.disabled=false;await loadPublicTutors();}}});
+        checkout.on('payment.failed',async response=>{checkoutPaymentCallback=true;pendingTutorPayment=null;$('#retryBookingVerification').classList.add('hidden');await abandon();$('#bookingFormMessage').textContent=(response.error?.description||'Payment did not complete.')+' No tutor request was sent.';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';btn.disabled=false;await loadPublicTutors();});
+        checkout.open();
+      }catch(err){$('#bookingFormMessage').textContent=err.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';btn.disabled=false;await loadPublicTutors();}
     });
     // ---- Student account (required for class requests) ----
     const studentMsg=(t,bad)=>{const m=$('#studentAuthMsg');m.textContent=t||'';m.className='text-sm mt-3 '+(bad?'text-rose-300':'text-emerald-300');};
@@ -975,8 +988,8 @@
       try{
         const r=await fetch(Englishmates.api('student-bookings')+'?mine=1',{headers:await studentHeaders(),cache:'no-store'}),data=await r.json();
         if(!r.ok||!data.ok)throw new Error(data.error||'Could not load your requests.');
-        const label={pending:'Waiting for tutor',confirmed:'Confirmed',rejected:'Declined',cancelled:'Cancelled'},tone={pending:'text-amber-300',confirmed:'text-emerald-300',rejected:'text-rose-300',cancelled:'text-slate-400'};
-        list.innerHTML=data.bookings.length?data.bookings.map(b=>'<article class="rounded-2xl border border-white/10 bg-white/[.025] p-4 flex flex-wrap items-center justify-between gap-3"><div><p class="font-bold text-white">'+esc(b.tutorName)+'</p><p class="text-sm text-slate-400">'+esc(b.date)+' · '+esc(b.startTime)+'–'+esc(b.endTime)+' IST</p><p class="text-xs font-bold mt-1 '+(tone[b.status]||'text-slate-400')+'">'+esc(label[b.status]||b.status)+'</p></div><div class="flex gap-2">'+(b.status==='confirmed'&&/^https:\/\//i.test(b.meetLink)?'<a href="'+esc(b.meetLink)+'" target="_blank" rel="noopener" class="btn-primary rounded-xl px-4 py-2 text-sm font-bold text-white">Join Google Meet</a>':'')+(b.status==='pending'?'<button type="button" data-cancel-booking="'+esc(b.id)+'" class="rounded-xl px-4 py-2 text-sm border border-white/10 text-slate-300 hover:bg-white/5">Cancel request</button>':'')+'</div></article>').join(''):'<p class="text-sm text-slate-400">You have not requested any classes yet.</p>';
+        const label={pending:'Waiting for tutor approval',payment_pending:'Complete payment',payment_failed:'Payment not completed',confirmed:'Confirmed',rejected:'Declined',cancelled:'Cancelled'},tone={pending:'text-amber-300',payment_pending:'text-amber-300',payment_failed:'text-rose-300',confirmed:'text-emerald-300',rejected:'text-rose-300',cancelled:'text-slate-400'};
+        list.innerHTML=data.bookings.length?data.bookings.map(b=>'<article class="rounded-2xl border border-white/10 bg-white/[.025] p-4 flex flex-wrap items-center justify-between gap-3"><div><p class="font-bold text-white">'+esc(b.tutorName)+'</p><p class="text-sm text-slate-400">'+esc(b.date)+' · '+esc(b.startTime)+'–'+esc(b.endTime)+' IST · ₹'+(Number(b.amountPaise||0)/100).toFixed(2)+'</p><p class="text-xs font-bold mt-1 '+(tone[b.status]||'text-slate-400')+'">'+esc((b.status==='pending'&&b.paymentStatus!=='paid'?'Payment not verified':label[b.status])||b.status)+'</p><p class="text-xs mt-1 '+(b.refundStatus==='attention_required'?'text-rose-300':'text-slate-400')+'">'+(b.paymentStatus==='paid'?'Payment verified':b.status==='payment_pending'?'Checkout not complete · no request sent to tutor':b.paymentStatus==='not_paid'?'No payment collected':'')+(b.refundStatus?' · Refund '+esc(b.refundStatus):'')+'</p></div><div class="flex gap-2">'+(b.status==='confirmed'&&/^https:\/\//i.test(b.meetLink)?'<a href="'+esc(b.meetLink)+'" target="_blank" rel="noopener" class="btn-primary rounded-xl px-4 py-2 text-sm font-bold text-white">Join Google Meet</a>':'')+(['pending','payment_pending'].includes(b.status)?'<button type="button" data-cancel-booking="'+esc(b.id)+'" class="rounded-xl px-4 py-2 text-sm border border-white/10 text-slate-300 hover:bg-white/5">Cancel request</button>':'')+'</div></article>').join(''):'<p class="text-sm text-slate-400">You have not requested any classes yet.</p>';
       }catch(err){list.innerHTML='<p class="text-sm text-rose-300">'+esc(err.message)+'</p>';}
     }
     $('#myBookingsList').addEventListener('click',async e=>{

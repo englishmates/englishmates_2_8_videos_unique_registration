@@ -14,6 +14,30 @@ const reply=(statusCode,payload)=>({statusCode,headers:{'Content-Type':'applicat
 const clean=(v,n=120)=>String(v||'').trim().slice(0,n);
 const httpError=(status,message)=>Object.assign(new Error(message),{status});
 const MAX_TUTOR_INTRO_SECONDS=60;
+const BOOKING_PAYMENT_TTL_MS=15*60*1000;
+const MAX_BOOKING_FEE_PAISE=10000000;
+const safeEqualHex=(actual,expected)=>{if(!/^[a-f0-9]{64}$/i.test(actual||'')||!/^[a-f0-9]{64}$/i.test(expected||''))return false;return crypto.timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex'));};
+async function razorpayRequest(path,method,body){
+ const key=process.env.RAZORPAY_KEY_ID,secret=process.env.RAZORPAY_KEY_SECRET;
+ const missing=[!key&&'RAZORPAY_KEY_ID',!secret&&'RAZORPAY_KEY_SECRET'].filter(Boolean);
+ if(missing.length)throw httpError(503,'Secure tutor payments are not configured for this deploy. Netlify Functions need '+missing.join(' and ')+'. No class request was sent.');
+ const response=await fetch('https://api.razorpay.com/v1'+path,{method:method||'GET',headers:{Authorization:'Basic '+Buffer.from(key+':'+secret).toString('base64'),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw httpError(502,data.error?.description||'Razorpay could not complete the tutor payment. No class request was sent.');return data;
+}
+function bookingOpenForSlot(booking){const status=String(booking.status||'').toLowerCase();if(['pending','confirmed'].includes(status))return true;return status==='payment_pending'&&Number(booking.paymentExpiresAtMs||0)>Date.now();}
+function slotHash(tutorId,date,startTime){return crypto.createHash('sha256').update(tutorId+'|'+date+'|'+startTime).digest('hex');}
+async function refundBookingPayment(db,suffix,bookingRef,booking,reason){
+ const paymentId=clean(booking.paymentId,100),amountPaise=Math.round(Number(booking.amountPaise)||0);
+ if(!paymentId||amountPaise<=0){await bookingRef.update({refundStatus:'attention_required',refundMessage:'Paid booking is missing its verified payment reference.',updatedAt:admin.firestore.FieldValue.serverTimestamp()});return 'attention_required';}
+ const claim=await db.runTransaction(async tx=>{const snap=await tx.get(bookingRef);if(!snap.exists)throw httpError(404,'Paid class request not found.');const current=snap.data(),status=clean(current.refundStatus,30);if(['processed','pending','requested','attention_required'].includes(status))return {claimed:false,status};tx.update(bookingRef,{refundStatus:'requested',updatedAt:admin.firestore.FieldValue.serverTimestamp()});return {claimed:true,status:'requested'};});
+ if(!claim.claimed)return claim.status;
+ try{
+  const refund=await razorpayRequest('/payments/'+encodeURIComponent(paymentId)+'/refund','POST',{amount:amountPaise,notes:{bookingId:bookingRef.id,reason:clean(reason,120)}});
+  const status=refund.status==='processed'?'processed':'pending';
+  await Promise.all([bookingRef.update({refundStatus:status,refundId:clean(refund.id,100),refundRequestedAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()}),db.collection('tutorBookingPayments'+suffix).doc(clean(booking.paymentOrderId,100)).set({refundStatus:status,refundId:clean(refund.id,100),refundRequestedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true})]);
+  return status;
+ }catch(error){console.error('Tutor booking refund:',bookingRef.id,error.message);await Promise.all([bookingRef.update({refundStatus:'attention_required',refundMessage:'Refund needs admin follow-up in Razorpay.',updatedAt:admin.firestore.FieldValue.serverTimestamp()}),db.collection('tutorBookingPayments'+suffix).doc(clean(booking.paymentOrderId,100)).set({refundStatus:'attention_required',refundMessage:'Refund needs admin follow-up in Razorpay.'},{merge:true}).catch(()=>{})]);return 'attention_required';}
+}
 function streamConfig(){
  const accountId=process.env.CLOUDFLARE_STREAM_ACCOUNT_ID,apiToken=process.env.CLOUDFLARE_STREAM_API_TOKEN,customerHost=String(process.env.CLOUDFLARE_STREAM_CUSTOMER_HOST||'').trim().toLowerCase();
  if(!accountId||!apiToken||!/^([a-z0-9.-]+)\.cloudflarestream\.com$/.test(customerHost))throw httpError(503,'Secure tutor video hosting is not configured.');
@@ -50,7 +74,6 @@ async function consumeLimit(db,suffix,uid,action,maximum,intervalMs){
   tx.set(ref,{uid,action,count:count+1,expiresAt:Date.now()+intervalMs,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
  });
 }
-const OPEN_STATUSES=['pending','confirmed'];
 const days=['sun','mon','tue','wed','thu','fri','sat'];
 const timeRe=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 function indiaNowParts(){
@@ -61,7 +84,7 @@ function addDays(date,n){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getU
 function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s;}
 function makeSlots(schedule,blocks,bookings){
  const now=indiaNowParts(),blocked=new Set(blocks.map(x=>x.date));
- const taken=new Set(bookings.filter(x=>!['cancelled','rejected'].includes(String(x.status||'').toLowerCase())).map(x=>x.date+'_'+x.startTime));
+ const taken=new Set(bookings.filter(bookingOpenForSlot).map(x=>x.date+'_'+x.startTime));
  const out=[];
  for(let offset=0;offset<14;offset++){
   const date=addDays(now.date,offset),day=days[new Date(date+'T00:00:00Z').getUTCDay()];
@@ -88,7 +111,7 @@ exports.handler=async event=>{
   if(event.httpMethod==='GET'&&(event.queryStringParameters||{}).mine==='1'){
    const student=await requireStudent(event,{verified:false});
    const mine=await db.collection(bookingsCol).where('studentUid','==',student.uid).limit(60).get();
-   const bookings=mine.docs.map(d=>{const b=d.data();return {id:d.id,tutorName:clean(b.tutorName,90),date:b.date,startTime:b.startTime,endTime:b.endTime,status:b.status,meetLink:b.status==='confirmed'?clean(b.meetLink,600):''};})
+   const bookings=mine.docs.map(d=>{const b=d.data();return {id:d.id,tutorName:clean(b.tutorName,90),date:b.date,startTime:b.startTime,endTime:b.endTime,status:b.status,amountPaise:Number(b.amountPaise||0),paymentStatus:clean(b.paymentStatus,30),refundStatus:clean(b.refundStatus,30),meetLink:b.status==='confirmed'?clean(b.meetLink,600):''};})
     .sort((a,b)=>(b.date+b.startTime).localeCompare(a.date+a.startTime));
    return reply(200,{ok:true,bookings});
   }
@@ -103,12 +126,14 @@ exports.handler=async event=>{
      db.collection(bookingsCol).where('tutorId','==',id).limit(300).get()
     ]);
     const schedule=s.exists?(s.data().schedule||{}):{};
-    const slots=makeSlots(schedule,b.docs.map(x=>x.data()),k.docs.map(x=>x.data()));
+    const sessionFeePaise=Math.max(0,Math.round(Number(t.sessionFeePaise)||0));
+    const slots=sessionFeePaise>0?makeSlots(schedule,b.docs.map(x=>x.data()),k.docs.map(x=>x.data())):[];
     const introVideoDurationSeconds=Math.min(MAX_TUTOR_INTRO_SECONDS,Math.max(0,Number(t.introVideoDurationSeconds)||0));
     const introVideoPlaybackUrl=await tutorStreamPlaybackUrl(clean(t.introVideoUid,80),introVideoDurationSeconds||MAX_TUTOR_INTRO_SECONDS).catch(error=>{console.error('Tutor intro playback unavailable:',error.message);return '';});
     tutors.push({
      id,
      name:clean(t.name||t.fullName||t.displayName,90)||'Englishmates Tutor',
+     sessionFeePaise,
      subjects:clean(t.subjects||t.expertise||t.specialization,180),
      experience:clean(t.experience,80),
      bio:clean(t.bio||t.about,600),
@@ -125,41 +150,112 @@ exports.handler=async event=>{
   if(body.action==='cancel'){
    const bookingId=clean(body.bookingId,180);
    if(!bookingId)return reply(400,{ok:false,error:'Choose a request to cancel.'});
-   const bRef=db.collection(bookingsCol).doc(bookingId),bSnap=await bRef.get();
-   if(!bSnap.exists||bSnap.data().studentUid!==student.uid)return reply(404,{ok:false,error:'Class request not found.'});
-   if(bSnap.data().status==='confirmed')return reply(409,{ok:false,error:'This class is already confirmed. Please contact your tutor to change it.'});
-   if(bSnap.data().status!=='pending')return reply(409,{ok:false,error:'This request can no longer be cancelled.'});
-   await bRef.update({status:'cancelled',cancelledBy:'student',updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+   const bRef=db.collection(bookingsCol).doc(bookingId);
+   let current;
+   try{current=await db.runTransaction(async tx=>{const snap=await tx.get(bRef);if(!snap.exists||snap.data().studentUid!==student.uid)throw httpError(404,'Class request not found.');const data=snap.data();if(data.status==='confirmed'||data.status==='confirming')throw httpError(409,'This class is already confirmed or being confirmed. Please contact your tutor to change it.');if(!['pending','payment_pending'].includes(data.status))throw httpError(409,'This request can no longer be cancelled.');tx.update(bRef,{status:'cancelled',cancelledBy:'student',updatedAt:admin.firestore.FieldValue.serverTimestamp()});return data;});}
+   catch(error){return reply(error.status||409,{ok:false,error:error.message||'This request can no longer be cancelled.'});}
+   if(current.status==='payment_pending'){
+    await bRef.update({paymentStatus:'cancelled',updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+    if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    return reply(200,{ok:true,message:'Unpaid request cancelled. No tutor request was sent and no payment was taken.'});
+   }
+   if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+   if(current.paymentStatus==='paid'){
+    const refundStatus=await refundBookingPayment(db,suffix,bRef,current,'student_cancelled');
+    return reply(200,{ok:true,message:refundStatus==='attention_required'?'Request cancelled. Your payment refund needs administrator follow-up.':refundStatus==='processed'?'Request cancelled and your payment was refunded.':'Request cancelled. Your refund is being processed.'});
+   }
    return reply(200,{ok:true,message:'Your class request was cancelled.'});
   }
-  await consumeLimit(db,suffix,student.uid,'booking',6,60*60*1000);
-  const openSnap=await db.collection(bookingsCol).where('studentUid','==',student.uid).limit(60).get();
-  const today=indiaNowParts().date;
-  if(openSnap.docs.filter(d=>OPEN_STATUSES.includes(String(d.data().status||'').toLowerCase())&&String(d.data().date||'')>=today).length>=5)
-   return reply(409,{ok:false,error:'You already have 5 open class requests. Please wait for confirmation or cancel one first.'});
-  const tutorId=clean(body.tutorId,180),date=clean(body.date,10),startTime=clean(body.startTime,5);
-  const studentName=clean(body.studentName,90),phone=clean(body.phone,20).replace(/\D/g,'').slice(-10),email=student.email;
-  if(!tutorId||!validDate(date)||!timeRe.test(startTime)||!studentName||!/^\d{10}$/.test(phone))return reply(400,{ok:false,error:'Enter your name, a valid 10-digit phone number and choose a valid slot.'});
-  const tutorRef=db.collection(tutorsCol).doc(tutorId),[tutorSnap,scheduleSnap,blockSnap,bookingSnap]=await Promise.all([
-   tutorRef.get(),db.collection(weeklyCol).doc(tutorId).get(),db.collection(blocksCol).doc(tutorId+'_'+date).get(),db.collection(bookingsCol).where('tutorId','==',tutorId).get()
-  ]);
-  if(!tutorSnap.exists||tutorSnap.data().status!=='approved')return reply(404,{ok:false,error:'This tutor is not available.'});
-  if(!scheduleSnap.exists||blockSnap.exists)return reply(409,{ok:false,error:'This date is not available. Please choose another slot.'});
-  const day=days[new Date(date+'T00:00:00Z').getUTCDay()],ranges=(scheduleSnap.data().schedule||{})[day]||[];
-  const startM=Number(startTime.slice(0,2))*60+Number(startTime.slice(3));
-  const fits=ranges.some(r=>timeRe.test(r.start||'')&&timeRe.test(r.end||'')&&startM>=Number(r.start.slice(0,2))*60+Number(r.start.slice(3))&&startM+30<=Number(r.end.slice(0,2))*60+Number(r.end.slice(3)));
-  const now=indiaNowParts();if(!fits||date<now.date||(date===now.date&&startTime<=now.time))return reply(409,{ok:false,error:'That 30-minute slot is no longer available.'});
-  const occupied=bookingSnap.docs.some(d=>d.data().date===date&&!['cancelled','rejected'].includes(String(d.data().status||'').toLowerCase())&&d.data().startTime===startTime);
-  if(occupied)return reply(409,{ok:false,error:'Someone has already requested this slot. Please choose another.'});
-  const id=crypto.createHash('sha256').update(tutorId+'|'+date+'|'+startTime).digest('hex');
-  const ref=db.collection(bookingsCol).doc(id);
-  try{
+  if(body.action==='abandon-payment'){
+   const orderId=clean(body.orderId,100);if(!orderId)return reply(400,{ok:false,error:'Payment order not found.'});
+   const paymentRef=db.collection('tutorBookingPayments'+suffix).doc(orderId),paymentSnap=await paymentRef.get();
+   if(!paymentSnap.exists||paymentSnap.data().studentUid!==student.uid)return reply(404,{ok:false,error:'Payment order not found.'});
+   const payment=paymentSnap.data();
+   if(payment.status==='created'){
+    const bookingRef=db.collection(bookingsCol).doc(payment.bookingId),bookingSnap=await bookingRef.get();
+    if(!bookingSnap.exists||bookingSnap.data().studentUid!==student.uid)return reply(404,{ok:false,error:'Payment booking not found.'});
+    const gateway=await razorpayRequest('/orders/'+encodeURIComponent(orderId)+'/payments','GET');
+    const captured=(gateway.items||[]).find(item=>item.order_id===orderId&&Number(item.amount)===Number(payment.amountPaise)&&item.currency==='INR'&&item.status==='captured');
+    if(captured&&Number(payment.expiresAtMs||0)>Date.now()&&bookingSnap.data().status==='payment_pending'){
+     await db.runTransaction(async tx=>{const [paySnap,bookSnap]=await Promise.all([tx.get(paymentRef),tx.get(bookingRef)]);if(!paySnap.exists||!bookSnap.exists||paySnap.data().studentUid!==student.uid)throw httpError(404,'Payment booking not found.');if(paySnap.data().status==='paid'&&bookSnap.data().paymentStatus==='paid')return;if(paySnap.data().status!=='created'||bookSnap.data().status!=='payment_pending')throw httpError(409,'This payment is already being processed. Refresh your class requests.');tx.update(paymentRef,{status:'paid',paymentId:captured.id,verifiedAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()});tx.update(bookingRef,{status:'pending',paymentStatus:'paid',paymentId:captured.id,paidAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()});});
+     return reply(200,{ok:true,message:'Payment was received and verified. Your class request is with the tutor for approval.'});
+    }
+    if(captured){
+     const current=bookingSnap.data(),paidBooking={...current,paymentId:captured.id,paymentOrderId:orderId};
+     await paymentRef.set({status:'refund_required',paymentId:captured.id,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+     await bookingRef.set({status:'cancelled',paymentStatus:'paid',paymentId:captured.id,paymentOrderId:orderId,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+     const refundStatus=await refundBookingPayment(db,suffix,bookingRef,paidBooking,'checkout_closed_after_slot_expired');
+     if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+     return reply(200,{ok:true,message:refundStatus==='attention_required'?'Checkout closed. The late payment needs administrator refund follow-up.':'Checkout closed after the slot expired. A refund has been initiated; no tutor request was sent.'});
+    }
+    const lockId=bookingSnap.data().slotLockId;
+    await db.runTransaction(async tx=>{const [paySnap,bookSnap]=await Promise.all([tx.get(paymentRef),tx.get(bookingRef)]);if(paySnap.exists&&paySnap.data().status==='created'){tx.update(paymentRef,{status:'abandoned',updatedAt:admin.firestore.FieldValue.serverTimestamp()});if(bookSnap.exists&&bookSnap.data().status==='payment_pending')tx.update(bookingRef,{status:'payment_failed',paymentStatus:'not_paid',updatedAt:admin.firestore.FieldValue.serverTimestamp()});}});
+    if(lockId)await db.collection('tutorBookingSlots'+suffix).doc(lockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+   }
+   return reply(200,{ok:true,message:'Checkout closed. No tutor request was sent.'});
+  }
+  if(body.action==='verify-payment'){
+   const orderId=clean(body.razorpay_order_id,100),paymentId=clean(body.razorpay_payment_id,100),signature=clean(body.razorpay_signature,100);
+   if(!orderId||!paymentId||!signature)throw httpError(400,'Payment verification details are incomplete.');
+   const paymentRef=db.collection('tutorBookingPayments'+suffix).doc(orderId),saved=await paymentRef.get();
+   if(!saved.exists||saved.data().studentUid!==student.uid||saved.data().provider!=='razorpay')throw httpError(403,'This tutor payment does not belong to your account.');
+   const pay=saved.data(),expected=crypto.createHmac('sha256',process.env.RAZORPAY_KEY_SECRET||'').update(orderId+'|'+paymentId).digest('hex');
+   if(!safeEqualHex(signature,expected))throw httpError(400,'Razorpay signature verification failed. Your request has not been sent to the tutor.');
+   const remote=await razorpayRequest('/payments/'+encodeURIComponent(paymentId),'GET');
+   if(remote.order_id!==orderId||Number(remote.amount)!==Number(pay.amountPaise)||remote.currency!=='INR'||remote.status!=='captured')throw httpError(409,'Razorpay has not confirmed this payment yet. Your tutor request has not been sent.');
+   const bookingRef=db.collection(bookingsCol).doc(pay.bookingId),bookingSnap=await bookingRef.get();
+   if(!bookingSnap.exists||bookingSnap.data().studentUid!==student.uid)throw httpError(404,'The class request could not be found. Contact Englishmates before paying again.');
+   const booking=bookingSnap.data();
+   if(pay.status==='paid'&&booking.paymentStatus==='paid'&&['pending','confirmed'].includes(booking.status))return reply(200,{ok:true,message:'Payment was already verified. Your class request is with the tutor for approval.'});
+   if(Number(booking.paymentExpiresAtMs||0)<=Date.now()||booking.status!=='payment_pending'){
+    await paymentRef.set({status:'refund_required',paymentId,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const paidBooking={...booking,paymentId,paymentOrderId:orderId};
+    await bookingRef.set({status:'cancelled',paymentId,paymentOrderId:orderId,amountPaise:pay.amountPaise,paymentStatus:'paid',updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const refundStatus=await refundBookingPayment(db,suffix,bookingRef,paidBooking,'slot_expired_before_verification');
+    if(booking.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(booking.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    throw httpError(409,refundStatus==='attention_required'?'The slot expired before payment verification. The payment needs administrator refund follow-up.':'The slot expired before payment verification. A refund has been initiated; no class request was sent.');
+   }
    await db.runTransaction(async tx=>{
-    const existing=await tx.get(ref);if(existing.exists&&!['cancelled','rejected'].includes(String(existing.data().status||'').toLowerCase()))throw new Error('SLOT_TAKEN');
-    tx.set(ref,{tutorId,tutorName:clean(tutorSnap.data().name||tutorSnap.data().fullName||tutorSnap.data().displayName,90)||'Englishmates Tutor',studentUid:student.uid,studentName,phone,email,date,startTime,endTime:String(Math.floor((startM+30)/60)).padStart(2,'0')+':'+String((startM+30)%60).padStart(2,'0'),durationMinutes:30,status:'pending',timezone:'Asia/Kolkata',createdAt:admin.firestore.FieldValue.serverTimestamp()});
+    const [freshPayment,freshBooking]=await Promise.all([tx.get(paymentRef),tx.get(bookingRef)]);
+    if(!freshPayment.exists||freshPayment.data().studentUid!==student.uid||!freshBooking.exists)throw httpError(404,'Payment request not found.');
+    if(freshPayment.data().status==='paid'&&freshBooking.data().paymentStatus==='paid')return;
+    if(freshPayment.data().status!=='created'||freshBooking.data().status!=='payment_pending'||Number(freshBooking.data().paymentExpiresAtMs||0)<=Date.now())throw httpError(409,'The payment window or class slot expired. No tutor request was sent.');
+    tx.update(paymentRef,{status:'paid',paymentId,verifiedAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+    tx.update(bookingRef,{status:'pending',paymentStatus:'paid',paymentId,paidAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp()});
    });
-  }catch(e){if(e.message==='SLOT_TAKEN')return reply(409,{ok:false,error:'This slot has just been requested. Please choose another.'});throw e;}
-  return reply(200,{ok:true,message:'Your 30-minute class request has been sent. The tutor will contact you to confirm it.'});
+   return reply(200,{ok:true,message:'Payment verified. Your paid class request is now with the tutor for approval.'});
+  }
+  if(body.action==='create-payment-order'){
+   await consumeLimit(db,suffix,student.uid,'booking-payment',6,60*60*1000);
+   const mine=await db.collection(bookingsCol).where('studentUid','==',student.uid).limit(60).get(),today=indiaNowParts().date;
+   if(mine.docs.filter(d=>bookingOpenForSlot(d.data())&&String(d.data().date||'')>=today).length>=5)throw httpError(409,'You already have 5 open class requests. Please wait for tutor decisions or cancel one first.');
+   const tutorId=clean(body.tutorId,180),date=clean(body.date,10),startTime=clean(body.startTime,5);
+   const studentName=clean(body.studentName,90),phone=clean(body.phone,20).replace(/\D/g,'').slice(-10),email=student.email;
+   if(!tutorId||!validDate(date)||!timeRe.test(startTime)||!studentName||!/^[0-9]{10}$/.test(phone))return reply(400,{ok:false,error:'Enter your name, a valid 10-digit phone number and choose a valid slot.'});
+   const [tutorSnap,scheduleSnap,blockSnap,bookingSnap]=await Promise.all([db.collection(tutorsCol).doc(tutorId).get(),db.collection(weeklyCol).doc(tutorId).get(),db.collection(blocksCol).doc(tutorId+'_'+date).get(),db.collection(bookingsCol).where('tutorId','==',tutorId).limit(300).get()]);
+   if(!tutorSnap.exists||tutorSnap.data().status!=='approved')throw httpError(404,'This tutor is not available.');
+   const tutor=tutorSnap.data(),amountPaise=Math.round(Number(tutor.sessionFeePaise)||0);
+   if(amountPaise<=0||amountPaise>MAX_BOOKING_FEE_PAISE)throw httpError(409,'This tutor’s 30-minute session price is not configured yet. Choose another tutor or contact Englishmates.');
+   if(!scheduleSnap.exists||blockSnap.exists)throw httpError(409,'This date is not available. Please choose another slot.');
+   const day=days[new Date(date+'T00:00:00Z').getUTCDay()],ranges=(scheduleSnap.data().schedule||{})[day]||[];
+   const startM=Number(startTime.slice(0,2))*60+Number(startTime.slice(3)),fits=ranges.some(r=>timeRe.test(r.start||'')&&timeRe.test(r.end||'')&&startM>=Number(r.start.slice(0,2))*60+Number(r.start.slice(3))&&startM+30<=Number(r.end.slice(0,2))*60+Number(r.end.slice(3)));
+   const now=indiaNowParts();if(!fits||date<now.date||(date===now.date&&startTime<=now.time))throw httpError(409,'That 30-minute slot is no longer available.');
+   if(bookingSnap.docs.some(d=>d.data().date===date&&d.data().startTime===startTime&&bookingOpenForSlot(d.data())))throw httpError(409,'Someone has already requested this slot. Please choose another.');
+   const slotLockId=slotHash(tutorId,date,startTime),slotRef=db.collection('tutorBookingSlots'+suffix).doc(slotLockId),bookingId=crypto.randomBytes(18).toString('hex'),expiresAtMs=Date.now()+BOOKING_PAYMENT_TTL_MS;
+   const order=await razorpayRequest('/orders','POST',{amount:amountPaise,currency:'INR',receipt:'tb-'+bookingId.slice(0,16),expire_by:Math.floor(expiresAtMs/1000),notes:{studentUid:student.uid,tutorId,bookingId,date,startTime,product:'englishmates-30-minute-tutor-session'}});
+   const paymentRef=db.collection('tutorBookingPayments'+suffix).doc(order.id),bookingRef=db.collection(bookingsCol).doc(bookingId);
+   try{
+    await db.runTransaction(async tx=>{
+     const lock=await tx.get(slotRef),lockData=lock.exists?lock.data():{};
+     if(lock.exists&&lockData.status!=='released'&&Number(lockData.expiresAtMs||0)>Date.now())throw httpError(409,'Someone has just reserved this class slot. Please choose another.');
+     tx.set(slotRef,{tutorId,date,startTime,bookingId,status:'payment_pending',expiresAtMs,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+     tx.create(bookingRef,{tutorId,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90)||'Englishmates Tutor',studentUid:student.uid,studentName,phone,email,date,startTime,endTime:String(Math.floor((startM+30)/60)).padStart(2,'0')+':'+String((startM+30)%60).padStart(2,'0'),durationMinutes:30,timezone:'Asia/Kolkata',status:'payment_pending',paymentStatus:'created',amountPaise,priceSnapshotPaise:amountPaise,paymentOrderId:order.id,paymentExpiresAtMs:expiresAtMs,slotLockId,createdAt:admin.firestore.FieldValue.serverTimestamp()});
+     tx.create(paymentRef,{studentUid:student.uid,tutorId,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90)||'Englishmates Tutor',bookingId,provider:'razorpay',orderId:order.id,amountPaise,currency:'INR',status:'created',createdAt:admin.firestore.FieldValue.serverTimestamp(),expiresAtMs});
+    });
+   }catch(error){throw error.status?error:httpError(409,'This class slot was just taken. Please choose another.');}
+   return reply(201,{ok:true,keyId:process.env.RAZORPAY_KEY_ID,orderId:order.id,amount:order.amount,currency:order.currency,amountPaise,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90),email,bookingId,expiresAtMs});
+  }
+  return reply(400,{ok:false,error:'A tutor request can only be sent through verified payment. Please restart booking from the tutor’s profile.'});
  }catch(e){console.error('Student booking:',e.message);return e.status?reply(e.status,{ok:false,error:e.message}):reply(500,{ok:false,error:'We could not process your request. Please try again.'});}
 };
 
