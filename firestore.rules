@@ -69,6 +69,8 @@ service cloud.firestore {
 
     // LMS content and student/payment records are accessed only by Netlify Functions.
     // Admin SDK operations are authenticated and authorized in the LMS API.
+    match /siteContent/{documentId} { allow read, write: if false; }
+    match /siteContentPreview/{documentId} { allow read, write: if false; }
     match /lmsCourses/{courseId} { allow read, write: if false; }
     match /lmsCoursesPreview/{courseId} { allow read, write: if false; }
     match /lmsCourseContent/{courseId}/{document=**} { allow read, write: if false; }

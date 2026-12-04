@@ -69,6 +69,73 @@ function validImageBytes(buffer, contentType) {
   return false;
 }
 
+const SITE_CONTENT_SCHEMA = {
+  theme: ['aurora', 'cyan', 'emerald'],
+  visibility: { trust: 'boolean', tutor: 'boolean', hub: 'boolean', gallery: 'boolean', cta: 'boolean' },
+  home: {
+    hero: { badge: 80, titleLead: 90, titleAccent: 90, description: 360, primaryLabel: 50, secondaryLabel: 50, proof1: 60, proof2: 60, proof3: 60 },
+    trust: { value1: 40, label1: 60, value2: 40, label2: 60, value3: 40, label3: 60, value4: 40, label4: 60 },
+    tutor: { eyebrow: 80, title: 100, description: 360, studentTitle: 80, studentDescription: 260, tutorTitle: 80, tutorDescription: 260, bookingEyebrow: 80, bookingTitle: 100, bookingDescription: 260 },
+    hub: { eyebrow: 80, title: 100, description: 300, intro: 220, learnerCourseTitle: 80, learnerCourseDescription: 220, learnerCourseAction: 50, learnerCommunityTitle: 80, learnerCommunityDescription: 220, learnerCommunityAction: 50, learnerTutorTitle: 80, learnerTutorDescription: 220, learnerTutorAction: 50, learnerProgressTitle: 80, learnerProgressDescription: 220, learnerProgressAction: 50, tutorDashboardTitle: 80, tutorDashboardDescription: 220, tutorDashboardAction: 50, tutorApplyTitle: 80, tutorApplyDescription: 220, tutorApplyAction: 50, tutorListingTitle: 80, tutorListingDescription: 220, tutorListingAction: 50 },
+    gallery: { eyebrow: 80, title: 100, description: 300, caption1: 80, caption2: 80, caption3: 80, caption4: 80, caption5: 80, caption6: 80, caption7: 80, caption8: 80 },
+    cta: { eyebrow: 60, title: 120, description: 300, buttonLabel: 50 },
+    pages: {
+      courses: {
+        title: 100, description: 320,
+        recordedEyebrow: 60, recordedTitle: 100, recordedDescription: 240,
+        browseEyebrow: 60, browseTitle: 100, browseDescription: 240
+      },
+      community: { eyebrow: 80, titleLead: 70, titleAccent: 90, description: 360 },
+      communityProfile: { title: 100, description: 280 },
+      studentDashboard: { title: 100, description: 280 },
+      teacherDashboard: { title: 100, description: 280 },
+      footerTagline: 180
+    },
+    media: { founderImage: 'image', galleryImage1: 'image', galleryImage2: 'image', galleryImage3: 'image', galleryImage4: 'image', galleryImage5: 'image', galleryImage6: 'image', galleryImage7: 'image', galleryImage8: 'image' }
+  }
+};
+
+function sanitizeSiteContent(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw fail(400, 'Website settings must be an object.');
+  function walk(schema, value, path) {
+    const output = {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw fail(400, 'Invalid website settings in ' + path + '.');
+    for (const [key, rule] of Object.entries(schema)) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
+      const item = value[key];
+      if (typeof rule === 'number') {
+        if (typeof item !== 'string') throw fail(400, 'Website text fields must be plain text.');
+        output[key] = clean(item, rule);
+      } else if (rule === 'boolean') {
+        if (typeof item !== 'boolean') throw fail(400, 'Website visibility settings must be on or off.');
+        output[key] = item;
+      } else if (rule === 'image') {
+        if (typeof item !== 'string') throw fail(400, 'Image URLs must be text.');
+        const url = clean(item, 1000);
+        if (url && !url.startsWith('./') && !url.startsWith('/') && !/^https:\/\//i.test(url)) throw fail(400, 'Use an HTTPS image URL or a site-relative image path.');
+        output[key] = url;
+      } else if (Array.isArray(rule)) {
+        if (typeof item !== 'string' || !rule.includes(item)) throw fail(400, 'Choose a supported website theme.');
+        output[key] = item;
+      } else {
+        output[key] = walk(rule, item, path + '.' + key);
+      }
+    }
+    const unknown = Object.keys(value).find(key => !Object.prototype.hasOwnProperty.call(schema, key));
+    if (unknown) throw fail(400, 'Unsupported website setting: ' + path + '.' + unknown);
+    return output;
+  }
+  return walk(SITE_CONTENT_SCHEMA, input, 'content');
+}
+
+function storedSiteContent() {
+  return col('siteContent').doc('public').get().then(snap => {
+    if (!snap.exists) return {};
+    try { return sanitizeSiteContent(snap.data().content || {}); }
+    catch (_) { return {}; }
+  });
+}
+
 function streamConfig() {
   const accountId = process.env.CLOUDFLARE_STREAM_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_STREAM_API_TOKEN;
@@ -433,6 +500,62 @@ async function handle(event) {
 
   try {
     db();
+    if (action === 'public-site-content') {
+      return response(event, 200, { ok: true, content: await storedSiteContent() });
+    }
+
+    if (action === 'admin-site-content') {
+      await requireAdmin(event);
+      const snap = await col('siteContent').doc('public').get();
+      return response(event, 200, {
+        ok: true,
+        content: snap.exists ? sanitizeSiteContent(snap.data().content || {}) : {},
+        updatedAt: snap.exists ? timestampValue(snap.data().updatedAt) : null
+      });
+    }
+
+    if (action === 'save-site-content') {
+      const actor = await requireAdmin(event);
+      const content = sanitizeSiteContent(body.content);
+      await col('siteContent').doc('public').set({
+        content,
+        updatedAt: now(),
+        updatedBy: actor.email
+      });
+      await col('adminLogs').add({
+        actorUid: actor.uid, actorEmail: actor.email, action: 'save-site-content',
+        changedSections: Object.keys(content), createdAt: now()
+      });
+      return response(event, 200, { ok: true, content, message: 'Website content saved.' });
+    }
+
+    if (action === 'upload-site-image') {
+      await requireAdmin(event);
+      const fileName = clean(body.fileName, 100).replace(/[^A-Za-z0-9._-]/g, '_') || 'site-image';
+      const contentType = clean(body.contentType, 80).toLowerCase();
+      const encoded = String(body.base64 || '');
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType) || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw fail(400, 'Choose a JPEG, PNG or WebP image.');
+      const bytes = Buffer.from(encoded, 'base64');
+      // The base64 JSON payload must remain below the Netlify function request limit.
+      if (!bytes.length || bytes.length > 4 * 1024 * 1024) throw fail(413, 'Website images must be 4 MB or smaller.');
+      if (!validImageBytes(bytes, contentType)) throw fail(400, 'The uploaded file is not a valid image.');
+      const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/png' ? 'png' : 'webp';
+      const root = suffix ? 'site-media-preview' : 'site-media';
+      const path = root + '/' + crypto.randomUUID() + '-' + fileName.replace(/\.[^.]*$/, '').slice(0, 60) + '.' + extension;
+      const token = crypto.randomUUID();
+      await admin.storage().bucket().file(path).save(bytes, {
+        resumable: false,
+        metadata: {
+          contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+          metadata: { firebaseStorageDownloadTokens: token }
+        }
+      });
+      const bucketName = admin.storage().bucket().name;
+      const url = 'https://firebasestorage.googleapis.com/v0/b/' + encodeURIComponent(bucketName) + '/o/' + encodeURIComponent(path) + '?alt=media&token=' + token;
+      return response(event, 200, { ok: true, url });
+    }
+
     if (action === 'public-courses') {
       return response(event, 200, { ok: true, courses: await listPublicCourses() });
     }

@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script><script src="assets/lms.js" defer></script>
 <style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
 <body>
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex gap-4 text-sm"><a href="./courses.html" class="text-violet-300">Browse courses</a><a href="./calling-community.html" class="text-slate-300">Calling community</a></div></nav></header>
 <main class="max-w-6xl mx-auto px-4 py-8 md:py-12">
-  <div class="max-w-3xl"><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Your learning space</p><h1 class="text-3xl md:text-4xl font-black mt-2">Student dashboard</h1><p class="muted mt-3">Sign in to view your courses, payment reviews and learning progress.</p></div>
+  <div class="max-w-3xl"><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Your learning space</p><h1 class="text-3xl md:text-4xl font-black mt-2" data-site-copy="home.pages.studentDashboard.title">Student dashboard</h1><p class="muted mt-3" data-site-copy="home.pages.studentDashboard.description">Sign in to view your courses, payment reviews and learning progress.</p></div>
   <section class="panel rounded-2xl p-5 mt-6">
     <div class="flex flex-wrap items-center justify-between gap-3"><p id="authIdentity" class="font-semibold">Not signed in</p><button id="signOutBtn" class="hidden rounded-lg border border-white/10 px-4 py-2 text-sm">Sign out</button></div>
     <div id="authMessage" class="text-sm mt-2" role="status"></div>

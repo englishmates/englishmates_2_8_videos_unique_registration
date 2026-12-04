@@ -12,6 +12,7 @@
 :root{color-scheme:dark}body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.btn{background:linear-gradient(135deg,#3b82f6,#8b5cf6)}.muted{color:#94a3b8}
 </style>
   <script src="assets/site-config.js"></script>
+  <link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -28,7 +29,7 @@
  </div>
 </header>
 <main class="max-w-5xl mx-auto px-4 py-10">
- <div class="mb-8"><p class="text-xs font-bold uppercase tracking-[.2em] text-violet-300">Tutor workspace</p><h1 class="text-3xl md:text-4xl font-extrabold mt-2">Teacher Dashboard</h1><p class="muted mt-3 max-w-2xl">Manage your weekly teaching hours, block dates when you are unavailable, and review incoming class requests. All times use India Standard Time (IST).</p></div>
+ <div class="mb-8"><p class="text-xs font-bold uppercase tracking-[.2em] text-violet-300">Tutor workspace</p><h1 class="text-3xl md:text-4xl font-extrabold mt-2" data-site-copy="home.pages.teacherDashboard.title">Teacher Dashboard</h1><p class="muted mt-3 max-w-2xl" data-site-copy="home.pages.teacherDashboard.description">Manage your weekly teaching hours, block dates when you are unavailable, and review incoming class requests. All times use India Standard Time (IST).</p></div>
  <section id="loginPanel" class="panel rounded-2xl p-6 max-w-xl">
   <h2 class="text-xl font-bold">Tutor sign in</h2><p class="muted text-sm mt-2">Use the email address linked to your approved Englishmates tutor profile.</p>
   <form id="loginForm" class="grid gap-3 mt-5">
