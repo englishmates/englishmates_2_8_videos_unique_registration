@@ -34,7 +34,10 @@
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.ok) {
         signal('calling-billing-status', {
-          usedSeconds: data.paidActive ? 0 : Math.max(0, 600 - Number(data.remainingSeconds || 0)),
+          usedSeconds: data.paidActive ? 0 : Math.max(0, 600 - Number(data.freeRemainingSeconds ?? data.remainingSeconds ?? 0)),
+          freeRemainingSeconds: data.freeRemainingSeconds,
+          courseBonusRemainingSeconds: data.courseBonusRemainingSeconds,
+          courseBonusExpiresAt: data.courseBonusExpiresAt,
           remainingSeconds: data.remainingSeconds, paidActive: data.paidActive
         });
         if (data.message && current.onStatus) current.onStatus(data.message);
@@ -43,13 +46,13 @@
           signal('calling-speech-blocked', { contextType: current.contextType, contextId: current.contextId, message: data.message });
         } else if (!data.paidActive && Number(data.remainingSeconds) <= 0) {
           stop(current.contextType);
-          signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: 'Today’s 10 free audio minutes are used. Activate a 365-day pass to continue.' });
+          signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: 'Today’s free audio minutes and any recorded-course bonus minutes are used. Activate a 365-day pass to continue.' });
         }
         return;
       }
       if (response.status === 402) {
         stop(current.contextType);
-        signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: data.error || 'Today’s free audio minutes are used. Activate a pass to continue.' });
+        signal('calling-quota-exhausted', { contextType: current.contextType, contextId: current.contextId, message: data.error || 'Today’s free audio and course bonus minutes are used. Activate a pass to continue.' });
         return;
       }
       throw new Error(data.error || 'Live language moderation is unavailable. Audio was stopped for safety.');

@@ -73,10 +73,12 @@ exports.handler=async event=>{
    if(body.action==='update-profile'){
     const p=body.profile||{},name=clean(p.name,80),phone=clean(p.phone,10),subjects=clean(p.subjects,180),experience=clean(p.experience,80),bio=clean(p.bio,600);
     if(name.length<2||!/^\d{10}$/.test(phone)||subjects.length<2||bio.length<20)return reply(400,{ok:false,error:'Check the name, 10-digit phone, subjects and introduction (at least 20 characters).'});
-    const patch={name,phone,subjects,experience,bio,updatedAt:admin.firestore.FieldValue.serverTimestamp(),updatedBy:actor.uid};
+    const feeRaw=p.sessionFeePaise,sessionFeePaise=feeRaw===null||feeRaw===undefined||feeRaw===''?0:Number(feeRaw);
+    if(!Number.isSafeInteger(sessionFeePaise)||sessionFeePaise<0||sessionFeePaise>10000000)return reply(400,{ok:false,error:'Set a valid 30-minute class fee from ₹0 to ₹100,000.'});
+    const patch={name,phone,subjects,experience,bio,sessionFeePaise,updatedAt:admin.firestore.FieldValue.serverTimestamp(),updatedBy:actor.uid};
     await store.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error('Tutor record not found.');tx.update(ref,patch);});
-    await audit(store,actor,id,'profile_updated',currentStatus,currentStatus,{fields:['name','phone','subjects','experience','bio']},scope);
-    return reply(200,{ok:true,message:'Tutor profile updated.'});
+    await audit(store,actor,id,'profile_updated',currentStatus,currentStatus,{fields:['name','phone','subjects','experience','bio','sessionFeePaise'],sessionFeePaise},scope);
+    return reply(200,{ok:true,message:'Tutor profile and 30-minute class price saved.'});
    }
    if(body.action==='set-status'){
     const status=clean(body.status,20);if(!VALID_STATUSES.includes(status))return reply(400,{ok:false,error:'Invalid tutor status.'});
@@ -95,6 +97,11 @@ exports.handler=async event=>{
   if(event.httpMethod==='GET'){
    await adminUser(event);
    const scope=normalizeScope(event.queryStringParameters?.scope);
+   if(event.queryStringParameters?.bookings==='1'){
+    const snap=await store.collection('tutorBookings'+(scope==='production'?'':'Preview')).orderBy('createdAt','desc').limit(200).get();
+    const bookings=snap.docs.map(doc=>{const d=doc.data();return {id:doc.id,tutorName:clean(d.tutorName,90),studentName:clean(d.studentName,90),email:clean(d.email,160),phone:clean(d.phone,20),date:clean(d.date,10),startTime:clean(d.startTime,5),endTime:clean(d.endTime,5),amountPaise:Number(d.amountPaise||0),status:clean(d.status,30),paymentStatus:clean(d.paymentStatus,30),paymentId:clean(d.paymentId,100),paymentOrderId:clean(d.paymentOrderId,100),refundStatus:clean(d.refundStatus,30),refundId:clean(d.refundId,100),refundMessage:clean(d.refundMessage,200),createdAt:d.createdAt?.toDate?.().toISOString()||null};});
+    return reply(200,{ok:true,scope,bookings});
+   }
    const appCollection=applicationsCollection(scope);
    const status=clean(event.queryStringParameters?.status||'pending',20),limit=Math.min(100,Math.max(1,Number(event.queryStringParameters?.limit)||40));
    if(status!=='all'&&!VALID_STATUSES.includes(status))return reply(400,{ok:false,error:'Invalid status filter.'});

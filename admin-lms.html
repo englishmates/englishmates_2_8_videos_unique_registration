@@ -2,35 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LMS Admin | Englishmates</title>
+<title>Management Studio | Englishmates</title>
 <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}</style>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script><script src="assets/lms.js" defer></script>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Englishmates">
+  <script src="assets/pwa.js" defer></script>
 </head>
 <body data-admin-auth="password">
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between"><a href="./" class="font-black text-xl">ENGLISHMATES</a><a href="./courses.html" class="text-sm text-violet-300">View course marketplace</a></nav></header>
 <main class="max-w-7xl mx-auto px-4 py-8 md:py-12">
-<div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Restricted administration</p><h1 class="text-3xl md:text-4xl font-black mt-2">LMS course and enrollment manager</h1><p class="muted mt-3">Manage courses, protected video lessons, enrollments and manual payment reviews.</p></div>
+<div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Restricted administration</p><h1 class="text-3xl md:text-4xl font-black mt-2">Englishmates Management Studio</h1><p class="muted mt-3">Edit website content, courses and learning records through guided controls.</p></div>
 <section id="loginPanel" class="panel rounded-2xl p-6 max-w-xl mt-7"><h2 class="text-xl font-black">Admin sign in</h2><p class="muted text-sm mt-2">Use the verified Englishmates owner account.</p><form id="loginForm" class="grid gap-3 mt-5"><input id="adminEmail" type="email" required placeholder="Admin email" class="field rounded-xl px-3 py-3"><input id="adminPassword" type="password" required placeholder="Password" class="field rounded-xl px-3 py-3"><button class="btn rounded-xl px-4 py-3 font-bold">Sign in</button></form><p id="loginMessage" class="text-sm mt-3" role="status"></p></section>
 <section id="adminPanel" class="hidden mt-7">
 <div class="panel rounded-2xl p-4 flex justify-between items-center"><div><p class="text-xs muted">SIGNED IN AS</p><p id="identity" class="font-bold mt-1"></p></div><button id="logout" class="rounded-xl border border-white/10 px-4 py-2">Sign out</button></div>
 <p id="adminMessage" class="text-sm mt-4" role="status"></p>
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5"><div class="panel rounded-xl p-4"><p class="muted text-xs">Courses</p><p id="countCourses" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Enrollments</p><p id="countEnrollments" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Payment review</p><p id="countPayments" class="text-2xl font-black mt-1">0</p></div><div class="panel rounded-xl p-4"><p class="muted text-xs">Active students</p><p id="countActive" class="text-2xl font-black mt-1">0</p></div></div>
+<section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-5" aria-label="Admin workspaces">
+  <button type="button" data-goto-tab="site" class="panel em-live-card rounded-2xl p-4 text-left"><span class="em-shine-pill inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest">Design</span><h2 class="font-black mt-3">Website Studio</h2><p class="muted text-xs mt-1">Edit homepage copy, images, sections and accent theme.</p></button>
+  <button type="button" data-goto-tab="courses" class="panel em-live-card rounded-2xl p-4 text-left"><span class="em-shine-pill inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest">Courses</span><h2 class="font-black mt-3">Course catalog</h2><p class="muted text-xs mt-1">Manage course details, fees, modules, files and publishing.</p></button>
+  <a href="./?admin=1#adminArea" class="panel em-live-card rounded-2xl p-4"><span class="em-shine-pill inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest">Students</span><h2 class="font-black mt-3">Admissions &amp; student records</h2><p class="muted text-xs mt-1">Open the protected student roster and manual admission records.</p></a>
+  <a href="./tutor-admin.html" class="panel em-live-card rounded-2xl p-4"><span class="em-shine-pill inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest">People</span><h2 class="font-black mt-3">Tutors &amp; community</h2><p class="muted text-xs mt-1">Manage tutor profiles and open Calling Community admin.</p></a>
+  <a href="./calling-admin.html" class="panel em-live-card rounded-2xl p-4"><span class="em-shine-pill inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest">Moderation</span><h2 class="font-black mt-3">Community users</h2><p class="muted text-xs mt-1">Review learner profiles, reports and Calling Pass requests.</p></a>
+</section>
 <nav id="lmsAdminTabs" class="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90 p-2 mt-5 sticky top-2 z-30" role="tablist" aria-label="LMS admin sections">
 <button id="adminTabCourses" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="true" aria-controls="adminPanelCourses" data-admin-tab="courses">Courses</button>
 <button id="adminTabEditor" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelEditor" data-admin-tab="editor" tabindex="-1">Course setup</button>
 <button id="adminTabVideos" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelVideos" data-admin-tab="videos" tabindex="-1">Lessons &amp; videos</button>
 <button id="adminTabAnnouncements" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelAnnouncements" data-admin-tab="announcements" tabindex="-1">Announcements</button>
 <button id="adminTabEnrollments" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelEnrollments" data-admin-tab="enrollments" tabindex="-1">Enrollments &amp; payments <span id="enrollmentTabCount" class="hidden ml-1 rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white" aria-label="Payments awaiting review">0</span></button>
+<button id="adminTabSite" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelSite" data-admin-tab="site" tabindex="-1">Website Studio</button>
 </nav>
 <div id="lmsAdminPanels" class="space-y-5 mt-5">
 <section id="adminPanelCourses" data-admin-panel="courses" role="tabpanel" aria-labelledby="adminTabCourses" class="panel rounded-2xl p-5 md:p-6">
 <div class="flex flex-wrap justify-between gap-3"><div><h2 class="text-xl font-black">Course catalog</h2><p class="muted text-sm mt-1">Create, edit and publish courses. Changes in this preview stay in preview data.</p></div><button id="newCourse" class="btn rounded-xl px-4 py-2 font-bold">+ New course</button></div>
-<p class="muted text-sm mt-3">Legacy records stay unchanged during migration. Import creates only missing course IDs as LMS drafts; review each draft before publishing.</p><div class="flex flex-wrap gap-2 mt-4"><button id="importLegacy" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Import missing legacy courses as drafts</button><button id="exportCsv" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Export enrollments CSV</button></div>
+<p class="muted text-sm mt-3">Legacy records stay unchanged during migration. Import creates only missing course IDs as LMS drafts; review each draft before publishing.</p><div class="flex flex-wrap gap-2 mt-4"><button id="importLegacy" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Import missing legacy courses as drafts</button><button id="syncRecordedBenefits" class="rounded-xl border border-cyan-300/30 px-4 py-2 text-sm text-cyan-100">Sync benefits for approved recorded-course learners</button><button id="exportCsv" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Export enrollments CSV</button></div><p class="muted text-xs mt-2">This sync only grants configured benefits to active enrollments that already have paid or not-required payment status. It does not create or change payment records.</p>
 <div id="coursesList" class="grid gap-3 mt-4"></div>
 </section>
 <section id="adminPanelEditor" data-admin-panel="editor" role="tabpanel" aria-labelledby="adminTabEditor" class="hidden panel rounded-2xl p-5 md:p-6">
@@ -39,10 +54,19 @@
 <input name="title" required maxlength="140" placeholder="Course name" class="field rounded-xl px-3 py-3">
 <input name="price" required type="number" min="0" step="1" placeholder="Fee (₹)" class="field rounded-xl px-3 py-3">
 <textarea name="description" required minlength="10" maxlength="1600" rows="3" placeholder="Short description" class="field rounded-xl px-3 py-3 md:col-span-2"></textarea>
+<label class="text-sm muted">Course mode<select name="courseMode" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Existing / other course</option><option value="recorded">Recorded course</option><option value="online">Online course</option><option value="offline">Offline course</option></select></label>
+<label class="text-sm muted">Recorded tier<select name="courseTier" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Not a tier course</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><span id="courseTierLockHint" class="hidden block text-xs mt-1">This course’s tier is fixed. Use “+ New course” to add another level.</span></label>
+<label class="text-sm muted">Learning path length (days)<input name="curriculumDays" type="number" min="1" max="30" value="30" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Content access validity (days)<input name="accessValidityDays" type="number" min="1" max="3650" value="365" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Separate from the 30-day curriculum. Leave set to the policy you want learners to see.</span></label>
+<label class="text-sm muted">Bonus audio minutes per 30-day entitlement<input name="audioBonusMinutes" type="number" min="0" max="600" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Course topic rooms hosted per entitlement cycle<input name="roomHostLimit" type="number" min="0" max="30" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Group tutor Q&amp;A count per cycle<input name="groupQaCount" type="number" min="0" max="10" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted md:col-span-2">Configured group Q&amp;A sessions (JSON; learners reserve a seat once per entitlement cycle)<textarea name="groupQaSessions" rows="3" placeholder='[{"sessionId":"intermediate-dec-15","date":"2026-12-15T18:00:00+05:30","teacher":"Teacher name","capacity":10,"bookingUrl":"https://…"}]' class="field rounded-xl px-3 py-3 mt-1 w-full"></textarea></label>
 <div class="md:col-span-2"><p class="text-sm font-bold">Workbooks and study files</p>
 <div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_workbook" role="group" aria-label="Workbook file upload"><p class="font-semibold text-sm">Drop one or more workbook files here</p><p class="muted text-xs mt-1">Or browse for Word, Excel, PowerPoint, PDF or ZIP files · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="workbook" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse workbooks</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_workbook" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="material-input" aria-label="Choose workbook files"><progress id="dzBar_workbook" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_workbook" class="grid gap-2 mt-3" role="list" aria-label="Workbook files"></div></div></div>
 <div class="md:col-span-2"><p class="text-sm font-bold">PDFs and notes</p>
 <div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_pdf" role="group" aria-label="PDF file upload"><p class="font-semibold text-sm">Drop one or more PDFs here</p><p class="muted text-xs mt-1">PDF documents only · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="pdf" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse PDFs</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_pdf" type="file" multiple accept="application/pdf,.pdf" class="material-input" aria-label="Choose PDF files"><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_pdf" class="grid gap-2 mt-3" role="list" aria-label="PDF files"></div></div></div>
+<div class="md:col-span-2"><p class="text-sm font-bold">Vocabulary packs</p><div class="dz mt-2 rounded-2xl border-2 border-dashed border-cyan-400/30 bg-cyan-500/5 p-5" id="dz_vocabulary" role="group" aria-label="Vocabulary pack upload"><p class="font-semibold text-sm">Drop vocabulary packs here</p><p class="muted text-xs mt-1">PDF, Office, CSV or ZIP · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="vocabulary" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm">Browse vocabulary packs</button><span class="muted text-xs self-center">Learners can download after enrollment is active.</span></div><input id="file_vocabulary" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.zip" class="material-input" aria-label="Choose vocabulary pack files"><progress id="dzBar_vocabulary" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_vocabulary" class="grid gap-2 mt-3" role="list" aria-label="Vocabulary pack files"></div></div></div>
 <label class="flex items-center gap-2 text-sm md:col-span-2"><input name="published" type="checkbox" class="w-4 h-4"> Publish in the marketplace</label>
 <details class="md:col-span-2 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">More options (optional)</summary>
 <div class="grid md:grid-cols-2 gap-3 mt-4">
@@ -55,6 +79,7 @@
 <input name="startDate" type="date" class="field rounded-xl px-3 py-3"><input name="endDate" type="date" class="field rounded-xl px-3 py-3"><input name="enrollmentDeadline" type="date" class="field rounded-xl px-3 py-3">
 <input name="instructorName" placeholder="Instructor name" class="field rounded-xl px-3 py-3">
 <input name="instructorPhoto" placeholder="Instructor photo URL (optional)" class="field rounded-xl px-3 py-3 md:col-span-2">
+<label class="text-sm muted">Cover image fit<select name="thumbnailFit" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="contain">Show the full image (recommended)</option><option value="cover">Fill the frame (crop edges)</option></select><span class="block text-xs mt-1">The same 16:9 framing is used on the marketplace, course page, and phones.</span></label><label class="text-sm muted">Cover focal point X (%)<input name="thumbnailFocalX" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><label class="text-sm muted">Cover focal point Y (%)<input name="thumbnailFocalY" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="md:col-span-2 text-sm muted">Course image (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="field rounded-xl px-3 py-3 mt-1"></label>
 <textarea name="outcomes" rows="2" placeholder="Learning outcomes (one per line)" class="field rounded-xl px-3 py-3"></textarea>
 <textarea name="features" rows="2" placeholder="Course features (one per line)" class="field rounded-xl px-3 py-3"></textarea>
@@ -65,7 +90,8 @@
 <input name="order" type="number" min="1" value="1" placeholder="Display order" class="field rounded-xl px-3 py-3">
 <input name="popularity" type="number" min="0" value="0" placeholder="Popularity score" class="field rounded-xl px-3 py-3">
 </div></details>
-<div class="flex flex-wrap gap-2 md:col-span-2"><button id="saveCourseBtn" class="btn rounded-xl px-5 py-3 font-bold">Save course</button><button id="clearCourse" type="button" class="rounded-xl border border-white/10 px-5 py-3">Clear</button></div>
+<div class="flex flex-wrap gap-2 md:col-span-2"><button id="previewCourseBtn" type="button" class="rounded-xl border border-cyan-300/30 px-5 py-3 font-bold text-cyan-100">Preview course</button><button id="saveCourseBtn" class="btn rounded-xl px-5 py-3 font-bold">Save course</button><button id="clearCourse" type="button" class="rounded-xl border border-white/10 px-5 py-3">Clear</button></div>
+<section id="adminCoursePreview" class="hidden md:col-span-2 rounded-2xl border border-cyan-300/20 bg-cyan-500/5 p-4" aria-live="polite"><p class="text-xs font-bold uppercase tracking-widest text-cyan-200">Admin preview · course card</p><div id="adminCoursePreviewCard" class="mt-3"></div><button id="confirmCoursePreview" type="button" class="mt-3 rounded-xl border border-emerald-300/30 px-4 py-2 text-sm font-bold text-emerald-100">I reviewed this preview</button></section>
 </form>
 </section>
 <section id="adminPanelVideos" data-admin-panel="videos" role="tabpanel" aria-labelledby="adminTabVideos" class="hidden panel rounded-2xl p-5 md:p-6">
@@ -73,7 +99,7 @@
 <p class="muted text-sm mt-1">Choose a course, select all its videos at once and press Upload. Mark one video as the free demo; every other video stays locked until the student enrolls.</p>
 <select id="lessonCourse" class="field rounded-xl px-3 py-3 mt-4"><option value="">Choose a course</option></select>
 <div class="mt-4"><p class="text-sm font-bold">YouTube videos (unlisted)</p>
-<textarea id="ytLinks" rows="4" placeholder="One per line:&#10;Lesson 1 | https://youtu.be/XXXXXXXXXXX&#10;Lesson 2 | https://youtu.be/XXXXXXXXXXX | 25   (minutes optional)" class="field rounded-xl px-3 py-3 mt-2 text-sm"></textarea>
+<textarea id="ytLinks" rows="4" placeholder="One per line:&#10;Day 1 lesson | https://youtu.be/XXXXXXXXXXX | 8 | 1&#10;Day 2 lesson | https://youtu.be/XXXXXXXXXXX | 10 | 2&#10;Format: title | link | minutes | day number (day optional)" class="field rounded-xl px-3 py-3 mt-2 text-sm"></textarea>
 <p class="muted text-xs mt-1">Set each video to <b>Unlisted</b> on YouTube. Students get the video only after they log in and are enrolled. Tap a badge below to make one a free demo.</p>
 <button id="addYoutube" type="button" class="btn rounded-xl px-5 py-3 font-bold mt-3">Add YouTube videos</button></div>
 <details class="mt-6 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">Secure video upload (Cloudflare Stream — set up later)</summary>
@@ -97,6 +123,32 @@
 <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access. Review buttons appear after the learner submits payment details.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
 <p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
+<section id="adminPanelSite" data-admin-panel="site" role="tabpanel" aria-labelledby="adminTabSite" class="hidden panel rounded-2xl p-5 md:p-6">
+  <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">No-code content controls</p><h2 class="text-2xl font-black mt-2">Website Studio</h2><p class="muted text-sm mt-2 max-w-3xl">Update homepage wording, feature cards, gallery photos, section visibility and the site accent theme. Changes are isolated to the current Netlify context.</p></div><a href="./" target="_blank" rel="noopener" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Open this preview ↗</a></div>
+  <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(280px,.8fr)] gap-5 mt-5">
+    <div>
+      <nav class="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/70 p-2" role="tablist" aria-label="Website content sections" id="siteEditorTabs">
+        <button type="button" role="tab" tabindex="0" data-site-group="look" aria-selected="true" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Look &amp; sections</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="hero" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Homepage intro</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="trust" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Highlights</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="tutor" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Tutor section</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="hub" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Feature cards</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="gallery" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Gallery</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="cta" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Call to action</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="other" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Other pages</button>
+      </nav>
+      <div id="siteEditorFields" class="grid sm:grid-cols-2 gap-3 mt-4"></div>
+      <div class="flex flex-wrap gap-2 mt-5"><button id="saveSiteContent" type="button" class="btn rounded-xl px-5 py-3 font-black">Save website changes</button><button id="resetSiteContent" type="button" class="rounded-xl border border-white/10 px-5 py-3">Reset unsaved edits</button></div>
+      <p id="siteContentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p>
+      <p id="siteContentUpdated" class="muted text-xs mt-1"></p>
+      <p class="muted text-xs mt-3">This editor changes page copy and visual presentation. Course prices, tutor fees, payment verification, student account identity and access rules remain in their dedicated protected managers.</p>
+    </div>
+    <aside class="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-slate-950 via-slate-950 to-violet-950/50 p-4 sm:p-5" aria-label="Website content preview">
+      <div class="flex items-center justify-between gap-2"><p class="text-[10px] uppercase tracking-widest font-black text-cyan-200">Live draft preview</p><span class="em-shine-pill rounded-full px-2 py-1 text-[10px] font-bold">Updates as you edit</span></div>
+      <div id="siteContentPreview" class="mt-4"></div>
+    </aside>
+  </div>
+</section>
 </div>
 </section>
 </main>
@@ -105,6 +157,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const $ = id => document.getElementById(id);
   const form = $('courseForm');
   let data = { courses: [], enrollments: [], payments: [] };
+  let previewReviewed = false;
+  let editingThumbnailUrl = '';
+  let previewImageObjectUrl = '';
   const adminEmail = 'bddayma12@gmail.com';
   function slug(s) { return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0,72); }
   function setMessage(message, error) { $('adminMessage').textContent = message || ''; $('adminMessage').className = 'text-sm mt-4 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
@@ -128,9 +183,154 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
   activateAdminTab('courses');
+  const siteGroups = {
+    look: [
+      { path: 'theme', label: 'Accent theme', type: 'select', options: [['aurora','Aurora violet + cyan'],['cyan','Electric cyan'],['emerald','Emerald'] ] },
+      { path: 'visibility.trust', label: 'Show the highlights strip', type: 'check' },
+      { path: 'visibility.tutor', label: 'Show tutor section', type: 'check' },
+      { path: 'visibility.hub', label: 'Show Learning Hub', type: 'check' },
+      { path: 'visibility.gallery', label: 'Show classroom gallery', type: 'check' },
+      { path: 'visibility.cta', label: 'Show final enquiry section', type: 'check' },
+      { path: 'home.media.founderImage', label: 'Founder photo', type: 'image' }
+    ],
+    hero: [
+      {path:'home.hero.badge',label:'Top badge'}, {path:'home.hero.titleLead',label:'Headline · first line'}, {path:'home.hero.titleAccent',label:'Headline · highlighted line'},
+      {path:'home.hero.description',label:'Introduction',type:'area'}, {path:'home.hero.primaryLabel',label:'Primary button'}, {path:'home.hero.secondaryLabel',label:'Secondary button'},
+      {path:'home.hero.proof1',label:'Short benefit 1'}, {path:'home.hero.proof2',label:'Short benefit 2'}, {path:'home.hero.proof3',label:'Short benefit 3'}
+    ],
+    trust: [
+      {path:'home.trust.value1',label:'Highlight 1 · main text'}, {path:'home.trust.label1',label:'Highlight 1 · small text'},
+      {path:'home.trust.value2',label:'Highlight 2 · main text'}, {path:'home.trust.label2',label:'Highlight 2 · small text'},
+      {path:'home.trust.value3',label:'Highlight 3 · main text'}, {path:'home.trust.label3',label:'Highlight 3 · small text'},
+      {path:'home.trust.value4',label:'Highlight 4 · main text'}, {path:'home.trust.label4',label:'Highlight 4 · small text'}
+    ],
+    tutor: [
+      {path:'home.tutor.eyebrow',label:'Small heading'}, {path:'home.tutor.title',label:'Section title'}, {path:'home.tutor.description',label:'Section description',type:'area'},
+      {path:'home.tutor.studentTitle',label:'Student card title'}, {path:'home.tutor.studentDescription',label:'Student card text',type:'area'},
+      {path:'home.tutor.tutorTitle',label:'Tutor card title'}, {path:'home.tutor.tutorDescription',label:'Tutor card text',type:'area'},
+      {path:'home.tutor.bookingEyebrow',label:'Booking label'}, {path:'home.tutor.bookingTitle',label:'Booking heading'}, {path:'home.tutor.bookingDescription',label:'Booking description',type:'area'}
+    ],
+    hub: [
+      {path:'home.hub.eyebrow',label:'Small heading'}, {path:'home.hub.title',label:'Section title'}, {path:'home.hub.description',label:'Section description',type:'area'}, {path:'home.hub.intro',label:'Helper text',type:'area'},
+      {path:'home.hub.learnerCourseTitle',label:'Learner card · Courses · title'}, {path:'home.hub.learnerCourseDescription',label:'Learner card · Courses · text',type:'area'}, {path:'home.hub.learnerCourseAction',label:'Learner card · Courses · button'},
+      {path:'home.hub.learnerCommunityTitle',label:'Learner card · Community · title'}, {path:'home.hub.learnerCommunityDescription',label:'Learner card · Community · text',type:'area'}, {path:'home.hub.learnerCommunityAction',label:'Learner card · Community · button'},
+      {path:'home.hub.learnerTutorTitle',label:'Learner card · Tutor · title'}, {path:'home.hub.learnerTutorDescription',label:'Learner card · Tutor · text',type:'area'}, {path:'home.hub.learnerTutorAction',label:'Learner card · Tutor · button'},
+      {path:'home.hub.learnerProgressTitle',label:'Learner card · My Learning · title'}, {path:'home.hub.learnerProgressDescription',label:'Learner card · My Learning · text',type:'area'}, {path:'home.hub.learnerProgressAction',label:'Learner card · My Learning · button'},
+      {path:'home.hub.tutorDashboardTitle',label:'Tutor card · Dashboard · title'}, {path:'home.hub.tutorDashboardDescription',label:'Tutor card · Dashboard · text',type:'area'}, {path:'home.hub.tutorDashboardAction',label:'Tutor card · Dashboard · button'},
+      {path:'home.hub.tutorApplyTitle',label:'Tutor card · Apply · title'}, {path:'home.hub.tutorApplyDescription',label:'Tutor card · Apply · text',type:'area'}, {path:'home.hub.tutorApplyAction',label:'Tutor card · Apply · button'},
+      {path:'home.hub.tutorListingTitle',label:'Tutor card · Listing · title'}, {path:'home.hub.tutorListingDescription',label:'Tutor card · Listing · text',type:'area'}, {path:'home.hub.tutorListingAction',label:'Tutor card · Listing · button'}
+    ],
+    gallery: [
+      {path:'home.gallery.eyebrow',label:'Small heading'}, {path:'home.gallery.title',label:'Section title'}, {path:'home.gallery.description',label:'Section description',type:'area'},
+      ...Array.from({length:8},(_,index)=>({path:'home.gallery.caption'+(index+1),label:'Photo '+(index+1)+' caption'})),
+      ...Array.from({length:8},(_,index)=>({path:'home.media.galleryImage'+(index+1),label:'Photo '+(index+1),type:'image'}))
+    ],
+    cta: [
+      {path:'home.cta.eyebrow',label:'Small heading'}, {path:'home.cta.title',label:'Section title'},
+      {path:'home.cta.description',label:'Section description',type:'area'}, {path:'home.cta.buttonLabel',label:'Button text'}
+    ],
+    other: [
+      {path:'home.pages.courses.title',label:'Course catalog · heading'}, {path:'home.pages.courses.description',label:'Course catalog · introduction',type:'area'},
+      {path:'home.pages.courses.recordedEyebrow',label:'Recorded courses · small heading'}, {path:'home.pages.courses.recordedTitle',label:'Recorded courses · title'}, {path:'home.pages.courses.recordedDescription',label:'Recorded courses · explanation',type:'area'},
+      {path:'home.pages.courses.browseEyebrow',label:'Other courses · small heading'}, {path:'home.pages.courses.browseTitle',label:'Other courses · title'}, {path:'home.pages.courses.browseDescription',label:'Other courses · explanation',type:'area'},
+      {path:'home.pages.community.eyebrow',label:'Calling Community · small heading'}, {path:'home.pages.community.titleLead',label:'Calling Community · headline'},
+      {path:'home.pages.community.titleAccent',label:'Calling Community · highlighted headline'}, {path:'home.pages.community.description',label:'Calling Community · description',type:'area'},
+      {path:'home.pages.communityProfile.title',label:'Community signup · heading'}, {path:'home.pages.communityProfile.description',label:'Community signup · explanation',type:'area'},
+      {path:'home.pages.studentDashboard.title',label:'Student dashboard · heading'}, {path:'home.pages.studentDashboard.description',label:'Student dashboard · introduction',type:'area'},
+      {path:'home.pages.teacherDashboard.title',label:'Teacher dashboard · heading'}, {path:'home.pages.teacherDashboard.description',label:'Teacher dashboard · introduction',type:'area'},
+      {path:'home.pages.footerTagline',label:'Course catalog · footer line'}
+    ]
+  };
+  let siteDraft = EMSiteContent.merge(EMSiteContent.defaults, {});
+  let siteSaved = EMSiteContent.merge(EMSiteContent.defaults, {});
+  let siteUpdatedAt = null;
+  let activeSiteGroup = 'look';
+  const siteGet = path => String(path).split('.').reduce((value,key)=>value == null ? undefined : value[key],siteDraft);
+  function siteSet(path,value) {
+    const parts=String(path).split('.'); let node=siteDraft;
+    parts.slice(0,-1).forEach(key=>{ if(!node[key]||typeof node[key]!=='object')node[key]={}; node=node[key]; });
+    node[parts[parts.length-1]]=value;
+  }
+  function renderSiteEditor(group) {
+    activeSiteGroup=group;
+    document.querySelectorAll('[data-site-group]').forEach(tab=>{const active=tab.dataset.siteGroup===group;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
+    const fields=siteGroups[group]||[];
+    $('siteEditorFields').innerHTML=fields.map(field=>{
+      const value=siteGet(field.path);
+      const label=LMS.escape(field.label), path=LMS.escape(field.path);
+      if(field.type==='check')return '<label class="panel em-live-card rounded-xl p-4 flex items-center gap-3 text-sm"><input data-site-input="'+path+'" type="checkbox" class="h-5 w-5" '+(value===true?'checked':'')+'><span>'+label+'</span></label>';
+      if(field.type==='select')return '<label class="muted text-sm">'+label+'<select data-site-input="'+path+'" class="field rounded-xl px-3 py-3 mt-1">'+field.options.map(([key,text])=>'<option value="'+LMS.escape(key)+'" '+(value===key?'selected':'')+'>'+LMS.escape(text)+'</option>').join('')+'</select></label>';
+      if(field.type==='image')return '<div class="muted text-sm sm:col-span-2"><span>'+label+'</span><div class="grid sm:grid-cols-[1fr_auto] gap-2 mt-1"><input data-site-input="'+path+'" aria-label="'+label+' image URL" value="'+LMS.escape(value||'')+'" placeholder="HTTPS image URL or upload a JPEG, PNG or WebP" class="field rounded-xl px-3 py-3 min-w-0"><label class="rounded-xl border border-cyan-300/30 px-4 py-3 text-center text-cyan-100 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-cyan-300">Upload image · max 4 MB<input data-site-upload="'+path+'" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload '+label+' JPEG, PNG or WebP, 4 MB maximum" class="sr-only"></label></div><span class="muted block text-xs mt-1">Upload a photo up to 4 MB. The image stays in this preview until saved.</span></div>';
+      const control=field.type==='area'?'<textarea data-site-input="'+path+'" rows="3" class="field rounded-xl px-3 py-3 mt-1">'+LMS.escape(value||'')+'</textarea>':'<input data-site-input="'+path+'" value="'+LMS.escape(value||'')+'" class="field rounded-xl px-3 py-3 mt-1">';
+      return '<label class="muted text-sm">'+label+control+'</label>';
+    }).join('');
+    updateSitePreview();
+  }
+  function updateSitePreview() {
+    const content=EMSiteContent.merge(EMSiteContent.defaults,siteDraft), h=content.home;
+    document.documentElement.dataset.emTheme=content.theme;
+    const visible=Object.entries(content.visibility).filter(([,enabled])=>enabled).map(([name])=>name);
+    const photoValue=String(h.media.founderImage||'');
+    let founderPhoto='';
+    try { const photoUrl=new URL(photoValue,window.location.href); if(photoUrl.protocol==='https:'||photoUrl.origin===window.location.origin)founderPhoto=photoUrl.href; } catch(_) {}
+    const galleryCard=(imagePath,captionPath)=>{
+      let image=''; try {const url=new URL(imagePath,window.location.href);if(url.protocol==='https:'||url.origin===window.location.origin)image=url.href;}catch(_){}
+      return '<article class="em-live-card relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-slate-950">'+(image?'<img src="'+LMS.escape(image)+'" alt="" class="absolute inset-0 h-full w-full object-cover">':'<div class="absolute inset-0 grid place-items-center text-cyan-100">Photo preview</div>')+'<span class="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1.5 text-[10px] font-bold text-white">'+LMS.escape(captionPath)+'</span></article>';
+    };
+    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">'+LMS.escape(h.hero.primaryLabel)+'</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">'+LMS.escape(h.hero.secondaryLabel)+'</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
+  }
+  async function loadSiteEditor() {
+    const result=await LMS.api('admin-site-content');
+    siteDraft=EMSiteContent.merge(EMSiteContent.defaults,result.content||{});
+    siteSaved=EMSiteContent.merge(EMSiteContent.defaults,result.content||{});
+    siteUpdatedAt=result.updatedAt||null;
+    $('siteContentUpdated').textContent=siteUpdatedAt?'Last saved '+new Date(siteUpdatedAt).toLocaleString():'No saved customizations yet · showing the built-in Englishmates design.';
+    renderSiteEditor(activeSiteGroup);
+  }
+  document.querySelectorAll('[data-site-group]').forEach((tab,index,all)=>{
+    tab.addEventListener('click',()=>renderSiteEditor(tab.dataset.siteGroup));
+    tab.addEventListener('keydown',event=>{
+      const next=event.key==='ArrowRight'?(index+1)%all.length:event.key==='ArrowLeft'?(index+all.length-1)%all.length:event.key==='Home'?0:event.key==='End'?all.length-1:-1;
+      if(next<0)return;event.preventDefault();renderSiteEditor(all[next].dataset.siteGroup);all[next].focus();
+    });
+  });
+  $('siteEditorFields').addEventListener('input',event=>{
+    const control=event.target.closest('[data-site-input]'); if(!control)return;
+    siteSet(control.dataset.siteInput,control.type==='checkbox'?control.checked:control.value); updateSitePreview();
+  });
+  $('siteEditorFields').addEventListener('change',event=>{
+    const control=event.target.closest('[data-site-input]'); if(!control)return;
+    siteSet(control.dataset.siteInput,control.type==='checkbox'?control.checked:control.value); updateSitePreview();
+  });
+  $('siteEditorFields').addEventListener('change',async event=>{
+    const input=event.target.closest('[data-site-upload]'); if(!input||!input.files||!input.files[0])return;
+    const file=input.files[0], message=$('siteContentMessage'); input.disabled=true; message.textContent='Uploading '+file.name+'…'; message.className='text-sm mt-3 text-cyan-200';
+    try {
+      const base64=await LMS.fileBase64(file,4*1024*1024);
+      const result=await LMS.api('upload-site-image',{fileName:file.name,contentType:file.type,base64});
+      siteSet(input.dataset.siteUpload,result.url);
+      const urlInput=$('siteEditorFields').querySelector('[data-site-input="'+CSS.escape(input.dataset.siteUpload)+'"]'); if(urlInput)urlInput.value=result.url;
+      updateSitePreview(); message.textContent='Image uploaded to this preview. Save website changes to use it on the site.'; message.className='text-sm mt-3 text-emerald-300';
+    } catch(error) { message.textContent='Image upload failed: '+error.message; message.className='text-sm mt-3 text-rose-300'; }
+    finally { input.disabled=false; input.value=''; }
+  });
+  $('saveSiteContent').addEventListener('click',async()=>{
+    const button=$('saveSiteContent'); button.disabled=true; button.textContent='Saving…';
+    try {
+      const result=await LMS.api('save-site-content',{content:siteDraft});
+      siteDraft=EMSiteContent.merge(EMSiteContent.defaults,result.content||{}); siteSaved=EMSiteContent.merge(EMSiteContent.defaults,result.content||{});
+      siteUpdatedAt=new Date().toISOString(); $('siteContentUpdated').textContent='Saved just now · reload the public page to see published changes.';
+      $('siteContentMessage').textContent='Website content saved for this deploy context.'; $('siteContentMessage').className='text-sm mt-3 text-emerald-300';
+      renderSiteEditor(activeSiteGroup);
+    } catch(error) { $('siteContentMessage').textContent='Could not save website content: '+error.message; $('siteContentMessage').className='text-sm mt-3 text-rose-300'; }
+    finally { button.disabled=false; button.textContent='Save website changes'; }
+  });
+  $('resetSiteContent').addEventListener('click',()=>{siteDraft=EMSiteContent.merge(EMSiteContent.defaults,siteSaved);renderSiteEditor(activeSiteGroup);$('siteContentMessage').textContent='Unsaved edits reset.';$('siteContentMessage').className='text-sm mt-3 text-cyan-200';});
+  document.querySelectorAll('[data-goto-tab]').forEach(button=>button.addEventListener('click',()=>{hasUserSelectedAdminTab=true;activateAdminTab(button.dataset.gotoTab);}));
   async function load() {
     const result = await LMS.api('admin-dashboard');
     data = result;
+    try { await loadSiteEditor(); } catch (error) { $('siteContentMessage').textContent='Website editor could not load: '+error.message; $('siteContentMessage').className='text-sm mt-3 text-rose-300'; }
     $('countCourses').textContent = data.courses.length;
     $('countEnrollments').textContent = data.enrollments.length;
     const reviewCount = data.payments.filter(p => p.status === 'under_review').length;
@@ -140,7 +340,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (reviewCount && !hasUserSelectedAdminTab) activateAdminTab('enrollments');
     $('countActive').textContent = data.enrollments.filter(e => e.status === 'active').length;
     $('coursesList').innerHTML = data.courses.length ? data.courses.map(c =>
-      '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(c.category || '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>').join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
+      '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(c.courseMode || c.category || '') + (c.courseTier ? ' · ' + LMS.escape(c.courseTier) : '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + (c.accessValidityDays ? ' · ' + c.accessValidityDays + ' days access' : '') + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>').join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
     const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
     const keepCourse = $('lessonCourse').value; $('lessonCourse').innerHTML = courseOptions; $('lessonCourse').value = keepCourse; $('announcementCourse').innerHTML = courseOptions; if (typeof refreshLessons === 'function') refreshLessons();
     const payments = {}; data.payments.forEach(p => { if (!payments[p.enrollmentId]) payments[p.enrollmentId] = p; });
@@ -195,7 +395,17 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!c) return;
     const f = form.elements;
     f.courseId.value = c.id; f.title.value = c.title || c.name || ''; f.category.value = c.category || '';
+    editingThumbnailUrl = c.thumbnailUrl || '';
+    f.courseMode.value = c.courseMode || (/recorded/i.test(c.category || '') ? 'recorded' : '');
+    f.courseTier.value = c.courseTier || '';
+    f.courseTier.disabled = Boolean(c.courseTier);
+    $('courseTierLockHint').classList.toggle('hidden', !c.courseTier);
     f.level.value = c.level || 'Beginner'; f.language.value = c.language || 'English'; f.duration.value = c.duration || '';
+    f.curriculumDays.value = c.curriculumDays || (/recorded/i.test(c.category || '') ? 30 : '');
+    f.accessValidityDays.value = c.accessValidityDays || '';
+    f.audioBonusMinutes.value = c.benefits?.audioBonusMinutes || 0; f.roomHostLimit.value = c.benefits?.roomHostLimit || 0; f.groupQaCount.value = c.benefits?.groupQaCount || 0;
+    f.groupQaSessions.value = JSON.stringify(c.groupQaSessions || [], null, 2);
+    f.thumbnailFocalX.value = c.thumbnailFocalX ?? 50; f.thumbnailFocalY.value = c.thumbnailFocalY ?? 50; f.thumbnailFit.value = c.thumbnailFit === 'cover' ? 'cover' : 'contain';
     f.price.value = c.pricePaise == null ? '' : Number(c.pricePaise) / 100; f.originalPrice.value = c.originalPricePaise == null ? (c.pricePaise == null ? '' : Number(c.pricePaise) / 100) : Number(c.originalPricePaise) / 100;
     f.startDate.value = c.startDate || ''; f.endDate.value = c.endDate || ''; f.enrollmentDeadline.value = c.enrollmentDeadline || '';
     f.instructorName.value = c.instructorName || ''; f.instructorPhoto.value = c.instructorPhoto || '';
@@ -203,13 +413,44 @@ document.addEventListener('DOMContentLoaded', function () {
     f.syllabus.value = (c.syllabus || []).join('\n'); f.requirements.value = c.requirements || ''; f.demoVideoId.value = c.demoVideoId || '';
     f.order.value = c.order || 1; f.popularity.value = c.popularity || 0; f.faqs.value = (c.faqs || []).map(x => x.question + ' | ' + x.answer).join('\n'); f.published.checked = c.status === 'published';
     resetFiles(c.materials);
+    previewReviewed = false; $('adminCoursePreview').classList.add('hidden');
     if (c.demoVideoId || c.requirements || c.faqs && c.faqs.length) form.querySelector('details').open = true;
     hasUserSelectedAdminTab = true;
     activateAdminTab('editor');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
-  $('clearCourse').addEventListener('click', () => { form.reset(); resetFiles(); });
+  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
+  $('clearCourse').addEventListener('click', () => { form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
+  form.elements.courseTier.addEventListener('change', () => {
+    if (form.elements.courseId.value.trim()) return;
+    const tier = form.elements.courseTier.value;
+    if (!tier) return;
+    const defaults = { basic: [30, 0, 0], intermediate: [60, 2, 1], advanced: [120, 4, 2] }[tier];
+    form.elements.courseMode.value = 'recorded'; form.elements.category.value = 'Recorded Courses';
+    form.elements.level.value = tier === 'basic' ? 'Beginner' : tier.charAt(0).toUpperCase() + tier.slice(1);
+    form.elements.duration.value = '30 days'; form.elements.curriculumDays.value = '30';
+    if (!form.elements.accessValidityDays.value) form.elements.accessValidityDays.value = '365';
+    form.elements.audioBonusMinutes.value = defaults[0]; form.elements.roomHostLimit.value = defaults[1]; form.elements.groupQaCount.value = defaults[2];
+    if (!form.elements.title.value.trim()) form.elements.title.value = tier.charAt(0).toUpperCase() + tier.slice(1) + ' English · 30-day recorded course';
+  });
+  function makeLocalCoursePreview() {
+    const f = form.elements;
+    const tier = f.courseTier.value;
+    const title = f.title.value.trim() || 'Course title';
+    const price = f.price.value ? '₹' + Number(f.price.value).toLocaleString('en-IN') : 'Fee not set';
+    if (previewImageObjectUrl) URL.revokeObjectURL(previewImageObjectUrl);
+    previewImageObjectUrl = f.thumbnail.files[0] ? URL.createObjectURL(f.thumbnail.files[0]) : '';
+    const image = previewImageObjectUrl || editingThumbnailUrl;
+    const perks = [];
+    if (f.audioBonusMinutes.value) perks.push(f.audioBonusMinutes.value + ' bonus audio minutes');
+    if (f.roomHostLimit.value) perks.push(f.roomHostLimit.value + ' hosted topic rooms / entitlement cycle');
+    if (f.groupQaCount.value) perks.push(f.groupQaCount.value + ' scheduled Q&A slots when configured');
+    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-violet-200">' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
+  }
+  $('previewCourseBtn').addEventListener('click', () => { makeLocalCoursePreview(); previewReviewed = false; $('adminCoursePreview').classList.remove('hidden'); });
+  $('confirmCoursePreview').addEventListener('click', () => { previewReviewed = true; setMessage('Preview reviewed. You can publish this course when ready.', false); });
+  form.addEventListener('input', event => { if (event.target.id === 'previewCourseBtn' || event.target.id === 'confirmCoursePreview') return; previewReviewed = false; if (!$('adminCoursePreview').classList.contains('hidden')) makeLocalCoursePreview(); });
+  form.addEventListener('change', () => { previewReviewed = false; if (!$('adminCoursePreview').classList.contains('hidden')) makeLocalCoursePreview(); });
   $('importLegacy').addEventListener('click', async () => {
     if (!confirm('Import only legacy course IDs that are missing from this LMS catalog as drafts? Existing LMS courses and all old catalog/student records will be left unchanged.')) return;
     try {
@@ -218,14 +459,33 @@ document.addEventListener('DOMContentLoaded', function () {
       await load();
     } catch (e) { setMessage(e.message, true); }
   });
+  $('syncRecordedBenefits').addEventListener('click', async () => {
+    if (!confirm('Grant recorded-course benefits to existing active enrollments with verified paid/not-required status? Each enrollment is protected against duplicate grants.')) return;
+    const button = $('syncRecordedBenefits'); button.disabled = true;
+    try {
+      const result = await LMS.api('sync-recorded-course-benefits');
+      setMessage('Benefits sync complete: ' + result.granted + ' grant(s) added; ' + result.skipped + ' enrollment(s) skipped.', false);
+    } catch (e) { setMessage(e.message, true); }
+    finally { button.disabled = false; }
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const doneBusy = EMUI.busy($('saveCourseBtn'), 'Saving…');
     const f = form.elements;
+    if (f.published.checked && !previewReviewed) { doneBusy(); setMessage('Open and review the course preview before publishing.', true); return; }
     const pricePaise = Math.round(Number(f.price.value) * 100);
+    let groupQaSessions = [];
+    try { groupQaSessions = f.groupQaSessions.value.trim() ? JSON.parse(f.groupQaSessions.value) : []; }
+    catch (_) { doneBusy(); setMessage('Group tutor Q&A sessions must be valid JSON.', true); return; }
+    if (!Array.isArray(groupQaSessions)) { doneBusy(); setMessage('Group tutor Q&A sessions must be a JSON array.', true); return; }
     const body = {
       courseId: f.courseId.value.trim(),
       title: f.title.value.trim(), category: f.category.value.trim(), level: f.level.value,
+      courseMode: f.courseMode.value, courseTier: f.courseTier.value,
+      curriculumDays: Number(f.curriculumDays.value || 0), accessValidityDays: Number(f.accessValidityDays.value || 0),
+      thumbnailFocalX: Number(f.thumbnailFocalX.value || 50), thumbnailFocalY: Number(f.thumbnailFocalY.value || 50), thumbnailFit: f.thumbnailFit.value,
+      benefits: { audioBonusMinutes: Number(f.audioBonusMinutes.value || 0), roomHostLimit: Number(f.roomHostLimit.value || 0), groupQaCount: Number(f.groupQaCount.value || 0) },
+      groupQaSessions,
       language: f.language.value.trim(), duration: f.duration.value.trim(),
       startDate: f.startDate.value, endDate: f.endDate.value, enrollmentDeadline: f.enrollmentDeadline.value,
       instructorName: f.instructorName.value.trim(), instructorPhoto: f.instructorPhoto.value.trim(),
@@ -245,11 +505,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const base64 = await LMS.fileBase64(file, 3 * 1024 * 1024);
         const upload = await LMS.api('upload-course-thumbnail', { courseId: result.course.id, fileName: file.name, contentType: file.type, base64 });
         body.thumbnailUrl = upload.thumbnailUrl;
+        body.courseId = result.course.id;
         result = await LMS.api('save-course', body);
       }
       const materials = await saveCourseFiles(result.course.id);
       resetFiles(materials || existingFiles);
-      setMessage('Course saved.', false); EMUI.toast('Course saved ✓'); await load();
+      previewReviewed = false; $('adminCoursePreview').classList.add('hidden'); setMessage('Course saved.', false); EMUI.toast('Course saved ✓'); await load();
     } catch (e) { setMessage(e.message, true); EMUI.toast(e.message, 'error'); }
     finally { doneBusy(); }
   });
@@ -271,12 +532,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // ---- Multiple workbook / PDF attachments ----
-  const KINDS = ['workbook', 'pdf'];
+  // ---- Multiple workbook / PDF / vocabulary attachments ----
+  const KINDS = ['workbook', 'pdf', 'vocabulary'];
   const MAX_FILE = 25 * 1024 * 1024;
   const MAX_MATERIALS = 25;
-  const MATERIAL_EXTENSIONS = { workbook: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i, pdf: /\.pdf$/i };
-  let pendingFiles = { workbook: [], pdf: [] }, removedMaterialPaths = { workbook: new Set(), pdf: new Set() }, existingFiles = {};
+  const MATERIAL_EXTENSIONS = { workbook: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i, pdf: /\.pdf$/i, vocabulary: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|zip)$/i };
+  let pendingFiles = { workbook: [], pdf: [], vocabulary: [] }, removedMaterialPaths = { workbook: new Set(), pdf: new Set(), vocabulary: new Set() }, existingFiles = {};
   const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   function materialList(value) { return Array.isArray(value) ? value.filter(item => item && item.path) : value && value.path ? [value] : []; }
   function showFile(kind) {
@@ -291,8 +552,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (marked) target.insertAdjacentHTML('beforeend', '<p class="text-xs text-amber-200">' + marked + ' saved file(s) marked for removal. This takes effect when you save the course.</p>');
   }
   function resetFiles(materials) {
-    pendingFiles = { workbook: [], pdf: [] };
-    removedMaterialPaths = { workbook: new Set(), pdf: new Set() };
+    pendingFiles = { workbook: [], pdf: [], vocabulary: [] };
+    removedMaterialPaths = { workbook: new Set(), pdf: new Set(), vocabulary: new Set() };
     existingFiles = materials || {};
     KINDS.forEach(showFile);
   }
@@ -302,12 +563,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const remaining = materialList(existingFiles[kind]).filter(file => !removedMaterialPaths[kind].has(file.path)).length + pendingFiles[kind].length;
     let added = 0;
     for (const file of incoming) {
-      if (!MATERIAL_EXTENSIONS[kind].test(file.name)) { setMessage(kind === 'pdf' ? file.name + ' is not a PDF file.' : file.name + ' is not a supported workbook or study file.', true); continue; }
+      if (!MATERIAL_EXTENSIONS[kind].test(file.name)) { setMessage(kind === 'pdf' ? file.name + ' is not a PDF file.' : kind === 'vocabulary' ? file.name + ' is not a supported vocabulary pack.' : file.name + ' is not a supported workbook or study file.', true); continue; }
       if (file.size > MAX_FILE) { setMessage(file.name + ' is larger than 25 MB.', true); continue; }
-      if (remaining + added >= MAX_MATERIALS) { setMessage('A course can have up to 25 ' + (kind === 'pdf' ? 'PDFs' : 'workbook files') + '.', true); break; }
+      if (remaining + added >= MAX_MATERIALS) { setMessage('A course can have up to 25 ' + (kind === 'pdf' ? 'PDFs' : kind === 'vocabulary' ? 'vocabulary packs' : 'workbook files') + '.', true); break; }
       pendingFiles[kind].push(file); added++;
     }
-    if (added) { showFile(kind); setMessage(added + ' file(s) added to the ' + (kind === 'pdf' ? 'PDF' : 'workbook') + ' queue. Save the course to upload them.', false); }
+    if (added) { showFile(kind); setMessage(added + ' file(s) added to the ' + (kind === 'pdf' ? 'PDF' : kind === 'vocabulary' ? 'vocabulary' : 'workbook') + ' queue. Save the course to upload them.', false); }
   }
   KINDS.forEach(kind => {
     const zone = $('dz_' + kind), input = $('file_' + kind), list = $('dzName_' + kind);
@@ -357,7 +618,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!pendingFiles[kind].length && !removedMaterialPaths[kind].size) continue;
       files[kind] = retained;
       for (let index = 0; index < pendingFiles[kind].length; index++) {
-        setMessage('Uploading ' + (kind === 'pdf' ? 'PDF ' : 'workbook ') + (index + 1) + ' of ' + pendingFiles[kind].length + '…', false);
+        setMessage('Uploading ' + (kind === 'pdf' ? 'PDF ' : kind === 'vocabulary' ? 'vocabulary pack ' : 'workbook ') + (index + 1) + ' of ' + pendingFiles[kind].length + '…', false);
         files[kind].push(await uploadMaterial(courseId, kind, pendingFiles[kind][index]));
       }
     }
@@ -381,8 +642,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const url = withTitle ? parts[1] : parts[0];
         const title = withTitle ? parts[0] : 'Lesson ' + (existingCount + saved + 1);
         const minutes = withTitle && parts[2] ? Number(parts[2]) : 0;
+        const dayNumber = withTitle && parts[3] ? Number(parts[3]) : 0;
         setMessage('Adding video ' + (i + 1) + ' of ' + lines.length + '…', false);
-        try { await LMS.api('save-lesson', { courseId, title, youtubeUrl: url, durationMinutes: minutes, preview: false, published: true }); saved++; }
+        try { await LMS.api('save-lesson', { courseId, title, youtubeUrl: url, durationMinutes: minutes, dayNumber, moduleTitle: dayNumber ? 'Day ' + dayNumber : 'Course videos', preview: false, published: true }); saved++; }
         catch (e) { failed.push('Line ' + (i + 1) + ': ' + e.message); }
       }
       $('ytLinks').value = failed.length ? lines.filter((_, i) => failed.some(f => f.startsWith('Line ' + (i + 1) + ':'))).join('\n') : '';
@@ -413,10 +675,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const box = $('uploadQueue');
     box.innerHTML = queue.map((q, i) =>
       '<div class="rounded-xl bg-white/[.03] border border-white/5 p-3">' +
-        '<div class="grid md:grid-cols-[44px_1fr_96px_auto_36px] gap-3 items-center">' +
+        '<div class="grid sm:grid-cols-[44px_1fr_96px_90px_auto_36px] gap-3 items-center">' +
           '<span class="font-black text-violet-300">#' + (existingCount + i + 1) + '</span>' +
           '<input data-q-title="' + i + '" value="' + LMS.escape(q.title) + '" maxlength="180" aria-label="Video title" class="field rounded-lg px-3 py-2">' +
           '<input data-q-min="' + i + '" type="number" min="1" max="180" value="' + (q.minutes || '') + '" placeholder="Minutes" aria-label="Length in minutes" class="field rounded-lg px-3 py-2">' +
+          '<input data-q-day="' + i + '" type="number" min="1" max="30" value="' + (q.dayNumber || '') + '" placeholder="Day" aria-label="Course day number" class="field rounded-lg px-3 py-2">' +
           '<label class="flex items-center gap-2 text-sm whitespace-nowrap"><input data-q-free="' + i + '" type="checkbox" class="w-4 h-4" ' + (q.preview ? 'checked' : '') + '> Free demo</label>' +
           '<button data-q-remove="' + i + '" type="button" aria-label="Remove this video" class="text-slate-400 hover:text-white">✕</button>' +
         '</div>' +
@@ -427,6 +690,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('clearQueue').classList.toggle('hidden', !queue.length);
     box.querySelectorAll('[data-q-title]').forEach(el => el.addEventListener('input', () => { queue[+el.dataset.qTitle].title = el.value; }));
     box.querySelectorAll('[data-q-min]').forEach(el => el.addEventListener('input', () => { queue[+el.dataset.qMin].minutes = Number(el.value || 0); }));
+    box.querySelectorAll('[data-q-day]').forEach(el => el.addEventListener('input', () => { queue[+el.dataset.qDay].dayNumber = Number(el.value || 0); }));
     box.querySelectorAll('[data-q-free]').forEach(el => el.addEventListener('change', () => {
       // Only one free demo per upload batch keeps the course mostly locked.
       queue.forEach((q, i) => { q.preview = i === +el.dataset.qFree ? el.checked : false; });
@@ -444,7 +708,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!files.length) { setMessage('Choose video files (MP4 works best).', true); return; }
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     setMessage('Reading video lengths…', false);
-    for (const file of files) queue.push({ file, title: prettyTitle(file.name), minutes: await readMinutes(file), preview: false, status: 'ready', error: '' });
+    for (const file of files) {
+      const title = prettyTitle(file.name);
+      const dayMatch = title.match(/\bday\s*0*(\d{1,2})\b/i);
+      queue.push({ file, title, minutes: await readMinutes(file), dayNumber: dayMatch ? Number(dayMatch[1]) : 0, preview: false, status: 'ready', error: '' });
+    }
     if (!courseHasDemo && !queue.some(q => q.preview) && queue.length) queue[0].preview = true;
     setMessage('', false);
     renderQueue();
@@ -466,11 +734,27 @@ document.addEventListener('DOMContentLoaded', function () {
       courseModules.forEach(m => m.lessons.forEach(l => rows.push({ m, l })));
       existingCount = rows.length;
       courseHasDemo = rows.some(r => r.l.preview);
-      box.innerHTML = rows.length ? rows.map((r, i) =>
-        '<div class="flex items-center justify-between gap-3 rounded-xl bg-white/[.03] border border-white/5 px-4 py-3">' +
-          '<div class="min-w-0"><p class="font-semibold text-sm truncate">' + (i + 1) + '. ' + LMS.escape(r.l.title) + '</p><p class="muted text-xs mt-0.5">' + (r.l.durationMinutes || '?') + ' min' + (r.l.hasVideo ? '' : ' · video missing') + '</p></div>' +
-          '<button data-module="' + LMS.escape(r.m.id) + '" data-lesson="' + LMS.escape(r.l.id) + '" data-preview="' + (r.l.preview ? '1' : '0') + '" type="button" class="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ' + (r.l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (r.l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button>' +
-        '</div>').join('') : '<p class="muted text-sm">No videos yet. Add YouTube links above; tap a badge to make one the free demo.</p>';
+      box.innerHTML = courseModules.length ? courseModules.map((m, mi) =>
+        '<section class="rounded-xl border border-white/10 p-3"><header class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold">' + LMS.escape(m.title) + '</h4><div class="flex gap-1"><button type="button" data-move-module="up" data-module-index="' + mi + '" ' + (mi === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move up</button><button type="button" data-move-module="down" data-module-index="' + mi + '" ' + (mi === courseModules.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move down</button></div></header><div class="grid gap-2 mt-2">' +
+          m.lessons.map((l, li) => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[.03] border border-white/5 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? '' : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div>').join('') +
+        '</div></section>').join('') : '<p class="muted text-sm">No videos yet. Add lessons above; use the arrows to reorder modules and lessons.</p>';
+      box.querySelectorAll('[data-move-module],[data-move-lesson]').forEach(btn => btn.addEventListener('click', async () => {
+        const moduleIndex = Number(btn.dataset.moduleIndex);
+        if (btn.dataset.moveModule) {
+          const otherIndex = moduleIndex + (btn.dataset.moveModule === 'up' ? -1 : 1);
+          if (otherIndex < 0 || otherIndex >= courseModules.length) return;
+          [courseModules[moduleIndex], courseModules[otherIndex]] = [courseModules[otherIndex], courseModules[moduleIndex]];
+        } else {
+          const lessonIndex = Number(btn.dataset.lessonIndex), lesson = courseModules[moduleIndex]?.lessons || [];
+          const otherIndex = lessonIndex + (btn.dataset.moveLesson === 'up' ? -1 : 1);
+          if (otherIndex < 0 || otherIndex >= lesson.length) return;
+          [lesson[lessonIndex], lesson[otherIndex]] = [lesson[otherIndex], lesson[lessonIndex]];
+        }
+        try {
+          await LMS.api('reorder-course-content', { courseId, modules: courseModules.map(m => ({ id: m.id, lessons: m.lessons.map(l => ({ id: l.id })) })) });
+          setMessage('Course order saved.', false); await refreshLessons();
+        } catch (e) { setMessage(e.message, true); await refreshLessons(); }
+      }));
       box.querySelectorAll('[data-lesson]').forEach(btn => btn.addEventListener('click', async () => {
         btn.disabled = true;
         try { await LMS.api('set-lesson-preview', { courseId, moduleId: btn.dataset.module, lessonId: btn.dataset.lesson, preview: btn.dataset.preview !== '1' }); await refreshLessons(); }
@@ -499,7 +783,7 @@ document.addEventListener('DOMContentLoaded', function () {
         setRow(i, 'Uploading…', 0);
         await uploadSecureVideo(upload.uploadURL, q.file, $('qp-' + i));
         setRow(i, 'Saving…', 100);
-        await LMS.api('save-lesson', { videoUid: upload.uid, courseId, title: String(q.title).trim(), durationMinutes: q.minutes, preview: q.preview === true, published: true });
+        await LMS.api('save-lesson', { videoUid: upload.uid, courseId, title: String(q.title).trim(), durationMinutes: q.minutes, dayNumber: q.dayNumber || 0, moduleTitle: q.dayNumber ? 'Day ' + q.dayNumber : 'Course videos', preview: q.preview === true, published: true });
         q.status = 'done'; saved++;
         setRow(i, '✓ Saved', 100);
       } catch (e) { q.status = 'error'; q.error = e.message; setRow(i, '⚠ ' + e.message, null, true); }

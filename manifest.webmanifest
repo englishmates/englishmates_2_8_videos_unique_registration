@@ -1,0 +1,51 @@
+{
+  "id": "/",
+  "name": "Englishmates — Speak with Confidence",
+  "short_name": "Englishmates",
+  "description": "Learn English, explore courses, connect with tutors, and practise in the Calling Community.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#070b17",
+  "theme_color": "#070b17",
+  "orientation": "any",
+  "categories": ["education", "learning"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Course catalog",
+      "short_name": "Courses",
+      "url": "/courses.html",
+      "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Calling Community",
+      "short_name": "Community",
+      "url": "/calling-community.html",
+      "icons": [{ "src": "/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

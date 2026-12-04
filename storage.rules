@@ -42,18 +42,18 @@ service firebase.storage {
       allow delete: if isLmsAdmin();
     }
 
-    // Course practice files (Workbook / PDF). Only the verified owner uploads or reads directly;
+    // Course practice files (Workbook / PDF / vocabulary packs). Only the verified owner uploads or reads directly;
     // enrolled students receive short-lived signed links from the lms-api function.
     match /course-materials/{courseId}/{kind}/{fileName} {
       allow read, delete: if isLmsAdmin();
       allow create, update: if isLmsAdmin()
-                            && (kind == 'workbook' || kind == 'pdf')
+                            && (kind == 'workbook' || kind == 'pdf' || kind == 'vocabulary')
                             && request.resource.size <= 25 * 1024 * 1024;
     }
     match /course-materials-preview/{courseId}/{kind}/{fileName} {
       allow read, delete: if isLmsAdmin();
       allow create, update: if isLmsAdmin()
-                            && (kind == 'workbook' || kind == 'pdf')
+                            && (kind == 'workbook' || kind == 'pdf' || kind == 'vocabulary')
                             && request.resource.size <= 25 * 1024 * 1024;
     }
 

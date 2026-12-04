@@ -8,8 +8,15 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}</style>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script><script src="assets/lms.js" defer></script>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Englishmates">
+  <script src="assets/pwa.js" defer></script>
 </head>
 <body>
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex gap-4 text-sm"><a href="./courses.html" class="text-violet-300">All courses</a><a href="./student-dashboard.html" class="text-slate-300">My learning</a></div></nav></header>
@@ -19,7 +26,7 @@
   <div id="courseContent" class="hidden">
     <section class="grid lg:grid-cols-[1.35fr_.65fr] gap-6 mt-5">
       <div class="panel rounded-3xl overflow-hidden">
-        <div id="banner" class="h-64 bg-gradient-to-br from-blue-600/30 via-violet-600/30 to-rose-500/20"></div>
+        <div id="banner" class="aspect-video w-full bg-gradient-to-br from-blue-600/30 via-violet-600/30 to-rose-500/20"></div>
         <div class="p-6 md:p-9"><p id="category" class="text-sm text-violet-300 font-bold"></p><h1 id="title" class="text-3xl md:text-5xl font-black mt-3"></h1><p id="description" class="muted mt-5 text-lg leading-8"></p>
           <div class="grid sm:grid-cols-3 gap-3 mt-7"><div class="rounded-xl bg-white/5 p-4"><p class="muted text-xs">Level</p><p id="level" class="font-bold mt-1"></p></div><div class="rounded-xl bg-white/5 p-4"><p class="muted text-xs">Duration</p><p id="duration" class="font-bold mt-1"></p></div><div class="rounded-xl bg-white/5 p-4"><p class="muted text-xs">Language</p><p id="language" class="font-bold mt-1"></p></div></div>
         </div>
@@ -30,6 +37,7 @@
       <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-2xl font-black">Course videos</h2><p id="curriculumSummary" class="muted text-sm mt-1"></p></div><a id="curriculumDemo" href="#" class="hidden btn rounded-xl px-5 py-3 font-bold text-white">▶ Watch the free demo</a></div>
       <div id="curriculumList" class="grid gap-2 mt-5 max-h-[28rem] overflow-y-auto pr-1"></div>
     </section>
+    <section id="recordedOverview" class="hidden panel rounded-3xl p-6 md:p-8 mt-6" aria-labelledby="recordedOverviewTitle"><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Recorded course access</p><h2 id="recordedOverviewTitle" class="text-2xl font-black mt-2"></h2><p id="recordedAccessText" class="muted mt-2"></p><ul id="recordedBenefitsList" class="grid sm:grid-cols-2 gap-3 mt-5 text-sm"></ul><div id="groupQaList" class="hidden mt-5 rounded-2xl border border-violet-300/20 bg-violet-500/[.06] p-4"><h3 class="font-bold">Scheduled group tutor Q&amp;A</h3><p class="muted mt-1 text-xs">Included seat reservations are available after enrollment payment is approved. The booking page opens after a seat is reserved.</p><ul id="groupQaSessionsList" class="grid gap-2 mt-3"></ul></div><a href="./#tutor-preview" class="text-violet-300 text-sm underline inline-block mt-5">Browse tutor profiles and standard booking prices</a></section>
     <section class="grid lg:grid-cols-2 gap-6 mt-6">
       <div class="panel rounded-2xl p-6"><h2 class="text-xl font-black">What you will learn</h2><ul id="outcomes" class="muted list-disc pl-5 space-y-2 mt-4"></ul></div>
       <div class="panel rounded-2xl p-6"><h2 class="text-xl font-black">Course features</h2><ul id="features" class="muted list-disc pl-5 space-y-2 mt-4"></ul></div>
@@ -57,17 +65,17 @@ document.addEventListener('DOMContentLoaded', async function () {
   const $ = id => document.getElementById(id);
   const courseId = new URLSearchParams(location.search).get('id') || '';
   LMS.bindAuth();
-  function renderCurriculum(modules) {
+  function renderCurriculum(modules, curriculumDays) {
     const rows = modules.flatMap(m => m.lessons);
     if (!rows.length) return;
     const minutes = rows.reduce((n, l) => n + (l.durationMinutes || 0), 0);
     const free = rows.filter(l => l.preview).length;
     const hours = minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min' : minutes + ' min';
-    $('curriculumSummary').textContent = rows.length + ' videos · ' + hours + (free ? ' · ' + free + ' free demo' : '') + ' · the rest unlock when you enroll';
+    $('curriculumSummary').textContent = rows.length + ' lessons' + (curriculumDays ? ' · ' + curriculumDays + '-day learning path' : '') + ' · ' + hours + (free ? ' · ' + free + ' free demo' : '') + ' · the rest unlock when you enroll';
     $('curriculumList').innerHTML = rows.map((l, i) =>
       '<' + (l.preview ? 'a href="./learning-room.html?courseId=' + encodeURIComponent(courseId) + '"' : 'button type="button" data-locked="1"') + ' class="text-left flex items-center gap-4 rounded-xl border p-3.5 ' + (l.preview ? 'border-emerald-300/30 bg-emerald-400/5 hover:bg-emerald-400/10' : 'border-white/5 bg-white/[.03] hover:bg-white/[.07]') + '">' +
         '<span class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-sm font-black ' + (l.preview ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/5 text-slate-300') + '">' + (l.preview ? '▶' : (i + 1)) + '</span>' +
-        '<span class="min-w-0 flex-1"><span class="block font-semibold text-sm">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.durationMinutes ? l.durationMinutes + ' min' : 'Video') + '</span></span>' +
+        '<span class="min-w-0 flex-1"><span class="block font-semibold text-sm">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + (l.durationMinutes ? l.durationMinutes + ' min' : 'Video') + '</span></span>' +
         '<span class="shrink-0 text-xs font-bold ' + (l.preview ? 'text-emerald-200' : 'text-slate-400') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</span>' +
       '</' + (l.preview ? 'a' : 'button') + '>').join('');
     $('curriculum').classList.remove('hidden');
@@ -98,11 +106,48 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('originalPrice').textContent = c.originalPricePaise && c.originalPricePaise > c.pricePaise ? 'Original price: ' + LMS.formatMoney(c.originalPricePaise) : '';
     $('dates').textContent = [c.startDate && ('Starts ' + c.startDate), c.endDate && ('Ends ' + c.endDate), c.enrollmentDeadline && ('Enroll by ' + c.enrollmentDeadline)].filter(Boolean).join(' · ') || 'Course dates will be shared after enrollment.';
     $('requirements').textContent = c.requirements || 'No prior experience is required unless stated by the instructor.';
-    if (c.thumbnailUrl) { const image = document.createElement('img'); image.src = c.thumbnailUrl; image.alt = ''; image.className = 'w-full h-full object-cover'; $('banner').replaceChildren(image); }
+    if (c.thumbnailUrl) { const image = document.createElement('img'); image.src = c.thumbnailUrl; image.alt = c.title + ' course cover image'; image.className = 'course-cover-img'; image.style.objectFit = c.thumbnailFit === 'cover' ? 'cover' : 'contain'; image.style.objectPosition = (c.thumbnailFocalX ?? 50) + '% ' + (c.thumbnailFocalY ?? 50) + '%'; $('banner').replaceChildren(image); }
+    if (c.courseMode === 'recorded' && c.courseTier) {
+      $('recordedOverview').classList.remove('hidden');
+      $('recordedOverviewTitle').textContent = c.courseTier.charAt(0).toUpperCase() + c.courseTier.slice(1) + ' · ' + (c.curriculumDays || 30) + '-day learning path';
+      $('recordedAccessText').textContent = c.accessValidityDays > 0 ? 'Course content access lasts ' + c.accessValidityDays + ' days after your enrollment is activated. This is separate from the learning path duration.' : 'Course content access validity has not been set yet. Contact Englishmates before enrolling.';
+      const benefits = [];
+      if (c.materialAvailability?.workbook) benefits.push(c.materialAvailability.workbook + ' downloadable workbook/study file(s)');
+      if (c.materialAvailability?.vocabulary) benefits.push(c.materialAvailability.vocabulary + ' downloadable vocabulary pack(s)');
+      if (c.benefits?.audioBonusMinutes) benefits.push(c.benefits.audioBonusMinutes + ' bonus Calling Community audio minutes per 30-day entitlement period, after your daily free minutes.');
+      if (c.benefits?.roomHostLimit) benefits.push('Host up to ' + c.benefits.roomHostLimit + ' topic rooms per 30-day entitlement period.');
+      benefits.push('Join public Calling Community topic rooms.');
+      benefits.push('Browse tutor profiles and book at their normal listed prices.');
+      if (c.materialAvailability?.pdf) benefits.push(c.materialAvailability.pdf + ' downloadable PDF resource(s)');
+      $('recordedBenefitsList').innerHTML = benefits.map(item => '<li class="rounded-xl bg-white/[.04] p-3">✓ ' + LMS.escape(item) + '</li>').join('');
+      const configuredSessions = (c.groupQaSessions || []).slice(0, Number(c.benefits?.groupQaCount || 0));
+      if (configuredSessions.length) {
+        $('groupQaList').classList.remove('hidden');
+        $('groupQaSessionsList').innerHTML = configuredSessions.map(session => {
+          const full = Number(session.bookedCount || 0) >= Number(session.capacity || 0);
+          return '<li class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/20 p-3"><span>' + LMS.escape(new Date(session.date).toLocaleString()) + ' · ' + LMS.escape(session.teacher) + ' · ' + LMS.escape(String(Math.max(0, Number(session.capacity) - Number(session.bookedCount || 0)))) + ' seats left</span><button type="button" data-group-qa-book="' + LMS.escape(session.sessionId) + '" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm font-bold text-violet-100" ' + (full ? 'disabled' : '') + '>' + (full ? 'Session full' : 'Reserve included seat') + '</button></li>';
+        }).join('') + '<p id="groupQaBookingMessage" class="text-sm mt-2" role="status" aria-live="polite"></p>';
+        $('groupQaSessionsList').querySelectorAll('[data-group-qa-book]').forEach(button => button.addEventListener('click', async () => {
+          const popup = window.open('about:blank', '_blank');
+          button.disabled = true;
+          const message = $('groupQaBookingMessage');
+          try {
+            const reservation = await LMS.api('book-group-qa', { courseId, sessionId: button.dataset.groupQaBook });
+            message.textContent = reservation.alreadyBooked ? 'You already reserved this included session. Opening its booking page.' : 'Your included seat is reserved. Opening the teacher booking page.';
+            if (popup) { popup.opener = null; popup.location = reservation.bookingUrl; } else location.href = reservation.bookingUrl;
+            button.textContent = 'Reserved · open booking'; button.disabled = false;
+          } catch (error) {
+            if (popup) popup.close();
+            message.textContent = error.message;
+            button.disabled = false;
+          }
+        }));
+      }
+    }
     if (c.instructorPhoto) { $('instructorPhoto').src = c.instructorPhoto; $('instructorPhoto').classList.remove('hidden'); $('instructorInitial').classList.add('hidden'); }
     if (c.demoVideoId) { $('demo').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(c.demoVideoId); $('demoWrap').classList.remove('hidden'); }
     list('outcomes', c.outcomes); list('features', c.features); list('syllabus', c.syllabus);
-    LMS.api('public-lessons', { courseId }).then(res => renderCurriculum(res.modules || [])).catch(() => {});
+    LMS.api('public-lessons', { courseId }).then(res => renderCurriculum(res.modules || [], c.courseMode === 'recorded' ? (c.curriculumDays || 30) : 0)).catch(() => {});
     $('faqs').innerHTML = (c.faqs || []).map(f => '<details class="rounded-xl bg-white/5 p-4"><summary class="font-bold cursor-pointer">' + LMS.escape(f.question) + '</summary><p class="muted mt-3">' + LMS.escape(f.answer) + '</p></details>').join('') || '<p class="muted">Questions? Contact Englishmates for details.</p>';
   } catch (e) { $('loadStatus').textContent = e.message; }
   $('closeEnrollment').addEventListener('click', () => $('enrollmentPanel').classList.add('hidden'));
