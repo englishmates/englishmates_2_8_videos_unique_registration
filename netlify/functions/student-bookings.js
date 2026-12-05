@@ -6,10 +6,12 @@ function store() {
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error('Booking service is not configured.');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)), projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1' });
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1';
+    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)), projectId, storageBucket: process.env.FIREBASE_STORAGE_BUCKET || projectId + '.firebasestorage.app' });
   }
   return admin.firestore();
 }
+const suffix = process.env.CONTEXT === 'production' ? '' : 'Preview';
 const reply=(statusCode,payload)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body:JSON.stringify(payload)});
 const clean=(v,n=120)=>String(v||'').trim().slice(0,n);
 const httpError=(status,message)=>Object.assign(new Error(message),{status});
@@ -59,6 +61,15 @@ async function tutorStreamPlaybackUrl(uid,durationSeconds=MAX_TUTOR_INTRO_SECOND
  const token=clean(tokenResult.token,4096);if(!token)throw httpError(502,'Secure tutor video provider returned an invalid playback token.');
  const {customerHost}=streamConfig();return 'https://'+customerHost+'/'+encodeURIComponent(token)+'/iframe';
 }
+async function tutorStoragePlaybackUrl(path){
+ const expectedPrefix=(suffix?'tutor-media-preview/':'tutor-media/');
+ if(!/^(tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/intro-video\/[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(String(path||''))||!String(path).startsWith(expectedPrefix))return '';
+ const file=admin.storage().bucket().file(path),[metadata]=await file.getMetadata();
+ const contentType=String(metadata.contentType||'').toLowerCase(),size=Number(metadata.size||0);
+ if(size<1||size>60*1024*1024||!['video/mp4','video/webm','video/quicktime'].includes(contentType))return '';
+ const [url]=await file.getSignedUrl({version:'v4',action:'read',expires:Date.now()+30*60*1000,responseDisposition:'inline; filename="Englishmates-introduction"'});
+ return url;
+}
 async function requireStudent(event,{verified=true}={}){
  const h=event.headers||{},token=String(h.authorization||h.Authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)throw httpError(401,'Please sign in to request or view classes.');
@@ -106,7 +117,7 @@ function makeSlots(schedule,blocks,bookings){
 }
 exports.handler=async event=>{
  try{
-  const db=store(),suffix=process.env.CONTEXT==='production'?'':'Preview';
+  const db=store();
   const tutorsCol='tutorApplications'+suffix,weeklyCol='tutorWeeklyAvailability'+suffix,blocksCol='tutorAvailabilityBlocks'+suffix,bookingsCol='tutorBookings'+suffix;
   if(event.httpMethod==='GET'&&(event.queryStringParameters||{}).mine==='1'){
    const student=await requireStudent(event,{verified:false});
@@ -129,7 +140,14 @@ exports.handler=async event=>{
     const sessionFeePaise=Math.max(0,Math.round(Number(t.sessionFeePaise)||0));
     const slots=sessionFeePaise>0?makeSlots(schedule,b.docs.map(x=>x.data()),k.docs.map(x=>x.data())):[];
     const introVideoDurationSeconds=Math.min(MAX_TUTOR_INTRO_SECONDS,Math.max(0,Number(t.introVideoDurationSeconds)||0));
-    const introVideoPlaybackUrl=await tutorStreamPlaybackUrl(clean(t.introVideoUid,80),introVideoDurationSeconds||MAX_TUTOR_INTRO_SECONDS).catch(error=>{console.error('Tutor intro playback unavailable:',error.message);return '';});
+    let introVideoPlaybackUrl='',introVideoPlaybackType='';
+    if(clean(t.introVideoUid,80)){
+     introVideoPlaybackUrl=await tutorStreamPlaybackUrl(clean(t.introVideoUid,80),introVideoDurationSeconds||MAX_TUTOR_INTRO_SECONDS).catch(error=>{console.error('Tutor intro Stream playback unavailable:',error.message);return '';});
+     if(introVideoPlaybackUrl)introVideoPlaybackType='cloudflare';
+    }else if(clean(t.introVideoStoragePath,500)){
+     introVideoPlaybackUrl=await tutorStoragePlaybackUrl(clean(t.introVideoStoragePath,500)).catch(error=>{console.error('Tutor intro Storage playback unavailable:',error.message);return '';});
+     if(introVideoPlaybackUrl)introVideoPlaybackType='storage';
+    }
     tutors.push({
      id,
      name:clean(t.name||t.fullName||t.displayName,90)||'Englishmates Tutor',
@@ -138,6 +156,7 @@ exports.handler=async event=>{
      experience:clean(t.experience,80),
      bio:clean(t.bio||t.about,600),
      introVideoPlaybackUrl,
+     introVideoPlaybackType,
      introVideoDurationSeconds,
      slots
     });

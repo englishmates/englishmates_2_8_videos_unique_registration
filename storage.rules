@@ -58,7 +58,8 @@ service firebase.storage {
     }
 
     match /tutor-media/{userId}/{mediaType}/{fileName} {
-      // Tutor photos remain public. Introduction videos use signed Cloudflare Stream playback.
+      // Tutor photos remain public. Temporary tutor intro videos are admin-uploaded;
+      // viewers receive short-lived signed read links from the server.
       allow read: if mediaType == 'profile-photo'
                   && resource != null
                   && resource.contentType.matches('image/(jpeg|png|webp)');
@@ -70,6 +71,20 @@ service firebase.storage {
       allow delete: if mediaType == 'profile-photo'
                     && request.auth != null
                     && request.auth.uid == userId;
+      allow create, update: if mediaType == 'intro-video'
+                            && isLmsAdmin()
+                            && request.resource.size <= 60 * 1024 * 1024
+                            && request.resource.contentType.matches('video/(mp4|webm|quicktime)');
+      allow delete: if mediaType == 'intro-video' && isLmsAdmin();
+    }
+
+    // Keep preview uploads isolated from production tutor profiles and storage.
+    match /tutor-media-preview/{userId}/intro-video/{fileName} {
+      allow read: if false;
+      allow create, update: if isLmsAdmin()
+                            && request.resource.size <= 60 * 1024 * 1024
+                            && request.resource.contentType.matches('video/(mp4|webm|quicktime)');
+      allow delete: if isLmsAdmin();
     }
   }
 }

@@ -6,9 +6,11 @@ function db() {
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error('Tutor services are not configured yet.');
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1';
     admin.initializeApp({
       credential: admin.credential.cert(JSON.parse(raw)),
-      projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1'
+      projectId,
+      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || projectId + '.firebasestorage.app'
     });
   }
   return admin.firestore();
@@ -26,6 +28,15 @@ const TUTORS = 'tutorApplications' + suffix;
 const GOOGLE_CONNECTIONS = 'tutorGoogleConnections' + suffix;
 const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events';
 const MAX_INTRO_VIDEO_SECONDS = 60;
+async function tutorStoragePlaybackUrl(path){
+  const expectedPrefix=suffix?'tutor-media-preview/':'tutor-media/';
+  if(!/^(tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/intro-video\/[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(String(path||''))||!String(path).startsWith(expectedPrefix))return '';
+  const file=admin.storage().bucket().file(path),[metadata]=await file.getMetadata();
+  const contentType=String(metadata.contentType||'').toLowerCase(),size=Number(metadata.size||0);
+  if(size<1||size>60*1024*1024||!['video/mp4','video/webm','video/quicktime'].includes(contentType))return '';
+  const [url]=await file.getSignedUrl({version:'v4',action:'read',expires:Date.now()+30*60*1000,responseDisposition:'inline; filename="Englishmates-introduction"'});
+  return url;
+}
 function encryptionKey(){const k=process.env.GOOGLE_TOKEN_ENCRYPTION_KEY||'';if(!/^[a-f0-9]{64}$/i.test(k))throw new Error('Google Meet integration is not configured: token encryption key is missing.');return Buffer.from(k,'hex');}
 function googleOAuthConfig(){const clientId=clean(process.env.GOOGLE_CLIENT_ID,300),clientSecret=clean(process.env.GOOGLE_CLIENT_SECRET,500),tokenKey=String(process.env.GOOGLE_TOKEN_ENCRYPTION_KEY||'').trim(),configuredRedirectUri=String(process.env.GOOGLE_REDIRECT_URI||'').trim(),netlifyOrigin=String(process.env.CONTEXT==='production'?process.env.URL:(process.env.DEPLOY_PRIME_URL||process.env.URL)||'').trim(),redirectSource=netlifyOrigin||configuredRedirectUri;const missing=[];if(!clientId)missing.push('GOOGLE_CLIENT_ID');if(!clientSecret)missing.push('GOOGLE_CLIENT_SECRET');if(!redirectSource)missing.push('GOOGLE_REDIRECT_URI (or Netlify URL)');if(!/^[a-f0-9]{64}$/i.test(tokenKey))missing.push('GOOGLE_TOKEN_ENCRYPTION_KEY (64 hexadecimal characters)');if(missing.length)throw new Error('Google OAuth configuration is incomplete for this deploy. Missing: '+missing.join(', ')+'.');let parsed;try{parsed=new URL(redirectSource);}catch{throw new Error('GOOGLE_REDIRECT_URI must be a valid HTTPS site URL.');}if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw new Error('GOOGLE_REDIRECT_URI must use an HTTPS site URL without credentials.');const redirectUri=parsed.origin+'/.netlify/functions/google-oauth';return {clientId,clientSecret,redirectUri};}
 function publicDashboardUrl(value){
@@ -152,13 +163,21 @@ exports.handler = async event => {
       const bookings = bookingSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
         .filter(booking => booking.status !== 'payment_pending' && !(booking.status === 'pending' && booking.paymentStatus !== 'paid'))
         .sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
-      const introVideoPlaybackUrl = await tutorStreamPlaybackUrl(clean(tutor.introVideoUid, 80), Number(tutor.introVideoDurationSeconds) || MAX_INTRO_VIDEO_SECONDS).catch(() => '');
+      let introVideoPlaybackUrl = '',introVideoPlaybackType='';
+      if(clean(tutor.introVideoUid,80)){
+        introVideoPlaybackUrl=await tutorStreamPlaybackUrl(clean(tutor.introVideoUid,80),Number(tutor.introVideoDurationSeconds)||MAX_INTRO_VIDEO_SECONDS).catch(()=>'');
+        if(introVideoPlaybackUrl)introVideoPlaybackType='cloudflare';
+      }else if(clean(tutor.introVideoStoragePath,500)){
+        introVideoPlaybackUrl=await tutorStoragePlaybackUrl(clean(tutor.introVideoStoragePath,500)).catch(error=>{console.error('Tutor intro Storage playback unavailable:',error.message);return '';});
+        if(introVideoPlaybackUrl)introVideoPlaybackType='storage';
+      }
       return reply(200, {
         ok: true,
         tutorName: clean(tutor.name, 90),
         photoUrl: clean(tutor.photoUrl, 1600),
         introVideoUid: clean(tutor.introVideoUid, 80),
         introVideoPlaybackUrl,
+        introVideoPlaybackType,
         hasLegacyIntroVideo: Boolean(tutor.introVideoUrl && !tutor.introVideoUid),
         introVideoDurationSeconds: Math.min(MAX_INTRO_VIDEO_SECONDS, Math.max(0, Number(tutor.introVideoDurationSeconds) || 0)),
         schedule: scheduleDoc.exists ? scheduleDoc.data().schedule || {} : {},

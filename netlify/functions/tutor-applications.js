@@ -6,10 +6,12 @@ function db() {
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error('Tutor applications are not configured yet.');
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)), projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1' });
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1';
+    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)), projectId, storageBucket: process.env.FIREBASE_STORAGE_BUCKET || projectId + '.firebasestorage.app' });
   }
   return admin.firestore();
 }
+function bucket() { if (!admin.apps.length) db(); return admin.storage().bucket(); }
 const reply=(statusCode,payload)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body:JSON.stringify(payload)});
 const clean=(v,n=160)=>String(v??'').trim().slice(0,n);
 const DEFAULT_SCOPE=process.env.CONTEXT==='production'?'production':'preview';
@@ -23,6 +25,8 @@ function applicationsCollection(scope=DEFAULT_SCOPE){return 'tutorApplications'+
 function auditCollection(scope=DEFAULT_SCOPE){return 'tutorAdminAudit'+(scope==='production'?'':'Preview');}
 const DEFAULT_APPS=applicationsCollection(DEFAULT_SCOPE);
 const VALID_STATUSES=['pending','approved','rejected','inactive'];
+const MAX_INTRO_BYTES=60*1024*1024,MAX_INTRO_SECONDS=60;
+const INTRO_TYPES={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'};
 async function adminUser(event){
     const h=event.headers||{},token=String(h.authorization||h.Authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)throw Object.assign(new Error('Admin sign-in required.'),{status:401});
@@ -70,15 +74,53 @@ exports.handler=async event=>{
    const ref=store.collection(appCollection).doc(id),initial=await ref.get();
    if(!initial.exists)return reply(404,{ok:false,error:'Tutor record not found.'});
    const before=initial.data(),currentStatus=before.status||'pending';
+   if(body.action==='create-intro-upload'){
+    const authUid=clean(before.authUid,128),contentType=clean(body.contentType,40).toLowerCase(),size=Number(body.size),duration=Number(body.durationSeconds);
+    if(!authUid)return reply(409,{ok:false,error:'This tutor needs an approved Firebase account before an intro can be assigned.'});
+    if(!INTRO_TYPES[contentType]||!Number.isSafeInteger(size)||size<1||size>MAX_INTRO_BYTES)return reply(400,{ok:false,error:'Choose an MP4, WebM or MOV video no larger than 60 MB.'});
+    if(!Number.isFinite(duration)||duration<=0||duration>MAX_INTRO_SECONDS)return reply(400,{ok:false,error:'Tutor introduction videos must be 60 seconds or shorter.'});
+    const objectScope=scope==='production'?'tutor-media':'tutor-media-preview';
+    const objectName=crypto.randomBytes(18).toString('hex')+'.'+INTRO_TYPES[contentType];
+    const storagePath=objectScope+'/'+authUid+'/intro-video/'+objectName;
+    return reply(200,{ok:true,storagePath,contentType});
+   }
    if(body.action==='update-profile'){
     const p=body.profile||{},name=clean(p.name,80),phone=clean(p.phone,10),subjects=clean(p.subjects,180),experience=clean(p.experience,80),bio=clean(p.bio,600);
     if(name.length<2||!/^\d{10}$/.test(phone)||subjects.length<2||bio.length<20)return reply(400,{ok:false,error:'Check the name, 10-digit phone, subjects and introduction (at least 20 characters).'});
     const feeRaw=p.sessionFeePaise,sessionFeePaise=feeRaw===null||feeRaw===undefined||feeRaw===''?0:Number(feeRaw);
     if(!Number.isSafeInteger(sessionFeePaise)||sessionFeePaise<0||sessionFeePaise>10000000)return reply(400,{ok:false,error:'Set a valid 30-minute class fee from ₹0 to ₹100,000.'});
     const patch={name,phone,subjects,experience,bio,sessionFeePaise,updatedAt:admin.firestore.FieldValue.serverTimestamp(),updatedBy:actor.uid};
+    const hasIntroVideo=Object.prototype.hasOwnProperty.call(p,'introVideoStoragePath');
+    const oldIntroPath=clean(before.introVideoStoragePath,500);
+    let validatedIntroPath='';
+    if(hasIntroVideo){
+     const newPath=clean(p.introVideoStoragePath,500),authUid=clean(before.authUid,128),objectScope=scope==='production'?'tutor-media':'tutor-media-preview';
+     if(newPath){
+      const prefix=objectScope+'/'+authUid+'/intro-video/';
+      const objectName=newPath.slice(prefix.length);
+      if(!authUid||!newPath.startsWith(prefix)||!/^[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(objectName))return reply(400,{ok:false,error:'The uploaded intro does not match this tutor and data source. Please upload it again.'});
+      const file=bucket().file(newPath),[metadata]=await file.getMetadata().catch(()=>[null]);
+      if(!metadata)return reply(400,{ok:false,error:'The intro upload was not found in Firebase Storage. Upload it again.'});
+      const size=Number(metadata.size||0),contentType=String(metadata.contentType||'').toLowerCase(),duration=Number(p.introVideoDurationSeconds);
+      if(size<1||size>MAX_INTRO_BYTES||!INTRO_TYPES[contentType])return reply(400,{ok:false,error:'The uploaded intro must be a valid MP4, WebM or MOV video up to 60 MB.'});
+      if(!Number.isFinite(duration)||duration<=0||duration>MAX_INTRO_SECONDS)return reply(400,{ok:false,error:'Tutor introduction videos must be 60 seconds or shorter.'});
+      // Remove Firebase download tokens so only short-lived server-issued links can read this object.
+      const customMetadata={...(metadata.metadata||{}),firebaseStorageDownloadTokens:null};
+      await file.setMetadata({metadata:customMetadata,cacheControl:'private, no-store',contentDisposition:'inline'});
+      validatedIntroPath=newPath;patch.introVideoStoragePath=newPath;patch.introVideoDurationSeconds=Math.round(duration*10)/10;
+      patch.introVideoUid=admin.firestore.FieldValue.delete();patch.introVideoUrl=admin.firestore.FieldValue.delete();
+     }else{
+      patch.introVideoStoragePath=admin.firestore.FieldValue.delete();patch.introVideoDurationSeconds=admin.firestore.FieldValue.delete();
+      patch.introVideoUid=admin.firestore.FieldValue.delete();patch.introVideoUrl=admin.firestore.FieldValue.delete();
+     }
+    }
     await store.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists)throw new Error('Tutor record not found.');tx.update(ref,patch);});
-    await audit(store,actor,id,'profile_updated',currentStatus,currentStatus,{fields:['name','phone','subjects','experience','bio','sessionFeePaise'],sessionFeePaise},scope);
-    return reply(200,{ok:true,message:'Tutor profile and 30-minute class price saved.'});
+    if(hasIntroVideo&&oldIntroPath&&oldIntroPath!==validatedIntroPath){
+     const authUid=clean(before.authUid,128),expectedPrefix=(scope==='production'?'tutor-media':'tutor-media-preview')+'/'+authUid+'/intro-video/';
+     if(authUid&&oldIntroPath.startsWith(expectedPrefix))await bucket().file(oldIntroPath).delete({ignoreNotFound:true}).catch(error=>console.error('Old tutor intro cleanup:',error.message));
+    }
+    await audit(store,actor,id,'profile_updated',currentStatus,currentStatus,{fields:['name','phone','subjects','experience','bio','sessionFeePaise',...(hasIntroVideo?['introVideoStoragePath']:[])],sessionFeePaise,introVideoUpdated:hasIntroVideo},scope);
+    return reply(200,{ok:true,message:hasIntroVideo?(validatedIntroPath?'Tutor profile and introduction video saved.':'Tutor profile saved and introduction video removed.'):'Tutor profile and 30-minute class price saved.'});
    }
    if(body.action==='set-status'){
     const status=clean(body.status,20);if(!VALID_STATUSES.includes(status))return reply(400,{ok:false,error:'Invalid tutor status.'});
