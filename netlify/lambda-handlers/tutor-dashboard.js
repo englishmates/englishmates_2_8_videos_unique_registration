@@ -75,15 +75,16 @@ async function tutorStreamPlaybackUrl(uid,durationSeconds=MAX_INTRO_VIDEO_SECOND
  const {customerHost}=streamConfig();return 'https://'+customerHost+'/'+encodeURIComponent(token)+'/iframe';
 }
 function decryptToken(value){const [iv,tag,data]=String(value||'').split('.');const d=crypto.createDecipheriv('aes-256-gcm',encryptionKey(),Buffer.from(iv,'base64url'));d.setAuthTag(Buffer.from(tag,'base64url'));return Buffer.concat([d.update(Buffer.from(data,'base64url')),d.final()]).toString();}
-async function createMeetEvent(store,tutor,booking,bookingRef){
+async function createMeetEvent(store,tutor,booking,bookingRef,session=booking,sessionIndex=0,totalSessions=1){
  const conn=await store.collection(GOOGLE_CONNECTIONS).doc(tutor.id).get();if(!conn.exists||!conn.data().refreshToken)throw Object.assign(new Error('Connect your Google Calendar before confirming bookings.'),{status:409});
  const refreshToken=decryptToken(conn.data().refreshToken);
  const oauth=googleOAuthConfig();
  const tokenRes=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:oauth.clientId,client_secret:oauth.clientSecret,refresh_token:refreshToken,grant_type:'refresh_token'})});
  const tokenData=await tokenRes.json();if(!tokenRes.ok||!tokenData.access_token)throw new Error('Google authorization expired. Reconnect Google Calendar.');
- const eventId='em'+crypto.createHash('sha256').update(bookingRef.id).digest('hex').slice(0,40);
- const start=new Date(booking.date+'T'+booking.startTime+':00+05:30'),end=new Date(booking.date+'T'+booking.endTime+':00+05:30');
- const payload={id:eventId,summary:'Englishmates 30-minute session with '+clean(booking.studentName,90),description:'Englishmates tutoring session. Booking ID: '+bookingRef.id, start:{dateTime:start.toISOString(),timeZone:'Asia/Kolkata'},end:{dateTime:end.toISOString(),timeZone:'Asia/Kolkata'},attendees:[{email:booking.email}],conferenceData:{createRequest:{requestId:eventId,conferenceSolutionKey:{type:'hangoutsMeet'}}}};
+  const eventId='em'+crypto.createHash('sha256').update(bookingRef.id+'|'+sessionIndex).digest('hex').slice(0,40);
+  const start=new Date(session.date+'T'+session.startTime+':00+05:30'),end=new Date(session.date+'T'+session.endTime+':00+05:30');
+  const seriesLabel=totalSessions>1?' (class '+(sessionIndex+1)+' of '+totalSessions+')':'';
+  const payload={id:eventId,summary:'Englishmates 30-minute session with '+clean(booking.studentName,90)+seriesLabel,description:'Englishmates tutoring session. Booking ID: '+bookingRef.id+seriesLabel, start:{dateTime:start.toISOString(),timeZone:'Asia/Kolkata'},end:{dateTime:end.toISOString(),timeZone:'Asia/Kolkata'},attendees:[{email:booking.email}],conferenceData:{createRequest:{requestId:eventId,conferenceSolutionKey:{type:'hangoutsMeet'}}}};
  let eventRes=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all',{method:'POST',headers:{Authorization:'Bearer '+tokenData.access_token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
  let eventData=await eventRes.json();if(eventRes.status===409){eventRes=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+eventId,{headers:{Authorization:'Bearer '+tokenData.access_token}});eventData=await eventRes.json();}
  if(!eventRes.ok)throw new Error('Google Calendar could not create the meeting. Reconnect your Google account and try again.');
@@ -137,13 +138,15 @@ function validateSchedule(input) {
   }
   for (const day of DAY_KEYS) {
     const ranges = input[day] || [];
-    if (!Array.isArray(ranges) || ranges.length > 1) throw new Error('Please add one time range per weekday for this first version.');
+    if (!Array.isArray(ranges) || ranges.length > 4) throw new Error('Add up to four availability windows per weekday.');
     if (!ranges.length) continue;
-    const start = clean(ranges[0].start, 5), end = clean(ranges[0].end, 5);
-    if (!timePattern.test(start) || !timePattern.test(end) || start >= end) {
-      throw new Error('Check the start and end times. The end must be later than the start.');
+    const normalized=ranges.map(range=>({start:clean(range.start,5),end:clean(range.end,5)})).sort((a,b)=>a.start.localeCompare(b.start));
+    for(let index=0;index<normalized.length;index++){
+      const {start,end}=normalized[index],startMinutes=Number(start.slice(0,2))*60+Number(start.slice(3)),endMinutes=Number(end.slice(0,2))*60+Number(end.slice(3));
+      if(!timePattern.test(start)||!timePattern.test(end)||start>=end||endMinutes-startMinutes<30)throw new Error('Check the start and end times. Each availability window must be at least 30 minutes.');
+      if(index&&normalized[index-1].end>start)throw new Error('Availability windows on the same day must not overlap.');
     }
-    schedule[day] = [{ start, end }];
+    schedule[day] = normalized;
   }
   return schedule;
 }
@@ -181,6 +184,7 @@ exports.handler = async event => {
         hasLegacyIntroVideo: Boolean(tutor.introVideoUrl && !tutor.introVideoUid),
         introVideoDurationSeconds: Math.min(MAX_INTRO_VIDEO_SECONDS, Math.max(0, Number(tutor.introVideoDurationSeconds) || 0)),
         schedule: scheduleDoc.exists ? scheduleDoc.data().schedule || {} : {},
+         classSeriesCounts: Array.isArray(tutor.classSeriesCounts)?tutor.classSeriesCounts.map(Number).filter(count=>[4,8,12].includes(count)):[],
         blocks,
         bookings,
         googleConnected: (await store.collection(GOOGLE_CONNECTIONS).doc(tutor.id).get()).exists
@@ -243,6 +247,14 @@ exports.handler = async event => {
       return reply(200, { ok: true, message: 'Weekly schedule saved.' });
     }
 
+    if(body.action==='save-class-series'){
+      if(!Array.isArray(body.classSeriesCounts))throw Object.assign(new Error('Choose the class package lengths you want to offer.'),{status:400});
+      const counts=[...new Set(body.classSeriesCounts.map(Number))];
+      if(counts.some(count=>![4,8,12].includes(count)))throw Object.assign(new Error('Choose only 4, 8 or 12 weekly classes.'),{status:400});
+      await store.collection(TUTORS).doc(tutor.id).set({classSeriesCounts:counts.sort((a,b)=>a-b),classSeriesUpdatedAt:admin.firestore.FieldValue.serverTimestamp(),classSeriesUpdatedBy:tutor.uid},{merge:true});
+      return reply(200,{ok:true,message:'Weekly class package options saved.'});
+    }
+
     if (body.action === 'block-date') {
       const date = clean(body.date, 10);
       const reason = clean(body.reason, 100);
@@ -276,14 +288,16 @@ exports.handler = async event => {
         });
         if(claim.already)return reply(200,{ok:true,message:'Booking is already confirmed.',meetLink:claim.current.meetLink});
         const current=claim.current;
-        let meeting;
-        try{meeting=await createMeetEvent(store,tutor,current,ref);}
+         let meetings;
+         const sessions=Array.isArray(current.sessions)&&current.sessions.length?current.sessions:[{date:current.date,startTime:current.startTime,endTime:current.endTime}];
+         try{meetings=[];for(let index=0;index<sessions.length;index++)meetings.push(await createMeetEvent(store,tutor,current,ref,sessions[index],index,sessions.length));}
         catch(error){await ref.update({status:'pending',confirmStartedAt:admin.firestore.FieldValue.delete(),updatedAt:admin.firestore.FieldValue.serverTimestamp()}).catch(()=>{});throw error;}
-        await ref.update({status:'confirmed',meetLink:meeting.meetLink,googleEventId:meeting.googleEventId,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
-        return reply(200,{ok:true,message:'Booking confirmed and Google Meet created.',meetLink:meeting.meetLink});
+         const confirmedSessions=sessions.map((session,index)=>({...session,meetLink:meetings[index].meetLink,googleEventId:meetings[index].googleEventId}));
+         await ref.update({status:'confirmed',meetLink:meetings[0].meetLink,googleEventId:meetings[0].googleEventId,sessions:confirmedSessions,meetLinks:meetings.map(item=>item.meetLink),updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+         return reply(200,{ok:true,message:'Booking confirmed and Google Meet created for every class.',meetLink:meetings[0].meetLink});
       }
       const current=await store.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists||snap.data().tutorId!==tutor.id)throw Object.assign(new Error('Booking request not found.'),{status:404});const data=snap.data();if(!['pending','payment_pending'].includes(data.status))throw Object.assign(new Error('Only an open request can be declined or cancelled.'),{status:409});tx.update(ref,{status,updatedAt:admin.firestore.FieldValue.serverTimestamp()});return data;});
-      if(current.slotLockId)await store.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+       const lockIds=Array.isArray(current.slotLockIds)?current.slotLockIds:(current.slotLockId?[current.slotLockId]:[]);await Promise.all(lockIds.map(id=>store.collection('tutorBookingSlots'+suffix).doc(id).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true})));
       if(current.paymentStatus==='paid'){
         const refundStatus=await refundTutorBooking(store,current,ref,status==='rejected'?'tutor_declined':'tutor_cancelled');
         return reply(200,{ok:true,message:refundStatus==='attention_required'?'Request declined. The payment refund needs administrator follow-up.':refundStatus==='processed'?'Request declined and the student payment was refunded.':'Request declined. The student refund is being processed.'});

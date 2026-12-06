@@ -357,6 +357,7 @@ async function getContent(courseId, includeUnpublished = false) {
           resourceUrl: clean(lesson.resourceUrl, 700),
           assignment: clean(lesson.assignment, 1600),
           hasVideo: Boolean(lesson.videoUid || lesson.youtubeId),
+          hasPdfMaterials: Array.isArray(lesson.pdfMaterials) && lesson.pdfMaterials.length > 0,
           durationMinutes: Number(lesson.durationMinutes || 0),
           dayNumber: Math.max(0, Math.min(30, Number(lesson.dayNumber || 0))),
           order: Number(lesson.order || 0),
@@ -920,7 +921,7 @@ async function handle(event) {
       const modules = content.map(m => Object.assign({}, m, { lessons: m.lessons.map(l => {
         const locked = !hasAccess && !l.preview;
         const lesson = Object.assign({}, l, { locked, completed: completed.has(l.id) });
-        if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; }
+        if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; }
         return lesson;
       }) }));
       return response(event, 200, {
@@ -1407,7 +1408,72 @@ async function handle(event) {
       await requireAdmin(event);
       const courseId = clean(body.courseId, 120);
       if (!courseId) throw fail(400, 'Choose a course.');
-      return response(event, 200, { ok: true, modules: await getContent(courseId, true) });
+      const modules = await getContent(courseId, true);
+      for (const module of modules) {
+        for (const lesson of module.lessons) {
+          const snap = await col('lmsCourseContent').doc(courseId).collection('modules').doc(module.id).collection('lessons').doc(lesson.id).get();
+          lesson.pdfMaterials = snap.exists ? materialEntries(snap.data().pdfMaterials).filter(file =>
+            String(file.path || '').startsWith(materialsRoot + '/' + courseId + '/pdf/') && !String(file.path || '').includes('..')
+          ).map(file => ({ path: clean(file.path, 500), name: clean(file.name, 140), size: Math.max(0, Number(file.size) || 0) })) : [];
+        }
+      }
+      return response(event, 200, { ok: true, modules });
+    }
+
+    if (action === 'save-lesson-materials') {
+      const actor = await requireAdmin(event);
+      const courseId = slug(body.courseId);
+      const moduleId = slug(body.moduleId);
+      const lessonId = slug(body.lessonId);
+      const prefix = materialsRoot + '/' + courseId + '/pdf/lesson-' + moduleId + '-' + lessonId + '-';
+      const lessonRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId);
+      const lessonSnap = await lessonRef.get();
+      if (!courseId || !moduleId || !lessonId || !lessonSnap.exists) throw fail(404, 'Save the lesson before adding its PDF or workbook.');
+      const incoming = Array.isArray(body.files) ? body.files : [];
+      if (incoming.length > 25) throw fail(400, 'A lesson can have up to 25 PDFs or workbooks.');
+      const bucket = admin.storage().bucket(), normalized = [], seen = new Set();
+      for (const entry of incoming) {
+        const path = clean(entry && entry.path, 500), name = clean(entry && entry.name, 140) || 'workbook.pdf';
+        if (!path.startsWith(prefix) || path.includes('..') || !/\.pdf$/i.test(name) || !/\.pdf$/i.test(path) || seen.has(path)) throw fail(400, 'Choose PDF files assigned to this lesson only.');
+        seen.add(path);
+        const file = bucket.file(path), [exists] = await file.exists();
+        if (!exists) throw fail(400, 'An uploaded lesson PDF could not be found. Upload it again.');
+        const [meta] = await file.getMetadata();
+        if (String(meta.contentType || '').toLowerCase() !== 'application/pdf') throw fail(400, 'Lesson attachments must be PDF files.');
+        if (Number(meta.size || 0) < 1 || Number(meta.size || 0) > MATERIAL_MAX_BYTES) throw fail(413, 'Each lesson PDF must be 25 MB or smaller.');
+        normalized.push({ path, name, size: Number(meta.size || 0), updatedAt: new Date().toISOString() });
+      }
+      const previous = materialEntries(lessonSnap.data().pdfMaterials);
+      const kept = new Set(normalized.map(file => file.path));
+      await lessonRef.set({ pdfMaterials: normalized, updatedAt: now() }, { merge: true });
+      await Promise.all(previous.filter(file => String(file.path || '').startsWith(prefix) && !kept.has(file.path)).map(file => bucket.file(file.path).delete().catch(() => {})));
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-lesson-materials', courseId, moduleId, lessonId, fileCount: normalized.length, createdAt: now() });
+      return response(event, 200, { ok: true, files: normalized.map(({ name, size }) => ({ name, size })) });
+    }
+
+    if (action === 'lesson-materials') {
+      const user = await userFromEvent(event);
+      const courseId = clean(body.courseId, 120), moduleId = clean(body.moduleId, 120), lessonId = clean(body.lessonId, 120);
+      if (!courseId || !moduleId || !lessonId) throw fail(400, 'Choose a lesson first.');
+      const isAdmin = String(user.email).toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password';
+      const lessonRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId);
+      const lessonSnap = await lessonRef.get();
+      if (!lessonSnap.exists || lessonSnap.data().published === false) throw fail(404, 'Published lesson not found.');
+      if (!isAdmin && lessonSnap.data().preview !== true && !await hasActiveEnrollment(user.uid, courseId)) throw fail(403, 'Enroll in this course to open this lesson’s PDF or workbook.');
+      const prefix = materialsRoot + '/' + courseId + '/pdf/lesson-' + slug(moduleId) + '-' + slug(lessonId) + '-';
+      const files = [];
+      for (const item of materialEntries(lessonSnap.data().pdfMaterials)) {
+        const path = clean(item.path, 500), name = clean(item.name, 140) || 'lesson-workbook.pdf';
+        if (!path.startsWith(prefix) || path.includes('..') || !/\.pdf$/i.test(path)) continue;
+        const file = admin.storage().bucket().file(path), [exists] = await file.exists();
+        if (!exists) continue;
+        const expires = Date.now() + 20 * 60 * 1000;
+        const filename = name.replace(/[^\w.\- ]/g, '_');
+        const [url] = await file.getSignedUrl({ action: 'read', expires, responseDisposition: 'inline; filename="' + filename + '"' });
+        const [downloadUrl] = await file.getSignedUrl({ action: 'read', expires, responseDisposition: 'attachment; filename="' + filename + '"' });
+        files.push({ name, size: Math.max(0, Number(item.size) || 0), url, downloadUrl });
+      }
+      return response(event, 200, { ok: true, files });
     }
 
     if (action === 'reorder-course-content') {

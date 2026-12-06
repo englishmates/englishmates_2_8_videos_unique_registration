@@ -627,6 +627,19 @@ document.addEventListener('DOMContentLoaded', function () {
     return result.materials;
   }
 
+  function uploadLessonPdf(courseId, moduleId, lessonId, file, progress) {
+    return new Promise((resolve, reject) => {
+      const safe = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80);
+      const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+      const path = LMS.storagePath('course-materials', courseId + '/pdf/lesson-' + moduleId + '-' + lessonId + '-' + Date.now() + '-' + unique + '-' + safe);
+      progress.classList.remove('hidden'); progress.value = 0;
+      const task = LMS.storage.ref(path).put(file, { contentType: 'application/pdf' });
+      task.on('state_changed', snap => { progress.value = Math.round(snap.bytesTransferred / snap.totalBytes * 100); },
+        error => { progress.classList.add('hidden'); reject(new Error('Lesson PDF upload failed: ' + (error.code || error.message))); },
+        () => { progress.value = 100; setTimeout(() => progress.classList.add('hidden'), 600); resolve({ path, name: file.name }); });
+    });
+  }
+
   // ---- YouTube (unlisted) videos ----
   $('addYoutube').addEventListener('click', async () => {
     const courseId = $('lessonCourse').value;
@@ -659,6 +672,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let existingCount = 0;
   let courseHasDemo = false;
   let courseModules = [];
+  let lessonPdfStates = new Map();
   const maxBytes = 200 * 1024 * 1024;
   function prettyTitle(name) { return String(name).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function readMinutes(file) {
@@ -730,13 +744,19 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       const result = await LMS.api('admin-lessons', { courseId });
       courseModules = result.modules || [];
+      lessonPdfStates = new Map();
       const rows = [];
       courseModules.forEach(m => m.lessons.forEach(l => rows.push({ m, l })));
       existingCount = rows.length;
       courseHasDemo = rows.some(r => r.l.preview);
       box.innerHTML = courseModules.length ? courseModules.map((m, mi) =>
         '<section class="rounded-xl border border-white/10 p-3"><header class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold">' + LMS.escape(m.title) + '</h4><div class="flex gap-1"><button type="button" data-move-module="up" data-module-index="' + mi + '" ' + (mi === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move up</button><button type="button" data-move-module="down" data-module-index="' + mi + '" ' + (mi === courseModules.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move down</button></div></header><div class="grid gap-2 mt-2">' +
-          m.lessons.map((l, li) => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[.03] border border-white/5 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? '' : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div>').join('') +
+          m.lessons.map((l, li) => {
+            const key = m.id + '__' + l.id, saved = Array.isArray(l.pdfMaterials) ? l.pdfMaterials : [];
+            lessonPdfStates.set(key, { moduleId: m.id, lessonId: l.id, existing: saved, removed: new Set(), pending: [] });
+            const savedRows = saved.length ? saved.map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/40 p-2"><span class="min-w-0 text-xs break-all">📄 ' + LMS.escape(file.name || 'Lesson workbook.pdf') + ' · ' + fmtSize(file.size || 0) + '</span><button type="button" data-lesson-pdf-remove-saved="' + LMS.escape(file.path) + '" class="rounded border border-rose-300/30 px-2 py-1 text-xs text-rose-200">Remove</button></article>').join('') : '<p class="muted text-xs">No PDF/workbook attached to this lesson yet.</p>';
+            return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? '' : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div><section data-lesson-pdf-panel="' + LMS.escape(key) + '" class="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-500/[.03] p-3"><p class="text-xs font-bold text-cyan-100">PDFs / workbooks for this video</p><p class="muted text-xs mt-1">Add lesson-specific practice files. Enrolled learners see them below this lesson.</p><div data-lesson-pdf-drop class="dz mt-3 rounded-lg border border-dashed border-cyan-300/30 p-3 text-center"><p class="muted text-xs">Drop PDF files here or choose them from your device · up to 25 MB each</p><input data-lesson-pdf-input type="file" accept="application/pdf,.pdf" multiple class="material-input" aria-label="Choose PDFs for ' + LMS.escape(l.title) + '"><button type="button" data-lesson-pdf-browse class="mt-2 rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Browse PDFs / workbooks</button></div><progress data-lesson-pdf-progress class="hidden w-full h-1.5 mt-2" value="0" max="100"></progress><div data-lesson-pdf-list class="grid gap-2 mt-2" role="list">' + savedRows + '</div><button type="button" data-lesson-pdf-save class="mt-2 rounded-lg bg-cyan-500/15 border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Save lesson PDFs</button></section></article>';
+          }).join('') +
         '</div></section>').join('') : '<p class="muted text-sm">No videos yet. Add lessons above; use the arrows to reorder modules and lessons.</p>';
       box.querySelectorAll('[data-move-module],[data-move-lesson]').forEach(btn => btn.addEventListener('click', async () => {
         const moduleIndex = Number(btn.dataset.moduleIndex);
@@ -760,6 +780,54 @@ document.addEventListener('DOMContentLoaded', function () {
         try { await LMS.api('set-lesson-preview', { courseId, moduleId: btn.dataset.module, lessonId: btn.dataset.lesson, preview: btn.dataset.preview !== '1' }); await refreshLessons(); }
         catch (e) { setMessage(e.message, true); btn.disabled = false; }
       }));
+      box.querySelectorAll('[data-lesson-pdf-panel]').forEach(panel => {
+        const state = lessonPdfStates.get(panel.dataset.lessonPdfPanel), input = panel.querySelector('[data-lesson-pdf-input]'), zone = panel.querySelector('[data-lesson-pdf-drop]'), list = panel.querySelector('[data-lesson-pdf-list]'), save = panel.querySelector('[data-lesson-pdf-save]');
+        if (!state) return;
+        const render = () => {
+          const saved = state.existing.filter(file => !state.removed.has(file.path)).map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/40 p-2"><span class="min-w-0 text-xs break-all">📄 ' + LMS.escape(file.name || 'Lesson workbook.pdf') + ' · Saved · ' + fmtSize(file.size || 0) + '</span><button type="button" data-lesson-pdf-remove-saved="' + LMS.escape(file.path) + '" class="rounded border border-rose-300/30 px-2 py-1 text-xs text-rose-200">Remove</button></article>');
+          const queued = state.pending.map((file, index) => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-300/20 bg-violet-500/[.06] p-2"><span class="min-w-0 text-xs break-all">📄 ' + LMS.escape(file.name) + ' · Ready · ' + fmtSize(file.size) + '</span><button type="button" data-lesson-pdf-remove-queued="' + index + '" class="rounded border border-white/10 px-2 py-1 text-xs">Remove</button></article>');
+          list.innerHTML = saved.concat(queued).join('') || '<p class="muted text-xs">No PDF/workbook attached to this lesson yet.</p>';
+          save.disabled = !state.pending.length && !state.removed.size;
+        };
+        const addFiles = fileList => {
+          let added = 0;
+          for (const file of Array.from(fileList || [])) {
+            if (!/\.pdf$/i.test(file.name)) { setMessage(file.name + ' is not a PDF file.', true); continue; }
+            if (file.size < 1 || file.size > MAX_FILE) { setMessage(file.name + ' must be smaller than 25 MB.', true); continue; }
+            const retained = state.existing.filter(item => !state.removed.has(item.path)).length;
+            if (retained + state.pending.length + added >= MAX_MATERIALS) { setMessage('A lesson can have up to 25 PDF/workbook files.', true); break; }
+            state.pending.push(file); added++;
+          }
+          if (added) setMessage(added + ' lesson PDF/workbook file(s) ready. Save them below this video.', false);
+          render();
+        };
+        panel.querySelector('[data-lesson-pdf-browse]').addEventListener('click', () => input.click());
+        input.addEventListener('change', () => { addFiles(input.files); input.value = ''; });
+        ['dragenter','dragover'].forEach(type => zone.addEventListener(type, event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; zone.classList.add('over'); }));
+        ['dragleave','drop'].forEach(type => zone.addEventListener(type, event => { event.preventDefault(); zone.classList.remove('over'); }));
+        zone.addEventListener('drop', event => addFiles(event.dataTransfer && event.dataTransfer.files));
+        list.addEventListener('click', event => {
+          const removeSaved = event.target.closest('[data-lesson-pdf-remove-saved]');
+          if (removeSaved) { state.removed.add(removeSaved.dataset.lessonPdfRemoveSaved); render(); return; }
+          const removeQueued = event.target.closest('[data-lesson-pdf-remove-queued]');
+          if (removeQueued) { state.pending.splice(Number(removeQueued.dataset.lessonPdfRemoveQueued), 1); render(); }
+        });
+        save.addEventListener('click', async () => {
+          save.disabled = true;
+          const progress = panel.querySelector('[data-lesson-pdf-progress]');
+          try {
+            const files = state.existing.filter(file => !state.removed.has(file.path)).map(file => ({ path: file.path, name: file.name }));
+            for (let index = 0; index < state.pending.length; index++) {
+              setMessage('Uploading lesson PDF ' + (index + 1) + ' of ' + state.pending.length + '…', false);
+              files.push(await uploadLessonPdf(courseId, state.moduleId, state.lessonId, state.pending[index], progress));
+            }
+            await LMS.api('save-lesson-materials', { courseId, moduleId: state.moduleId, lessonId: state.lessonId, files });
+            setMessage('Lesson PDFs saved. Enrolled students will see them under this lesson.', false);
+            await refreshLessons();
+          } catch (error) { setMessage(error.message || 'Could not save lesson PDFs.', true); render(); }
+        });
+        render();
+      });
       renderQueue();
     } catch (e) { box.innerHTML = '<p class="text-rose-300 text-sm">' + LMS.escape(e.message) + '</p>'; }
   }
