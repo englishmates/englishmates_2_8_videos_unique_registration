@@ -1,6 +1,7 @@
 {
   "private": true,
   "dependencies": {
+    "@netlify/aws-lambda-compat": "2.0.4",
     "agora-access-token": "^2.0.4",
     "firebase-admin": "^13.5.0"
   },
