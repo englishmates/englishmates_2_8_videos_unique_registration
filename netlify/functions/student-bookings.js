@@ -59,7 +59,11 @@ async function tutorStreamPlaybackUrl(uid,durationSeconds=MAX_TUTOR_INTRO_SECOND
  if(video.requireSignedURLs!==true||video.readyToStream!==true)return '';
  const tokenResult=await streamApi('/'+encodeURIComponent(uid)+'/token',{method:'POST',body:{exp:Math.floor(Date.now()/1000)+Math.max(20*60,Math.min(60*60,Math.ceil(Number(durationSeconds)||MAX_TUTOR_INTRO_SECONDS)+15*60)),downloadable:false}});
  const token=clean(tokenResult.token,4096);if(!token)throw httpError(502,'Secure tutor video provider returned an invalid playback token.');
- const {customerHost}=streamConfig();return 'https://'+customerHost+'/'+encodeURIComponent(token)+'/iframe';
+ const {customerHost}=streamConfig(),width=Math.max(0,Math.min(20000,Math.round(Number(video.input?.width)||0))),height=Math.max(0,Math.min(20000,Math.round(Number(video.input?.height)||0))),duration=Math.max(0,Number(video.duration)||Number(durationSeconds)||0),startAt=duration>=1?1:0,signedBase='https://'+customerHost+'/'+encodeURIComponent(token),thumbnail=new URL(signedBase+'/thumbnails/thumbnail.jpg');
+ thumbnail.searchParams.set('time',startAt+'s');thumbnail.searchParams.set('fit','clip');
+ if(width&&height){const scale=Math.min(1,1280/Math.max(width,height));thumbnail.searchParams.set('width',String(Math.max(1,Math.round(width*scale))));thumbnail.searchParams.set('height',String(Math.max(1,Math.round(height*scale))));}
+ const playback=new URL(signedBase+'/iframe');playback.searchParams.set('startTime',String(startAt));playback.searchParams.set('poster',thumbnail.href);
+ return {url:playback.href,posterUrl:thumbnail.href,width,height};
 }
 async function tutorStoragePlaybackUrl(path){
  const expectedPrefix=(suffix?'tutor-media-preview/':'tutor-media/');
@@ -140,9 +144,10 @@ exports.handler=async event=>{
     const sessionFeePaise=Math.max(0,Math.round(Number(t.sessionFeePaise)||0));
     const slots=sessionFeePaise>0?makeSlots(schedule,b.docs.map(x=>x.data()),k.docs.map(x=>x.data())):[];
     const introVideoDurationSeconds=Math.min(MAX_TUTOR_INTRO_SECONDS,Math.max(0,Number(t.introVideoDurationSeconds)||0));
-    let introVideoPlaybackUrl='',introVideoPlaybackType='';
+    let introVideoPlaybackUrl='',introVideoPosterUrl='',introVideoPlaybackType='',introVideoWidth=Math.max(0,Math.min(20000,Math.round(Number(t.introVideoWidth)||0))),introVideoHeight=Math.max(0,Math.min(20000,Math.round(Number(t.introVideoHeight)||0)));
     if(clean(t.introVideoUid,80)){
-     introVideoPlaybackUrl=await tutorStreamPlaybackUrl(clean(t.introVideoUid,80),introVideoDurationSeconds||MAX_TUTOR_INTRO_SECONDS).catch(error=>{console.error('Tutor intro Stream playback unavailable:',error.message);return '';});
+     const streamVideo=await tutorStreamPlaybackUrl(clean(t.introVideoUid,80),introVideoDurationSeconds||MAX_TUTOR_INTRO_SECONDS).catch(error=>{console.error('Tutor intro Stream playback unavailable:',error.message);return null;});
+     if(streamVideo){introVideoPlaybackUrl=streamVideo.url;introVideoPosterUrl=streamVideo.posterUrl;introVideoWidth=introVideoWidth||streamVideo.width;introVideoHeight=introVideoHeight||streamVideo.height;}
      if(introVideoPlaybackUrl)introVideoPlaybackType='cloudflare';
     }else if(clean(t.introVideoStoragePath,500)){
      introVideoPlaybackUrl=await tutorStoragePlaybackUrl(clean(t.introVideoStoragePath,500)).catch(error=>{console.error('Tutor intro Storage playback unavailable:',error.message);return '';});
@@ -156,8 +161,11 @@ exports.handler=async event=>{
      experience:clean(t.experience,80),
      bio:clean(t.bio||t.about,600),
      introVideoPlaybackUrl,
+     introVideoPosterUrl,
      introVideoPlaybackType,
      introVideoDurationSeconds,
+     introVideoWidth,
+     introVideoHeight,
      slots
     });
    }
