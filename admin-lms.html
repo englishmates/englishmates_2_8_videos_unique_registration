@@ -514,7 +514,28 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) { setMessage(e.message, true); EMUI.toast(e.message, 'error'); }
     finally { doneBusy(); }
   });
-  $('announcementForm').addEventListener('submit', async event => { event.preventDefault(); const f = event.currentTarget.elements; try { const result = await LMS.api('publish-announcement', { courseId: f.courseId.value, title: f.title.value, message: f.message.value }); setMessage('Announcement sent to ' + result.recipients + ' active student(s).', false); event.currentTarget.reset(); } catch (e) { setMessage(e.message, true); } });
+  $('announcementForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = form.elements;
+    const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+    const payload = { courseId: fields.courseId.value, title: fields.title.value, message: fields.message.value };
+    if (submitButton) submitButton.disabled = true;
+    try {
+      const result = await LMS.api('publish-announcement', payload);
+      const recipients = Number(result.recipients) || 0;
+      if (recipients === 0) {
+        setMessage('Announcement was not delivered: no students with active access were found for this course. Check the course enrollment statuses.', true);
+        return;
+      }
+      setMessage('Announcement sent to ' + recipients + ' active student(s).', false);
+      form.reset();
+    } catch (e) {
+      setMessage(e.message, true);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  });
   function uploadSecureVideo(uploadUrl, file, progress) {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
