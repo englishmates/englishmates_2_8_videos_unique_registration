@@ -11,7 +11,7 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-const SHELL_CACHE = 'englishmates-pwa-shell-v1';
+const SHELL_CACHE = 'englishmates-pwa-shell-v2';
 const SHELL_FILES = [
   '/',
   '/index.html',
@@ -20,6 +20,7 @@ const SHELL_FILES = [
   '/assets/app-icon.svg',
   '/assets/app-icon-192.png',
   '/assets/app-icon-512.png',
+  '/assets/app-icon-maskable-512.png',
   '/assets/apple-touch-icon.png',
   '/assets/englishmates-logo.jpg',
   '/assets/site-config.js',
