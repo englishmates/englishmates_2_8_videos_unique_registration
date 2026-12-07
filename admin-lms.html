@@ -508,7 +508,7 @@ document.addEventListener('DOMContentLoaded', function () {
         body.courseId = result.course.id;
         result = await LMS.api('save-course', body);
       }
-      const materials = await saveCourseFiles(result.course.id);
+      const materials = await saveCourseFiles(result.course.id, result.materialsRoot);
       resetFiles(materials || existingFiles);
       previewReviewed = false; $('adminCoursePreview').classList.add('hidden'); setMessage('Course saved.', false); EMUI.toast('Course saved ✓'); await load();
     } catch (e) { setMessage(e.message, true); EMUI.toast(e.message, 'error'); }
@@ -599,11 +599,11 @@ document.addEventListener('DOMContentLoaded', function () {
       finally { download.disabled = false; }
     });
   });
-  function uploadMaterial(courseId, kind, file) {
+  function uploadMaterial(courseId, kind, file, materialsRoot) {
     return new Promise((resolve, reject) => {
       const safe = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80);
       const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-      const path = LMS.storagePath('course-materials', courseId + '/' + kind + '/' + Date.now() + '-' + unique + '-' + safe);
+      const path = materialsRoot + '/' + courseId + '/' + kind + '/' + Date.now() + '-' + unique + '-' + safe;
       const bar = $('dzBar_' + kind); bar.classList.remove('hidden'); bar.value = 0;
       const task = LMS.storage.ref(path).put(file, { contentType: file.type || 'application/octet-stream' });
       task.on('state_changed', snap => { bar.value = Math.round(snap.bytesTransferred / snap.totalBytes * 100); },
@@ -611,15 +611,16 @@ document.addEventListener('DOMContentLoaded', function () {
         () => { bar.value = 100; setTimeout(() => bar.classList.add('hidden'), 600); resolve({ path, name: file.name }); });
     });
   }
-  async function saveCourseFiles(courseId) {
+  async function saveCourseFiles(courseId, serverMaterialsRoot) {
     const files = {};
+    const materialsRoot = ['course-materials', 'course-materials-preview'].includes(serverMaterialsRoot) ? serverMaterialsRoot : LMS.storagePath('course-materials');
     for (const kind of KINDS) {
       const retained = materialList(existingFiles[kind]).filter(file => !removedMaterialPaths[kind].has(file.path)).map(file => ({ path: file.path, name: file.name }));
       if (!pendingFiles[kind].length && !removedMaterialPaths[kind].size) continue;
       files[kind] = retained;
       for (let index = 0; index < pendingFiles[kind].length; index++) {
         setMessage('Uploading ' + (kind === 'pdf' ? 'PDF ' : kind === 'vocabulary' ? 'vocabulary pack ' : 'workbook ') + (index + 1) + ' of ' + pendingFiles[kind].length + '…', false);
-        files[kind].push(await uploadMaterial(courseId, kind, pendingFiles[kind][index]));
+        files[kind].push(await uploadMaterial(courseId, kind, pendingFiles[kind][index], materialsRoot));
       }
     }
     if (!Object.keys(files).length) return null;

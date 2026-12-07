@@ -1228,7 +1228,7 @@ async function handle(event) {
       if (!old.exists) data.createdAt = now();
       await ref.set(data, { merge: true });
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course', courseId, status: data.status, createdAt: now() });
-      return response(event, 200, { ok: true, course: Object.assign({ id: courseId }, data) });
+      return response(event, 200, { ok: true, course: Object.assign({ id: courseId }, data), materialsRoot });
     }
 
     if (action === 'archive-course') {
@@ -1348,7 +1348,10 @@ async function handle(event) {
         const seenPaths = new Set();
         for (const entry of incomingList) {
           const path = clean(entry && entry.path, 300);
-          if (!path.startsWith(materialsRoot + '/' + courseId + '/' + kind + '/') || path.includes('..')) throw fail(400, 'Invalid file location.');
+          const expectedPrefix = materialsRoot + '/' + courseId + '/' + kind + '/';
+          const fileName = path.startsWith(expectedPrefix) ? path.slice(expectedPrefix.length) : '';
+          const hasInvalidSegment = path.split('/').some(segment => !segment || segment === '.' || segment === '..');
+          if (!fileName || fileName.includes('/') || fileName.includes('\\') || hasInvalidSegment) throw fail(400, 'Invalid course attachment location. Refresh the page and reselect the file.');
           if (seenPaths.has(path)) throw fail(400, 'The same file cannot be attached more than once.');
           seenPaths.add(path);
           const name = clean(entry && entry.name, 140) || 'file';
