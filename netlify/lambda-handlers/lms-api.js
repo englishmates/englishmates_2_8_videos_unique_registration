@@ -32,6 +32,27 @@ const response = (event, statusCode, body) => ({
   body: JSON.stringify(body)
 });
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
+const safeEqualHex = (actual, expected) => {
+  if (!/^[a-f0-9]{64}$/i.test(actual || '') || !/^[a-f0-9]{64}$/i.test(expected || '')) return false;
+  return crypto.timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
+};
+
+async function razorpayRequest(path, method = 'GET', body) {
+  const key = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key || !secret) throw fail(503, 'Razorpay course checkout is not configured for this deployment.');
+  const result = await fetch('https://api.razorpay.com/v1' + path, {
+    method,
+    headers: {
+      Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
+      ...(body ? { 'Content-Type': 'application/json' } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const data = await result.json().catch(() => ({}));
+  if (!result.ok) throw fail(502, data.error?.description || 'Razorpay could not process this course payment.');
+  return data;
+}
 
 function authToken(event) {
   const headers = event.headers || {};
@@ -490,6 +511,62 @@ async function adminDashboard() {
   };
 }
 
+async function activateRazorpayEnrollment(user, paymentRef, paymentId, remotePayment) {
+  const paymentSnap = await paymentRef.get();
+  if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid || paymentSnap.data().method !== 'razorpay') throw fail(404, 'Razorpay course order not found.');
+  const payment = paymentSnap.data();
+  if (remotePayment.order_id !== paymentRef.id || Number(remotePayment.amount) !== Number(payment.amountPaise) || remotePayment.currency !== 'INR' || remotePayment.status !== 'captured') {
+    throw fail(409, 'Razorpay has not confirmed a captured payment for this course yet.');
+  }
+  const enrollmentRef = col('enrollments').doc(payment.enrollmentId);
+  let alreadyPaid = false;
+  await db().runTransaction(async tx => {
+    const [freshPayment, enrollmentSnap] = await Promise.all([tx.get(paymentRef), tx.get(enrollmentRef)]);
+    if (!freshPayment.exists || freshPayment.data().uid !== user.uid || !enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'The course enrollment could not be found.');
+    const currentPayment = freshPayment.data();
+    const enrollment = enrollmentSnap.data();
+    if (currentPayment.status === 'paid' && enrollment.status === 'active' && enrollment.paymentStatus === 'paid') {
+      alreadyPaid = true;
+      return;
+    }
+    if (!['created', 'authorized', 'abandoned', 'expired'].includes(currentPayment.status)) throw fail(409, 'This payment order is no longer available. Refresh your course dashboard.');
+    if (enrollment.status === 'active' || ['paid', 'not_required'].includes(enrollment.paymentStatus)) throw fail(409, 'Course access has already been activated through another payment method. Contact Englishmates before paying again.');
+
+    const benefitSnapshot = enrollment.courseBenefitSnapshot;
+    const benefitRefs = benefitSnapshot ? recordedBenefitRefs(enrollment.uid, payment.enrollmentId) : null;
+    let benefitPatch = {};
+    if (benefitRefs) {
+      const [balanceSnap, grantSnap] = await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]);
+      benefitPatch = grantCourseBenefits(tx, enrollment.uid, payment.enrollmentId, benefitSnapshot, balanceSnap, grantSnap);
+    }
+    const capturedAt = admin.firestore.Timestamp.now();
+    const accessEndsAt = Number(enrollment.accessValidityDays || 0) > 0
+      ? admin.firestore.Timestamp.fromMillis(Date.now() + Number(enrollment.accessValidityDays) * 24 * 60 * 60 * 1000)
+      : null;
+    const updatedAt = now();
+    tx.update(paymentRef, { status: 'paid', paymentId, paidAt: capturedAt, verifiedAt: updatedAt, updatedAt });
+    tx.update(enrollmentRef, {
+      status: 'active', paymentStatus: 'paid', paymentMethod: 'razorpay', paymentId,
+      accessStartedAt: capturedAt, accessEndsAt, paidAt: capturedAt,
+      reviewedBy: 'Razorpay verification', reviewedAt: updatedAt, updatedAt,
+      ...benefitPatch
+    });
+    const notificationRef = col('userNotifications').doc();
+    tx.create(notificationRef, {
+      uid: enrollment.uid, type: 'payment', title: 'Razorpay payment confirmed',
+      message: 'Your payment for ' + clean(enrollment.courseName, 140) + ' was verified. Course access is now active.',
+      read: false, createdAt: updatedAt
+    });
+    const auditRef = col('adminLogs').doc();
+    tx.create(auditRef, {
+      actorUid: user.uid, actorEmail: user.email, action: 'verify-razorpay-course-payment',
+      enrollmentId: payment.enrollmentId, paymentId: paymentRef.id, razorpayPaymentId: paymentId,
+      amountPaise: Number(payment.amountPaise), createdAt: updatedAt
+    });
+  });
+  return { alreadyPaid, enrollmentId: payment.enrollmentId };
+}
+
 async function handle(event) {
   if (event.httpMethod === 'OPTIONS') return cors.options(event);
   if (event.httpMethod !== 'POST') return response(event, 405, { ok: false, error: 'POST required.' });
@@ -689,8 +766,8 @@ async function handle(event) {
       ]);
       const payments = paymentSnap.docs.map(d => {
         const p = d.data();
-        return { id: d.id, enrollmentId: p.enrollmentId, courseName: clean(p.courseName, 140), amountPaise: Number(p.amountPaise || 0), status: clean(p.status, 30), utr: clean(p.utr, 40), createdAt: timestampValue(p.createdAt), updatedAt: timestampValue(p.updatedAt) };
-      }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        return { id: d.id, enrollmentId: p.enrollmentId, courseName: clean(p.courseName, 140), amountPaise: Number(p.amountPaise || 0), status: clean(p.status, 30), method: clean(p.method, 30), provider: clean(p.provider, 30), orderId: clean(p.orderId, 100), expiresAtMs: Number(p.expiresAtMs || 0), utr: clean(p.utr, 40), createdAt: timestampValue(p.createdAt), updatedAt: timestampValue(p.updatedAt) };
+      }).sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
       const notifications = notificationSnap.docs.map(serialize).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       return response(event, 200, { ok: true, profile, enrollments, payments, notifications });
     }
@@ -744,26 +821,16 @@ async function handle(event) {
       const p = publicCourse(course.id, course.data, course.source);
       if (p.status !== 'published') throw fail(400, 'This course is not open for enrollment.');
       const amount = priceFromCourse(course.data);
+      if (!Number.isFinite(amount) || amount <= 0) throw fail(400, 'This course needs a confirmed fee before registration can continue. Contact Englishmates.');
       if (p.enrollmentDeadline && /^\d{4}-\d{2}-\d{2}$/.test(p.enrollmentDeadline) && p.enrollmentDeadline < new Date().toISOString().slice(0, 10)) throw fail(400, 'Enrollment for this course has closed.');
       const profile = await ensureProfile(user.uid, user, { name, phone, qualification, city, state });
       const enrollmentId = crypto.createHash('sha256').update(user.uid + ':' + courseId).digest('hex').slice(0, 40);
       const ref = col('enrollments').doc(enrollmentId);
       const recordedBenefits = p.courseMode === 'recorded' && p.courseTier ? p.benefits : null;
-      const benefitRefs = recordedBenefits ? recordedBenefitRefs(user.uid, enrollmentId) : null;
       let alreadyExists = false;
       await db().runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (snap.exists) { alreadyExists = true; return; }
-        const free = amount === 0;
-        let benefitPatch = {};
-        if (free && benefitRefs) {
-          const [balanceSnap, grantSnap] = await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]);
-          benefitPatch = grantCourseBenefits(tx, user.uid, enrollmentId, recordedBenefits, balanceSnap, grantSnap);
-        }
-        const activatedAt = free ? admin.firestore.Timestamp.now() : null;
-        const accessEndsAt = free && p.accessValidityDays > 0
-          ? admin.firestore.Timestamp.fromMillis(Date.now() + p.accessValidityDays * 24 * 60 * 60 * 1000)
-          : null;
         const data = {
           uid: user.uid, studentId: profile.studentId, studentName: name,
           email: String(user.email).toLowerCase(), phone, qualification, city, state,
@@ -771,11 +838,9 @@ async function handle(event) {
           courseStartDate: p.startDate, courseEndDate: p.endDate, duration: p.duration,
         courseMode: p.courseMode, courseTier: p.courseTier, curriculumDays: p.curriculumDays,
           accessValidityDays: p.accessValidityDays, courseBenefitSnapshot: recordedBenefits,
-          ...(free ? { accessStartedAt: activatedAt, accessEndsAt } : {}),
           amountPaise: amount, totalLessons: Number(p.lectureCount || 0), completedLessons: 0,
-          paymentStatus: free ? 'not_required' : 'unpaid',
-          status: free ? 'active' : 'pending_payment',
-          createdAt: now(), updatedAt: now(), ...benefitPatch
+          paymentStatus: 'unpaid', status: 'pending_payment',
+          createdAt: now(), updatedAt: now()
         };
         tx.create(ref, data);
       });
@@ -784,48 +849,206 @@ async function handle(event) {
     }
 
     if (action === 'create-payment') {
+      await userFromEvent(event);
+      throw fail(410, 'Manual UPI course checkout has been replaced by Razorpay. Use the Razorpay payment button on your dashboard.');
+    }
+
+    if (action === 'create-razorpay-order') {
       const user = await userFromEvent(event);
       const enrollmentId = clean(body.enrollmentId, 100);
-      const ref = col('enrollments').doc(enrollmentId);
-      const snap = await ref.get();
-      if (!snap.exists || snap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
-      const enrollment = snap.data();
-      if (enrollment.status === 'active') return response(event, 200, { ok: true, alreadyPaid: true });
-      if (Number(enrollment.amountPaise || 0) <= 0) throw fail(400, 'This enrollment does not require payment.');
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(enrollmentId)) throw fail(400, 'Choose a valid course enrollment.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const enrollmentSnap = await enrollmentRef.get();
+      if (!enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+      const enrollment = enrollmentSnap.data();
+      if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') return response(event, 200, { ok: true, alreadyPaid: true });
+      if (enrollment.status !== 'pending_payment' || enrollment.paymentStatus === 'under_review') throw fail(409, 'This course is not waiting for a Razorpay payment. Refresh your dashboard.');
+      const amountPaise = Math.round(Number(enrollment.amountPaise || 0));
+      if (amountPaise <= 0) throw fail(400, 'A confirmed course fee is required before payment.');
+      if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) throw fail(503, 'Razorpay course checkout is not configured for this deployment.');
+
       const prior = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
-      const waiting = prior.docs.find(d => ['created', 'under_review', 'paid'].includes(d.data().status));
-      if (waiting) return response(event, 200, { ok: true, payment: serialize(waiting) });
-      const paymentRef = col('payments').doc();
-      const payment = {
+      const pendingReview = prior.docs.find(doc => doc.data().status === 'under_review');
+      if (pendingReview) throw fail(409, 'A payment proof is already awaiting admin review.');
+      const priorOrders = prior.docs
+        .filter(doc => doc.data().method === 'razorpay' && ['created','authorized','abandoned'].includes(doc.data().status))
+        .sort((a, b) => Date.parse(timestampValue(b.data().createdAt) || '') - Date.parse(timestampValue(a.data().createdAt) || ''));
+      for (const openOrder of priorOrders) {
+        const payment = openOrder.data();
+        const orderPayments = await razorpayRequest('/orders/' + encodeURIComponent(openOrder.id) + '/payments');
+        const captured = (orderPayments.items || []).find(item => item.order_id === openOrder.id && Number(item.amount) === amountPaise && item.currency === 'INR' && item.status === 'captured');
+        if (captured) {
+          await activateRazorpayEnrollment(user, openOrder.ref, captured.id, captured);
+          return response(event, 200, { ok: true, alreadyPaid: true });
+        }
+        const authorized = (orderPayments.items || []).some(item => item.order_id === openOrder.id && item.status === 'authorized');
+        if (authorized) {
+          await openOrder.ref.set({ status: 'authorized', updatedAt: now() }, { merge: true });
+          throw fail(409, 'Razorpay has authorized a payment and is confirming it. Check your course dashboard again shortly.');
+        }
+        if (Number(payment.expiresAtMs || 0) > Date.now()) {
+          await openOrder.ref.set({ status: 'created', updatedAt: now() }, { merge: true });
+          return response(event, 200, {
+            ok: true, keyId: process.env.RAZORPAY_KEY_ID, orderId: openOrder.id,
+            amount: amountPaise, currency: 'INR', courseName: enrollment.courseName,
+            studentName: enrollment.studentName, email: user.email, expiresAtMs: payment.expiresAtMs
+          });
+        }
+        await openOrder.ref.set({ status: 'expired', updatedAt: now() }, { merge: true });
+      }
+
+      const expiresAtMs = Date.now() + 15 * 60 * 1000;
+      const order = await razorpayRequest('/orders', 'POST', {
+        amount: amountPaise, currency: 'INR',
+        receipt: 'lms-' + enrollmentId.slice(0, 18) + '-' + crypto.randomBytes(6).toString('hex'),
+        expire_by: Math.floor(expiresAtMs / 1000),
+        notes: { uid: user.uid, enrollmentId, courseId: enrollment.courseId, product: 'englishmates-course-enrollment' }
+      });
+      if (!order.id || Number(order.amount) !== amountPaise || order.currency !== 'INR') throw fail(502, 'Razorpay returned an invalid course payment order.');
+      await col('payments').doc(order.id).create({
         enrollmentId, uid: user.uid, courseId: enrollment.courseId,
-        courseName: enrollment.courseName, amountPaise: enrollment.amountPaise,
-        currency: 'INR', method: 'manual_upi', status: 'created',
-        utr: '', proofPath: '', createdAt: now(), updatedAt: now()
-      };
-      await paymentRef.set(payment);
-      return response(event, 200, { ok: true, payment: Object.assign({ id: paymentRef.id }, payment) });
+        courseName: enrollment.courseName, amountPaise, currency: 'INR',
+        method: 'razorpay', provider: 'razorpay', orderId: order.id,
+        status: 'created', expiresAtMs, createdAt: now(), updatedAt: now()
+      });
+      return response(event, 201, {
+        ok: true, keyId: process.env.RAZORPAY_KEY_ID, orderId: order.id,
+        amount: order.amount, currency: order.currency,
+        courseName: enrollment.courseName, studentName: enrollment.studentName,
+        email: user.email, expiresAtMs
+      });
+    }
+
+    if (action === 'verify-razorpay-payment') {
+      const user = await userFromEvent(event);
+      const orderId = clean(body.razorpay_order_id, 100);
+      const paymentId = clean(body.razorpay_payment_id, 100);
+      const signature = clean(body.razorpay_signature, 100);
+      if (!orderId || !paymentId || !signature) throw fail(400, 'Razorpay payment verification details are incomplete.');
+      const paymentRef = col('payments').doc(orderId);
+      const saved = await paymentRef.get();
+      if (!saved.exists || saved.data().uid !== user.uid || saved.data().method !== 'razorpay' || saved.data().provider !== 'razorpay') throw fail(403, 'This Razorpay order does not belong to your account.');
+      const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '').update(orderId + '|' + paymentId).digest('hex');
+      if (!safeEqualHex(signature, expected)) throw fail(400, 'Razorpay signature verification failed.');
+      const remote = await razorpayRequest('/payments/' + encodeURIComponent(paymentId));
+      const result = await activateRazorpayEnrollment(user, paymentRef, paymentId, remote);
+      return response(event, 200, { ok: true, alreadyPaid: result.alreadyPaid, enrollmentId: result.enrollmentId });
+    }
+
+    if (action === 'reconcile-razorpay-payment') {
+      const user = await userFromEvent(event);
+      const orderId = clean(body.orderId, 100);
+      if (!orderId) throw fail(400, 'Choose a Razorpay order to check.');
+      const paymentRef = col('payments').doc(orderId);
+      const saved = await paymentRef.get();
+      if (!saved.exists || saved.data().uid !== user.uid || saved.data().method !== 'razorpay' || saved.data().provider !== 'razorpay') throw fail(404, 'Razorpay course order not found.');
+      if (saved.data().status === 'paid') return response(event, 200, { ok: true, paid: true });
+      const orderPayments = await razorpayRequest('/orders/' + encodeURIComponent(orderId) + '/payments');
+      const captured = (orderPayments.items || []).find(item => item.order_id === orderId && Number(item.amount) === Number(saved.data().amountPaise) && item.currency === 'INR' && item.status === 'captured');
+      if (!captured) {
+        const authorized = (orderPayments.items || []).some(item => item.order_id === orderId && item.status === 'authorized');
+        const expired = Number(saved.data().expiresAtMs || 0) > 0 && Number(saved.data().expiresAtMs) <= Date.now();
+        if (authorized) await paymentRef.set({ status: 'authorized', updatedAt: now() }, { merge: true });
+        else if (expired) await paymentRef.set({ status: 'expired', updatedAt: now() }, { merge: true });
+        return response(event, 200, { ok: true, paid: false, authorized, message: authorized ? 'Razorpay payment is authorized and awaiting capture confirmation.' : 'No captured Razorpay payment was found for this order yet.' });
+      }
+      const result = await activateRazorpayEnrollment(user, paymentRef, captured.id, captured);
+      return response(event, 200, { ok: true, paid: true, alreadyPaid: result.alreadyPaid });
+    }
+
+    if (action === 'abandon-razorpay-order') {
+      const user = await userFromEvent(event);
+      const orderId = clean(body.orderId, 100);
+      if (!orderId) throw fail(400, 'Payment order not found.');
+      const paymentRef = col('payments').doc(orderId);
+      const saved = await paymentRef.get();
+      if (!saved.exists || saved.data().uid !== user.uid || saved.data().method !== 'razorpay') throw fail(404, 'Razorpay course order not found.');
+      if (saved.data().status === 'paid') return response(event, 200, { ok: true, paid: true });
+      const orderPayments = await razorpayRequest('/orders/' + encodeURIComponent(orderId) + '/payments');
+      const captured = (orderPayments.items || []).find(item => item.order_id === orderId && Number(item.amount) === Number(saved.data().amountPaise) && item.currency === 'INR' && item.status === 'captured');
+      if (captured) {
+        await activateRazorpayEnrollment(user, paymentRef, captured.id, captured);
+        return response(event, 200, { ok: true, paid: true });
+      }
+      const authorized = (orderPayments.items || []).some(item => item.order_id === orderId && item.status === 'authorized');
+      if (authorized) {
+        await paymentRef.set({ status: 'authorized', updatedAt: now() }, { merge: true });
+        return response(event, 200, { ok: true, authorized: true });
+      }
+      await db().runTransaction(async tx => {
+        const fresh = await tx.get(paymentRef);
+        if (fresh.exists && fresh.data().uid === user.uid && ['created','authorized'].includes(fresh.data().status)) {
+          const nextStatus = Number(fresh.data().expiresAtMs || 0) > 0 && Number(fresh.data().expiresAtMs) <= Date.now() ? 'expired' : 'abandoned';
+          tx.update(paymentRef, { status: nextStatus, updatedAt: now() });
+        }
+      });
+      return response(event, 200, { ok: true, abandoned: true });
+    }
+
+    if (action === 'request-cash-approval') {
+      const user = await userFromEvent(event);
+      const enrollmentId = clean(body.enrollmentId, 120);
+      if (!/^[A-Za-z0-9_-]{1,120}$/.test(enrollmentId)) throw fail(400, 'Choose a valid course enrollment.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const enrollmentSnap = await enrollmentRef.get();
+      if (!enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+      const enrollment = enrollmentSnap.data();
+      if (Number(enrollment.amountPaise || 0) <= 0) throw fail(400, 'This course does not have a payable fee.');
+      if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') return response(event, 200, { ok: true, alreadyPaid: true });
+      if (!['pending_payment','pending_review'].includes(enrollment.status)) throw fail(409, 'This course is not waiting for payment approval.');
+
+      const existingPayments = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
+      if (existingPayments.docs.some(doc => doc.data().status === 'under_review' && !(doc.data().method === 'cash' && doc.id === 'cashreview_' + enrollmentId))) {
+        throw fail(409, 'Another payment is already waiting for review.');
+      }
+      for (const paymentDoc of existingPayments.docs) {
+        const payment = paymentDoc.data();
+        if (payment.method !== 'razorpay' || !['created','authorized','abandoned','expired'].includes(payment.status)) continue;
+        const orderPayments = await razorpayRequest('/orders/' + encodeURIComponent(paymentDoc.id) + '/payments');
+        const captured = (orderPayments.items || []).find(item => item.order_id === paymentDoc.id && Number(item.amount) === Number(payment.amountPaise) && item.currency === 'INR' && item.status === 'captured');
+        if (captured) {
+          await activateRazorpayEnrollment(user, paymentDoc.ref, captured.id, captured);
+          return response(event, 200, { ok: true, alreadyPaid: true });
+        }
+        const authorized = (orderPayments.items || []).some(item => item.order_id === paymentDoc.id && item.status === 'authorized');
+        if (authorized) {
+          await paymentDoc.ref.set({ status: 'authorized', updatedAt: now() }, { merge: true });
+          throw fail(409, 'Razorpay is still confirming a payment. Cash approval must wait until that payment is resolved.');
+        }
+        if (!Number(payment.expiresAtMs || 0) || Number(payment.expiresAtMs) > Date.now()) throw fail(409, 'A Razorpay checkout is still open. Finish or wait for it to expire before requesting cash approval.');
+        await paymentDoc.ref.set({ status: 'expired', updatedAt: now() }, { merge: true });
+      }
+
+      const cashPaymentRef = col('payments').doc('cashreview_' + enrollmentId);
+      let requestResult = { alreadyRequested: false, alreadyPaid: false };
+      await db().runTransaction(async tx => {
+        const [freshEnrollment, cashPayment, paymentRows] = await Promise.all([
+          tx.get(enrollmentRef), tx.get(cashPaymentRef),
+          tx.get(col('payments').where('enrollmentId', '==', enrollmentId).limit(20))
+        ]);
+        if (!freshEnrollment.exists || freshEnrollment.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+        if (freshEnrollment.data().status === 'active' && freshEnrollment.data().paymentStatus === 'paid') { requestResult.alreadyPaid = true; return; }
+        if (!['pending_payment','pending_review'].includes(freshEnrollment.data().status)) throw fail(409, 'This course is not waiting for payment approval.');
+        if (cashPayment.exists && cashPayment.data().method === 'cash' && cashPayment.data().status === 'under_review') { requestResult.alreadyRequested = true; return; }
+        if (paymentRows.docs.some(doc => doc.data().status === 'paid')) throw fail(409, 'A payment is already recorded for this course.');
+        if (paymentRows.docs.some(doc => doc.data().status === 'under_review' && !(doc.data().method === 'cash' && doc.id === cashPaymentRef.id))) throw fail(409, 'Another payment is already waiting for review.');
+        if (paymentRows.docs.some(doc => doc.data().method === 'razorpay' && (['created','authorized'].includes(doc.data().status) || (['abandoned','expired'].includes(doc.data().status) && Number(doc.data().expiresAtMs || 0) > Date.now())))) throw fail(409, 'A Razorpay payment is still open or awaiting confirmation.');
+        const paymentTime = now();
+        tx.set(cashPaymentRef, {
+          enrollmentId, uid: user.uid, courseId: freshEnrollment.data().courseId,
+          courseName: freshEnrollment.data().courseName, amountPaise: Number(freshEnrollment.data().amountPaise),
+          currency: 'INR', method: 'cash', provider: 'manual', status: 'under_review',
+          utr: '', proofPath: '', createdAt: cashPayment.exists ? cashPayment.data().createdAt : paymentTime,
+          updatedAt: paymentTime, studentRequestedAt: paymentTime
+        }, { merge: true });
+        tx.update(enrollmentRef, { status: 'pending_review', paymentStatus: 'under_review', paymentMethod: 'cash', updatedAt: paymentTime });
+      });
+      return response(event, 200, { ok: true, ...requestResult, message: requestResult.alreadyPaid ? 'Your course is already active.' : requestResult.alreadyRequested ? 'Your cash payment is already waiting for admin approval.' : 'Cash payment submitted for admin approval.' });
     }
 
     if (action === 'upload-payment-proof') {
-      const user = await userFromEvent(event);
-      const paymentId = clean(body.paymentId, 120);
-      const fileName = clean(body.fileName, 100).replace(/[^A-Za-z0-9._-]/g, '_') || 'proof.png';
-      const contentType = clean(body.contentType, 80).toLowerCase();
-      const encoded = String(body.base64 || '');
-      if (!paymentId || !['image/jpeg', 'image/png', 'image/webp'].includes(contentType) || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw fail(400, 'Upload a JPEG, PNG or WebP payment image.');
-      const paymentRef = col('payments').doc(paymentId);
-      const paymentSnap = await paymentRef.get();
-      if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid || paymentSnap.data().status !== 'created') throw fail(404, 'Payment request not found.');
-      const bytes = Buffer.from(encoded, 'base64');
-      if (!bytes.length || bytes.length > 3 * 1024 * 1024) throw fail(413, 'Payment proof must be 3 MB or smaller.');
-      if (!validImageBytes(bytes, contentType)) throw fail(400, 'The uploaded file is not a valid image.');
-      const proofPath = proofRoot + '/' + user.uid + '/' + paymentId + '/' + fileName;
-      await admin.storage().bucket().file(proofPath).save(bytes, {
-        resumable: false,
-        metadata: { contentType, cacheControl: 'private, max-age=0, no-transform' }
-      });
-      await paymentRef.set({ proofPath, updatedAt: now() }, { merge: true });
-      return response(event, 200, { ok: true, proofPath });
+      await userFromEvent(event);
+      throw fail(410, 'Course payments must use Razorpay. If you paid cash, request admin approval from your student dashboard.');
     }
 
     if (action === 'payment-proof-url') {
@@ -869,28 +1092,8 @@ async function handle(event) {
     }
 
     if (action === 'submit-payment') {
-      const user = await userFromEvent(event);
-      const paymentId = clean(body.paymentId, 120);
-      const utr = clean(body.utr, 40).replace(/\s/g, '');
-      const proofPath = clean(body.proofPath, 500);
-      if (!paymentId || !/^[A-Za-z0-9-]{6,40}$/.test(utr)) throw fail(400, 'Enter a valid UTR or transaction reference.');
-      const paymentRef = col('payments').doc(paymentId);
-      const paymentSnap = await paymentRef.get();
-      if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid) throw fail(404, 'Payment request not found.');
-      const expectedPrefix = proofRoot + '/' + user.uid + '/' + paymentId + '/';
-      if (!proofPath.startsWith(expectedPrefix)) throw fail(400, 'Upload the payment screenshot using this form.');
-      const exists = await admin.storage().bucket().file(proofPath).exists();
-      if (!exists[0]) throw fail(400, 'Payment screenshot upload was not found. Please upload it again.');
-      if (paymentSnap.data().status !== 'created') throw fail(409, 'This payment is already awaiting review.');
-      await db().runTransaction(async tx => {
-        const fresh = await tx.get(paymentRef);
-        if (!fresh.exists || fresh.data().uid !== user.uid || fresh.data().status !== 'created') throw fail(409, 'This payment is already awaiting review.');
-        tx.update(paymentRef, { utr, proofPath, status: 'under_review', updatedAt: now() });
-        tx.update(col('enrollments').doc(fresh.data().enrollmentId), {
-          status: 'pending_review', paymentStatus: 'under_review', updatedAt: now()
-        });
-      });
-      return response(event, 200, { ok: true, message: 'Payment details sent to the admin for review.' });
+      await userFromEvent(event);
+      throw fail(410, 'Course payments must use Razorpay. If you paid cash, request admin approval from your student dashboard.');
     }
 
     if (action === 'public-lessons') {
@@ -1566,6 +1769,108 @@ async function handle(event) {
       return response(event, 200, { ok: true });
     }
 
+    if (action === 'record-cash-payment') {
+      const actor = await requireAdmin(event);
+      const enrollmentId = clean(body.enrollmentId, 120);
+      if (!/^[A-Za-z0-9_-]{1,120}$/.test(enrollmentId)) throw fail(400, 'Choose a valid enrollment.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const cashPaymentRef = col('payments').doc('cash_' + enrollmentId);
+      const beforeCash = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
+      for (const paymentDoc of beforeCash.docs) {
+        const payment = paymentDoc.data();
+        if (payment.method !== 'razorpay' || !['created','authorized','abandoned','expired'].includes(payment.status)) continue;
+        const orderPayments = await razorpayRequest('/orders/' + encodeURIComponent(paymentDoc.id) + '/payments');
+        const captured = (orderPayments.items || []).find(item => item.order_id === paymentDoc.id && Number(item.amount) === Number(payment.amountPaise) && item.currency === 'INR' && item.status === 'captured');
+        if (captured) {
+          await activateRazorpayEnrollment({ uid: payment.uid, email: payment.email || '' }, paymentDoc.ref, captured.id, captured);
+          throw fail(409, 'Razorpay payment was confirmed and course access is active. Cash was not recorded.');
+        }
+        const authorized = (orderPayments.items || []).some(item => item.order_id === paymentDoc.id && item.status === 'authorized');
+        if (authorized) {
+          await paymentDoc.ref.set({ status: 'authorized', updatedAt: now() }, { merge: true });
+          throw fail(409, 'Razorpay is still confirming this payment. Cash cannot be recorded until it is resolved.');
+        }
+        if (!Number(payment.expiresAtMs || 0) || Number(payment.expiresAtMs) > Date.now()) throw fail(409, 'A Razorpay checkout is still open. Wait for it to expire or finish before recording cash.');
+        await paymentDoc.ref.set({ status: 'expired', updatedAt: now() }, { merge: true });
+      }
+      let result = { alreadyRecorded: false };
+      await db().runTransaction(async tx => {
+        const [enrollmentSnap, cashPaymentSnap] = await Promise.all([
+          tx.get(enrollmentRef), tx.get(cashPaymentRef)
+        ]);
+        if (!enrollmentSnap.exists) throw fail(404, 'Enrollment not found.');
+        const enrollment = enrollmentSnap.data();
+        if (cashPaymentSnap.exists) {
+          if (cashPaymentSnap.data().method === 'cash' && cashPaymentSnap.data().status === 'paid' && enrollment.status === 'active') {
+            result = { alreadyRecorded: true };
+            return;
+          }
+          throw fail(409, 'A cash payment record already exists for this enrollment. Review it before making another change.');
+        }
+        if (Number(enrollment.amountPaise || 0) <= 0) throw fail(400, 'This enrollment has no fee to record as cash.');
+        if (enrollment.paymentStatus === 'paid' || enrollment.paymentStatus === 'not_required' || enrollment.status === 'active') {
+          throw fail(409, 'This enrollment is already active or paid.');
+        }
+
+        const existingPayments = await tx.get(col('payments').where('enrollmentId', '==', enrollmentId).limit(20));
+        if (existingPayments.docs.some(doc => doc.data().status === 'paid')) {
+          throw fail(409, 'A payment is already recorded as paid for this enrollment.');
+        }
+        if (existingPayments.docs.some(doc => doc.data().status === 'under_review')) {
+          throw fail(409, 'A UPI payment proof is awaiting review. Review it before recording a cash payment.');
+        }
+        if (existingPayments.docs.some(doc => doc.data().method === 'razorpay' && (['created','authorized'].includes(doc.data().status) || (doc.data().status === 'abandoned' && Number(doc.data().expiresAtMs || 0) > Date.now())))) {
+          throw fail(409, 'A Razorpay payment is still open or awaiting confirmation. Check it before recording cash.');
+        }
+
+        const benefitSnapshot = enrollment.courseBenefitSnapshot;
+        const benefitRefs = benefitSnapshot ? recordedBenefitRefs(enrollment.uid, enrollmentId) : null;
+        let benefitPatch = {};
+        if (benefitRefs) {
+          const [balanceSnap, grantSnap] = await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]);
+          benefitPatch = grantCourseBenefits(tx, enrollment.uid, enrollmentId, benefitSnapshot, balanceSnap, grantSnap);
+        }
+        const activatedAt = admin.firestore.Timestamp.now();
+        const accessEndsAt = Number(enrollment.accessValidityDays || 0) > 0
+          ? admin.firestore.Timestamp.fromMillis(Date.now() + Number(enrollment.accessValidityDays) * 24 * 60 * 60 * 1000)
+          : null;
+        const paymentTime = now();
+        existingPayments.docs.filter(doc => doc.data().status === 'created').forEach(doc => {
+          tx.update(doc.ref, {
+            status: 'cancelled', reviewedBy: actor.email,
+            reviewNote: 'Replaced by an administrator-recorded cash payment.',
+            reviewedAt: paymentTime, updatedAt: paymentTime
+          });
+        });
+        tx.create(cashPaymentRef, {
+          enrollmentId, uid: enrollment.uid, courseId: enrollment.courseId,
+          courseName: enrollment.courseName, amountPaise: Number(enrollment.amountPaise),
+          currency: 'INR', method: 'cash', status: 'paid', utr: '', proofPath: '',
+          createdAt: paymentTime, updatedAt: paymentTime, paidAt: activatedAt,
+          reviewedAt: paymentTime, reviewedBy: actor.email
+        });
+        tx.update(enrollmentRef, {
+          status: 'active', paymentStatus: 'paid', paymentMethod: 'cash',
+          accessStartedAt: activatedAt, accessEndsAt, paidAt: activatedAt,
+          reviewedBy: actor.email, reviewedAt: paymentTime, updatedAt: paymentTime,
+          ...benefitPatch
+        });
+        const notificationRef = col('userNotifications').doc();
+        tx.create(notificationRef, {
+          uid: enrollment.uid, type: 'payment',
+          title: 'Cash payment recorded',
+          message: 'Your cash payment for ' + clean(enrollment.courseName, 140) + ' was recorded. Course access is now active.',
+          read: false, createdAt: paymentTime
+        });
+        const auditRef = col('adminLogs').doc();
+        tx.create(auditRef, {
+          actorUid: actor.uid, actorEmail: actor.email, action: 'record-cash-payment',
+          enrollmentId, paymentId: cashPaymentRef.id, amountPaise: Number(enrollment.amountPaise), createdAt: paymentTime
+        });
+      });
+      return response(event, 200, { ok: true, alreadyRecorded: result.alreadyRecorded });
+    }
+
     if (action === 'review-payment') {
       const actor = await requireAdmin(event);
       const paymentId = clean(body.paymentId, 120);
@@ -1595,11 +1900,13 @@ async function handle(event) {
           ? admin.firestore.Timestamp.fromMillis(Date.now() + Number(enrollment.accessValidityDays) * 24 * 60 * 60 * 1000)
           : null;
         tx.update(paymentRef, {
-          status: nextPayment, reviewedBy: actor.email, reviewedAt: now(), reviewNote: clean(body.note, 500), updatedAt: now()
+          status: nextPayment, reviewedBy: actor.email, reviewedAt: now(), reviewNote: clean(body.note, 500), updatedAt: now(),
+          ...(approved ? { paidAt: activatedAt } : {})
         });
         tx.update(enrollmentRef, {
           paymentStatus: nextPayment,
           status: approved ? 'active' : 'pending_payment',
+          ...(approved ? { paymentMethod: payment.method === 'cash' ? 'cash' : payment.method === 'razorpay' ? 'razorpay' : 'upi', paidAt: activatedAt } : {}),
           ...(approved ? { accessStartedAt: activatedAt, accessEndsAt } : {}),
           ...benefitPatch,
           reviewedBy: actor.email, reviewedAt: now(), updatedAt: now()

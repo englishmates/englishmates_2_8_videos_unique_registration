@@ -30,15 +30,15 @@ async function sendAdminPush(data, isPreview) {
     const tokens = snap.docs.map(d => d.data().token).filter(Boolean);
     if (!tokens.length) return { sent: 0 };
 
-    const title = 'New Englishmates Registration';
-    const body = `${data.name} joined ${data.course}${data.fee ? ` • ${data.fee}` : ''}`;
+    const title = 'New Englishmates Course Enquiry';
+    const body = `${data.name} asked about ${data.course}${data.fee ? ` • ${data.fee}` : ''}`;
     const response = await admin.messaging().sendEachForMulticast({
       tokens,
       notification: { title, body },
       data: {
         title,
         body,
-        course: String(data.course || ''),
+      course: String(data.course || ''),
         fee: String(data.fee || ''),
         admissionDate: String(data.admissionDate || '')
       },
@@ -121,7 +121,7 @@ exports.handler = async (event) => {
       db.collection('students' + suffix).where('phone', '==', phone).limit(1).get()
     ]);
     if (!leadSnap.empty || !studentSnap.empty) {
-      return { statusCode: 409, body: JSON.stringify({ ok: false, duplicate: true, message: 'You are already registered.' }) };
+      return { statusCode: 409, body: JSON.stringify({ ok: false, duplicate: true, message: studentSnap.empty ? 'You have already sent an enquiry with this mobile number.' : 'A student record already exists for this mobile number.' }) };
     }
 
     // Atomic lock: two simultaneous submissions with the same phone cannot both succeed.
@@ -141,38 +141,36 @@ exports.handler = async (event) => {
       course: canonicalCourse,
       courseId: courseDoc.id || courseId || '',
       goal: String(body.goal || '').trim(),
-      txnId: String(body.txnId || '').trim(),
       profileUrl: String(body.profileUrl || ''),
       fee: officialFee,
       admissionDate: now,
-      paymentStatus: body.txnId ? 'Paid / Registered' : 'Pending',
-      status: body.txnId ? 'Enrolled' : 'Enquiry',
+      paymentStatus: 'Not paid — enquiry only',
+      status: 'Enquiry',
       registrationId: lockId,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
     const leadRef = await db.collection('leads' + suffix).add(data);
-    await db.collection('students' + suffix).add({ ...data, leadId: leadRef.id });
-
-    // Keep the lock with the final registration record for auditability.
+    // A public enquiry is not a course registration. Only the authenticated LMS
+    // payment flow may create an enrollment or grant access.
     await lockRef.set({ leadId: leadRef.id, completedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
 
     const push = await sendAdminPush(data, suffix !== '');
 
     return {
       statusCode: 200,
-      body: JSON.stringify({ ok: true, duplicate: false, message: 'Registration successful.', notificationSent: push.sent || 0, meetLink: courseDoc.requiresMeetLink ? (process.env.GOOGLE_MEET_LINK || '') : '' })
+      body: JSON.stringify({ ok: true, duplicate: false, message: 'Enquiry received. This does not enroll the learner or unlock course access.', notificationSent: push.sent || 0 })
     };
   } catch (err) {
     console.error('Admission submission failed:', err);
     if (err && err.code === 6) {
-      return { statusCode: 409, body: JSON.stringify({ ok: false, duplicate: true, message: 'You are already registered.' }) };
+      return { statusCode: 409, body: JSON.stringify({ ok: false, duplicate: true, message: 'You have already sent an enquiry with this mobile number.' }) };
     }
     if (lockRef) {
       try { await lockRef.delete(); } catch (cleanupErr) { console.error('Lock cleanup failed:', cleanupErr); }
     }
-    return { statusCode: 500, body: JSON.stringify({ ok: false, error: 'Registration could not be completed right now.' }) };
+    return { statusCode: 500, body: JSON.stringify({ ok: false, error: 'Course enquiry could not be sent right now.' }) };
   }
 };
 

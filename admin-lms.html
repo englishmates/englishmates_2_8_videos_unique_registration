@@ -120,7 +120,7 @@
 <h2 class="text-xl font-black">Send course announcement</h2><p class="muted text-sm mt-1">Send an update to students with active access for one course.</p><form id="announcementForm" class="grid gap-3 mt-4"><select name="courseId" id="announcementCourse" required class="field rounded-xl px-3 py-3"><option value="">Choose a course</option></select><input name="title" required maxlength="140" placeholder="Announcement title" class="field rounded-xl px-3 py-3"><textarea name="message" required minlength="5" maxlength="600" rows="3" placeholder="Announcement message" class="field rounded-xl px-3 py-3"></textarea><button class="btn rounded-xl px-5 py-3 font-bold">Send announcement</button></form>
 </section>
 <section id="adminPanelEnrollments" data-admin-panel="enrollments" role="tabpanel" aria-labelledby="adminTabEnrollments" class="hidden panel rounded-2xl p-5 md:p-6">
-<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access. Review buttons appear after the learner submits payment details.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
+<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Razorpay payments activate after verification. Approve a learner’s cash request or record cash received in person to activate course access.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
 <p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
 <section id="adminPanelSite" data-admin-panel="site" role="tabpanel" aria-labelledby="adminTabSite" class="hidden panel rounded-2xl p-5 md:p-6">
@@ -347,10 +347,14 @@ document.addEventListener('DOMContentLoaded', function () {
     $('enrollmentList').innerHTML = data.enrollments.length ? '<table class="w-full text-sm"><thead><tr class="text-left muted border-b border-white/10"><th class="p-2">Student / course</th><th class="p-2">Status</th><th class="p-2">Progress</th><th class="p-2">Payment</th><th class="p-2">Review</th></tr></thead><tbody>' + data.enrollments.map(e => {
       const p = payments[e.id];
       const proof = p && p.proofPath ? '<button data-proof="' + LMS.escape(p.id) + '" class="text-violet-300 underline">View proof</button>' : '';
-      const reviewActions = p && p.status === 'under_review' ? '<button type="button" data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve payment</button><button type="button" data-review="reject" data-payment="' + LMS.escape(p.id) + '" class="text-rose-300 underline">Reject payment</button>' : p && p.status === 'created' ? '<span class="muted">Waiting for learner payment details</span>' : !p && ['pending_payment','pending_review'].includes(e.status) ? '<span class="muted">Waiting for learner payment details</span>' : '';
+      const reviewActions = p && p.status === 'under_review' ? '<button type="button" data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve payment</button><button type="button" data-review="reject" data-payment="' + LMS.escape(p.id) + '" class="text-rose-300 underline">Reject payment</button>' : p && p.method === 'razorpay' && ['created','authorized'].includes(p.status) ? '<span class="muted">Razorpay payment ' + LMS.escape(p.status === 'authorized' ? 'is being confirmed' : 'is awaiting checkout') + '</span>' : !p && ['pending_payment','pending_review'].includes(e.status) ? '<span class="muted">Waiting for learner payment details</span>' : '';
       const accessActions = e.status === 'active' ? '<button data-access="suspended" data-enrollment="' + LMS.escape(e.id) + '" class="text-amber-200 underline">Suspend access</button>' : (e.status === 'suspended' ? '<button data-access="active" data-enrollment="' + LMS.escape(e.id) + '" class="text-emerald-300 underline">Restore access</button>' : '');
-      const actions = reviewActions + accessActions;
-      return '<tr data-enrollment-row data-search="' + LMS.escape([e.studentName,e.email,e.phone,e.courseName].join(' ').toLowerCase()) + '" class="border-b border-white/5"><td class="p-2"><strong>' + LMS.escape(e.studentName) + '</strong><br><span class="muted">' + LMS.escape(e.email) + ' · ' + LMS.escape(e.phone) + ' · ' + LMS.escape(e.courseName) + '</span></td><td class="p-2">' + LMS.escape(String(e.status || '').replace(/_/g,' ')) + '</td><td class="p-2">' + (e.completedLessons || 0) + ' / ' + (e.totalLessons || 0) + ' · ' + (e.progressPercent || 0) + '%</td><td class="p-2">' + LMS.escape(String(e.paymentStatus || '').replace(/_/g,' ')) + '<br>' + (p ? LMS.formatMoney(p.amountPaise || 0) + ' · UTR ' + LMS.escape(p.utr || 'awaiting UTR') + '<br>' : '') + proof + '</td><td class="p-2">' + actions + '</td></tr>';
+      const razorpayOrderOpen = p && p.method === 'razorpay' && (['created','authorized'].includes(p.status) || (p.status === 'abandoned' && Number(p.expiresAtMs || 0) > Date.now()));
+      const canRecordCash = Number(e.amountPaise || 0) > 0 && ['pending_payment','pending_review'].includes(e.status) && !(p && ['under_review','paid'].includes(p.status)) && !razorpayOrderOpen;
+      const cashAction = canRecordCash ? '<button type="button" data-cash="' + LMS.escape(e.id) + '" class="block mt-1 text-emerald-300 underline">Record cash &amp; approve</button>' : '';
+      const paymentDetail = p ? LMS.formatMoney(p.amountPaise || 0) + ' · ' + (p.method === 'cash' ? (p.status === 'paid' ? 'Cash confirmed' : 'Cash awaiting approval') : p.method === 'razorpay' ? 'Razorpay' + (p.status === 'paid' ? ' confirmed' : '') : 'UTR ' + LMS.escape(p.utr || 'awaiting UTR')) + '<br>' : '';
+      const actions = reviewActions + cashAction + accessActions;
+      return '<tr data-enrollment-row data-search="' + LMS.escape([e.studentName,e.email,e.phone,e.courseName].join(' ').toLowerCase()) + '" class="border-b border-white/5"><td class="p-2"><strong>' + LMS.escape(e.studentName) + '</strong><br><span class="muted">' + LMS.escape(e.email) + ' · ' + LMS.escape(e.phone) + ' · ' + LMS.escape(e.courseName) + '</span></td><td class="p-2">' + LMS.escape(String(e.status || '').replace(/_/g,' ')) + '</td><td class="p-2">' + (e.completedLessons || 0) + ' / ' + (e.totalLessons || 0) + ' · ' + (e.progressPercent || 0) + '%</td><td class="p-2">' + LMS.escape(String(e.paymentStatus || '').replace(/_/g,' ')) + '<br>' + paymentDetail + proof + '</td><td class="p-2">' + actions + '</td></tr>';
     }).join('') + '</tbody></table>' : '<p class="muted text-sm">Enrollment requests will appear here.</p>';
     $('coursesList').querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => editCourse(button.dataset.edit)));
     $('coursesList').querySelectorAll('[data-archive]').forEach(button => button.addEventListener('click', async () => {
@@ -361,6 +365,27 @@ document.addEventListener('DOMContentLoaded', function () {
     $('enrollmentList').querySelectorAll('[data-access]').forEach(button => button.addEventListener('click', async () => {
       try { await LMS.api('set-enrollment-status', { enrollmentId: button.dataset.enrollment, status: button.dataset.access }); setMessage('Course access updated.', false); await load(); }
       catch (e) { setMessage(e.message, true); }
+    }));
+    $('enrollmentList').querySelectorAll('[data-cash]').forEach(button => button.addEventListener('click', async () => {
+      const enrollment = data.enrollments.find(item => item.id === button.dataset.cash);
+      if (!enrollment) return;
+      const amount = LMS.formatMoney(enrollment.amountPaise || 0);
+      if (!confirm('Confirm that you received ' + amount + ' in cash from ' + enrollment.studentName + ' for ' + enrollment.courseName + '? This records the payment and activates course access.')) return;
+      button.disabled = true;
+      button.textContent = 'Recording cash…';
+      setEnrollmentMessage('Recording cash payment and activating course access…', false);
+      try {
+        const result = await LMS.api('record-cash-payment', { enrollmentId: enrollment.id });
+        const message = result.alreadyRecorded ? 'Cash payment was already recorded; course access is active.' : 'Cash payment recorded; course access is now active.';
+        setEnrollmentMessage(message, false);
+        setMessage(message, false);
+        try { await load(); }
+        catch (refreshError) { setEnrollmentMessage(message + ' The list could not refresh; use “Refresh requests” to reload it.', true); }
+      } catch (error) {
+        setEnrollmentMessage('Could not record cash payment: ' + error.message, true);
+        button.disabled = false;
+        button.textContent = 'Record cash & approve';
+      }
     }));
     $('enrollmentList').querySelectorAll('[data-proof]').forEach(button => button.addEventListener('click', async () => {
       const proofWindow = window.open('about:blank', '_blank');

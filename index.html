@@ -370,7 +370,7 @@
         <div class="orb w-72 h-72 bg-violet-500/20 -right-20 -top-20"></div>
         <div class="relative grid md:grid-cols-[1fr_auto] gap-8 items-center">
           <div><span class="text-violet-300 text-xs font-extrabold uppercase tracking-[.2em]" data-site-copy="home.cta.eyebrow">Start here</span><h2 class="text-4xl md:text-5xl font-extrabold text-white mt-3" data-site-copy="home.cta.title">Ready to speak, learn & grow?</h2><p class="text-slate-400 mt-4 max-w-2xl" data-site-copy="home.cta.description">Book a demo, tell us your goal, and we’ll help you choose the right English or AI program.</p></div>
-          <button id="enrollBtn" class="btn-coral text-white font-extrabold px-8 py-4 rounded-xl whitespace-nowrap" data-site-copy="home.cta.buttonLabel">Register / Enquire</button>
+          <button id="enrollBtn" class="btn-coral text-white font-extrabold px-8 py-4 rounded-xl whitespace-nowrap" data-site-copy="home.cta.buttonLabel">Ask about a course</button>
         </div>
       </div>
     </section>
@@ -490,35 +490,23 @@
   <div id="enrollModal" class="hidden fixed inset-0 z-[100] modal-backdrop items-center justify-center p-4">
     <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto card rounded-3xl p-6 md:p-8 relative">
       <button class="closeModal absolute top-4 right-4 text-slate-400 hover:text-white" aria-label="Close"><i data-lucide="x"></i></button>
-      <div class="pr-8"><span class="text-rose-400 text-xs font-bold uppercase tracking-widest">Enquiry / Registration</span><h2 class="text-2xl font-extrabold text-white mt-2">Let's get you started.</h2><p class="text-sm text-slate-500 mt-2">Register once with your mobile number. Existing registrations cannot be submitted again.</p></div>
+      <div class="pr-8"><span class="text-rose-400 text-xs font-bold uppercase tracking-widest">Course enquiry</span><h2 class="text-2xl font-extrabold text-white mt-2">Let's get you started.</h2><p class="text-sm text-slate-500 mt-2">Ask us about a course. This enquiry does not register you or unlock course access.</p></div>
       <form id="enrollForm" class="space-y-4 mt-6">
         <input name="name" required placeholder="Full name" class="w-full p-3.5 rounded-xl bg-black/20 border border-white/10 text-white outline-none focus:border-violet-400">
         <input name="phone" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" class="w-full p-3.5 rounded-xl bg-black/20 border border-white/10 text-white outline-none focus:border-violet-400">
         <input name="email" type="email" placeholder="Email (optional)" class="w-full p-3.5 rounded-xl bg-black/20 border border-white/10 text-white outline-none focus:border-violet-400">
         <div class="rounded-xl border border-white/10 bg-white/[.03] p-4"><label class="text-xs text-slate-400 font-bold">Student profile photo (optional)</label><input id="studentPhoto" type="file" accept="image/*" class="w-full mt-2 text-xs text-slate-400"></div>
-        <select name="interest" id="courseSelect" class="w-full p-3.5 rounded-xl bg-[#10192b] border border-white/10 text-white outline-none">
-          
+        <select name="interest" id="courseSelect" required class="w-full p-3.5 rounded-xl bg-[#10192b] border border-white/10 text-white outline-none">
+          <option value="">Choose a course</option>
         </select>
         <div class="rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-3 flex items-center justify-between gap-3"><span class="text-sm text-slate-300">Course fee</span><strong id="selectedCourseFee" class="text-lg text-white">₹4,500</strong></div>
         <p id="onlineCourseNote" class="hidden text-xs leading-5 text-emerald-300">Online classes: Monday to Saturday, 30 minutes daily. Sunday holiday. Google Meet link will be shared after registration. Class time will be coordinated with enrolled students.</p>
         <textarea name="goal" placeholder="What do you want to improve? (optional)" class="w-full h-24 p-3.5 rounded-xl bg-black/20 border border-white/10 text-white outline-none resize-none"></textarea>
-        <div class="rounded-2xl border border-white/10 bg-white/[.03] p-4 text-center">
-          <div class="text-xs font-bold uppercase tracking-widest text-blue-400">Payment for paid enrollment</div>
-          <a href="1000470557.png" download="Englishmates-PhonePe-Payment-QR.png" class="block mx-auto w-fit group" title="Download Englishmates payment QR">
-            <img src="1000470557.png" alt="PhonePe payment QR for Englishmates" class="w-44 h-44 mx-auto my-3 object-contain rounded-lg bg-white border border-white/10 group-hover:scale-[1.02] transition">
-          </a>
-          <div class="flex items-center justify-center gap-2 mb-2">
-            <a href="1000470557.png" download="Englishmates-PhonePe-Payment-QR.png" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 text-xs font-bold border border-blue-400/20">
-              <i data-lucide="download" class="w-4 h-4"></i> Download QR
-            </a>
-            <a href="1000470557.png" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-bold border border-white/10">
-              <i data-lucide="maximize-2" class="w-4 h-4"></i> Open QR
-            </a>
-          </div>
-          <div class="text-xs text-slate-400">UPI: <span class="text-slate-200">9351031200@upi</span></div>
-          <input name="txnId" placeholder="Transaction ID (if already paid)" class="w-full mt-3 p-3 rounded-xl bg-black/20 border border-white/10 text-white text-sm">
+        <div class="rounded-xl border border-violet-400/20 bg-violet-400/5 p-4 text-sm text-slate-300">
+          To enroll, open the course catalog, sign in, and complete payment through Razorpay. Course access starts after payment confirmation. If you pay in cash, access starts after an admin records and approves it.
+          <a href="./courses.html" class="block mt-2 font-bold text-violet-300 underline">Browse courses and continue to payment</a>
         </div>
-        <button id="submitBtn" class="btn-coral w-full py-4 rounded-xl text-white font-extrabold">Submit Enquiry</button>
+        <button id="submitBtn" class="btn-coral w-full py-4 rounded-xl text-white font-extrabold">Send course enquiry</button>
         <p id="formMsg" class="text-sm text-center hidden"></p>
       </form>
     </div>
@@ -682,7 +670,7 @@
       e.preventDefault();
       const btn=$('#submitBtn'), msg=$('#formMsg');
       const form=e.target;
-      btn.disabled=true; btn.textContent='Checking registration…';
+      btn.disabled=true; btn.textContent='Sending enquiry…';
       msg.textContent=''; msg.className='text-sm text-center hidden';
       try{
         const data=Object.fromEntries(new FormData(form).entries());
@@ -693,11 +681,12 @@
         const selectedCourse=courseCatalog.find(c=>c.name===data.course);
         data.courseId=selectedCourse?.id||'';
         data.fee=COURSE_FEES[data.course] || '';
+        delete data.txnId;
         const photo=$('#studentPhoto').files[0];
         if(photo) data.profileUrl=await compressImage(photo); else data.profileUrl='';
         delete data.interest;
 
-        btn.textContent='Submitting registration…';
+        btn.textContent='Sending enquiry…';
         const response=await fetch(Englishmates.api('submit-admission'),{
           method:'POST',
           headers:{'Content-Type':'application/json'},
@@ -707,35 +696,23 @@
         try{result=await response.json();}catch(_){result={};}
 
         if(response.status===409 || result.duplicate){
-          msg.textContent='⚠️ You are already registered with this mobile number.';
+          msg.textContent='⚠️ '+(result.message||'You have already sent an enquiry with this mobile number.');
           msg.className='text-sm text-center text-amber-300 font-bold';
           return;
         }
         if(!response.ok || !result.ok) throw new Error(result.error || 'Registration failed');
 
-        msg.textContent=data.course==='Online Spoken English' ? '✓ Registration successful. Your class time will be coordinated with enrolled students.' : '✓ Registration successful. Englishmates will contact you shortly.';
+        msg.textContent='✓ Your enquiry was sent. You are not enrolled yet. Open the course catalog, sign in, and pay through Razorpay to complete enrollment. Cash payments need admin confirmation.';
         msg.className='text-sm text-center text-emerald-400 font-bold';
-        if(data.course==='Online Spoken English' && result.meetLink){
-          const link=document.createElement('a');
-          link.href=result.meetLink;
-          link.target='_blank';
-          link.rel='noopener noreferrer';
-          link.textContent='Join your Google Meet class';
-          link.className='block mt-2 underline text-emerald-300';
-          msg.appendChild(document.createElement('br'));
-          msg.appendChild(link);
-        } else if(data.course==='Online Spoken English'){
-          msg.textContent += ' The joining link will be provided by the institute.';
-        }
         form.reset();
         updateSelectedCourseFee();
-        if(data.course!=='Online Spoken English') setTimeout(closeAll,1500);
+        setTimeout(closeAll,2500);
       }catch(err){
         console.error(err);
         msg.textContent=err.message==='Please enter a valid 10-digit mobile number.' ? err.message : 'Could not complete registration online. Please contact Englishmates on WhatsApp.';
         msg.className='text-sm text-center text-rose-400';
       }finally{
-        btn.disabled=false; btn.textContent='Submit Registration';
+        btn.disabled=false; btn.textContent='Send course enquiry';
       }
     });
 
