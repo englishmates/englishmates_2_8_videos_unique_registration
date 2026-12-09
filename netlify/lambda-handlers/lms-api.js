@@ -966,11 +966,18 @@ async function handle(event) {
       const profile = await ensureProfile(user.uid, user, { name, phone, qualification, city, state });
       const enrollmentId = crypto.createHash('sha256').update(user.uid + ':' + courseId).digest('hex').slice(0, 40);
       const ref = col('enrollments').doc(enrollmentId);
+      const attributionRef = col('referralAttributions').doc(user.uid);
+      const referralCode = clean(body.referralCode, 12).toUpperCase();
+      const referralCodeRef = /^[A-F0-9]{12}$/.test(referralCode)
+        ? col('referralCodes').doc(referralCode)
+        : null;
       const recordedBenefits = p.courseMode === 'recorded' && p.courseTier ? p.benefits : null;
       let alreadyExists = false;
       let referralApplied = false;
       await db().runTransaction(async tx => {
-        const [snap, attributionSnap] = await Promise.all([tx.get(ref), tx.get(attributionRef)]);
+        const reads = [tx.get(ref), tx.get(attributionRef)];
+        if (referralCodeRef) reads.push(tx.get(referralCodeRef));
+        const [snap, attributionSnap, referralCodeSnap] = await Promise.all(reads);
         if (snap.exists) { alreadyExists = true; return; }
         const data = {
           uid: user.uid, studentId: profile.studentId, studentName: name,
@@ -983,9 +990,13 @@ async function handle(event) {
           paymentStatus: 'unpaid', status: 'pending_payment',
           createdAt: now(), updatedAt: now()
         };
-        const referredByUid = attributionSnap.exists
+        const referralOwnerUid = referralCodeSnap && referralCodeSnap.exists
+          ? clean(referralCodeSnap.data().ownerUid, 128)
+          : '';
+        const referrerCandidate = attributionSnap.exists
           ? clean(attributionSnap.data().referrerUid, 128)
           : referralOwnerUid;
+        const referredByUid = referrerCandidate !== user.uid ? referrerCandidate : '';
         if (!attributionSnap.exists && referredByUid) {
           tx.create(attributionRef, { referrerUid: referredByUid, referredUid: user.uid, createdAt: now() });
         }
