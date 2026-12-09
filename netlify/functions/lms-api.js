@@ -3,6 +3,7 @@
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const cors = require('../lib/cors');
+const googlePlay = require('../lib/google-play-billing');
 
 function db() {
   if (!admin.apps.length) {
@@ -32,6 +33,30 @@ const response = (event, statusCode, body) => ({
   body: JSON.stringify(body)
 });
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
+
+async function razorpayRequest(path, method, body) {
+  const key = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  const missing = [!key && 'RAZORPAY_KEY_ID', !secret && 'RAZORPAY_KEY_SECRET'].filter(Boolean);
+  if (missing.length) throw fail(503, 'Razorpay is not configured for this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Add them to the correct Netlify deploy context and redeploy.');
+  const result = await fetch('https://api.razorpay.com/v1' + path, {
+    method: method || 'GET',
+    headers: {
+      Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
+      ...(body ? { 'Content-Type': 'application/json' } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const data = await result.json().catch(() => ({}));
+  if (!result.ok) throw fail(502, data.error?.description || 'Razorpay could not complete this request.');
+  return data;
+}
+
+function matchesRazorpaySignature(actual, expected) {
+  const a = Buffer.from(String(actual || ''), 'hex');
+  const b = Buffer.from(String(expected || ''), 'hex');
+  return a.length === 32 && b.length === 32 && crypto.timingSafeEqual(a, b);
+}
 
 function authToken(event) {
   const headers = event.headers || {};
@@ -212,12 +237,25 @@ function parseMoneyPaise(course) {
 function publicCourse(id, c, source) {
   const category = clean(c.category || c.tag || 'Spoken English', 80);
   const title = String(c.title || c.name || '');
+  const titleTier = ['basic', 'intermediate', 'advanced'].find(tier =>
+    new RegExp('\\b' + tier + '\\s+english\\b', 'i').test(title)
+    || new RegExp('\\benglish\\b.{0,24}\\b' + tier + '\\b', 'i').test(title)) || '';
   const legacyBasicRecorded = id === 'class-1-basic-english-module-1'
     || (/^basic\s+english\b/i.test(title) && /\b30\s*days?\b/i.test(String(c.duration || '')) && Number(c.lectureCount || 0) > 0);
-  const courseMode = clean(c.courseMode || (/recorded/i.test(category) || legacyBasicRecorded ? 'recorded' : ''), 20).toLowerCase();
-  const level = clean(c.level || 'All levels', 40);
-  const tierFromText = (title + ' ' + level).toLowerCase();
-  const courseTier = clean(c.courseTier || (courseMode === 'recorded' && (legacyBasicRecorded || /\bbasic\b/.test(tierFromText)) ? 'basic' : courseMode === 'recorded' && /\bintermediate\b/.test(tierFromText) ? 'intermediate' : courseMode === 'recorded' && /\badvanced\b/.test(tierFromText) ? 'advanced' : ''), 20).toLowerCase();
+  const storedMode = clean(c.courseMode, 20).toLowerCase();
+  const inferredRecorded = /recorded/i.test(category) || legacyBasicRecorded || /\brecorded\b/i.test(title)
+    || (Boolean(titleTier) && /\bmodule\s*[123]\b/i.test(title));
+  const inferredMode = inferredRecorded ? 'recorded'
+    : /offline|in[- ]person|classroom|on[- ]site/i.test(category + ' ' + title) ? 'offline'
+      : /online|live|virtual|google meet|zoom/i.test(category + ' ' + title) || c.requiresMeetLink === true || Boolean(c.liveSchedule) ? 'online' : '';
+  const courseMode = ['recorded', 'online', 'offline'].includes(storedMode) ? storedMode : inferredMode;
+  const storedTier = clean(c.courseTier, 20).toLowerCase();
+  // The course title is the source of truth for legacy records whose saved level/tier was wrong.
+  const courseTier = courseMode === 'recorded'
+    ? (titleTier || (['basic', 'intermediate', 'advanced'].includes(storedTier) ? storedTier : legacyBasicRecorded ? 'basic' : ''))
+    : '';
+  const canonicalLevel = courseMode === 'recorded' ? courseTier : titleTier;
+  const level = canonicalLevel ? canonicalLevel.charAt(0).toUpperCase() + canonicalLevel.slice(1) : clean(c.level || 'All levels', 40);
   return {
     id,
     source: source || 'lms',
@@ -236,6 +274,7 @@ function publicCourse(id, c, source) {
     thumbnailFocalX: Math.max(0, Math.min(100, Number(c.thumbnailFocalX ?? 50))),
     thumbnailFocalY: Math.max(0, Math.min(100, Number(c.thumbnailFocalY ?? 50))),
     thumbnailFit: c.thumbnailFit === 'cover' ? 'cover' : 'contain',
+    googlePlayProductId: clean(c.googlePlayProductId, 100),
     benefits: {
       audioBonusMinutes: Math.max(0, Math.min(600, Number(c.benefits?.audioBonusMinutes || 0))),
       roomHostLimit: Math.max(0, Math.min(30, Number(c.benefits?.roomHostLimit || 0))),
@@ -357,6 +396,7 @@ async function getContent(courseId, includeUnpublished = false) {
           resourceUrl: clean(lesson.resourceUrl, 700),
           assignment: clean(lesson.assignment, 1600),
           hasVideo: Boolean(lesson.videoUid || lesson.youtubeId),
+          videoUploadedAt: timestampValue(lesson.videoUploadedAt || lesson.createdAt),
           durationMinutes: Number(lesson.durationMinutes || 0),
           dayNumber: Math.max(0, Math.min(30, Number(lesson.dayNumber || 0))),
           order: Number(lesson.order || 0),
@@ -402,8 +442,21 @@ function materialEntries(value) {
 
 function materialMeta(value) {
   return materialEntries(value).map(file => ({
-    path: clean(file.path, 300), name: clean(file.name, 140), size: Number(file.size || 0)
+    path: clean(file.path, 300), name: clean(file.name, 140), size: Number(file.size || 0),
+    uploadedAt: materialUploadDate(file)
   }));
+}
+
+function materialUploadDate(file) {
+  const explicit = timestampValue(file && (file.uploadedAt || file.createdAt));
+  if (explicit && Number.isFinite(Date.parse(explicit))) return new Date(explicit).toISOString();
+  const path = String(file && file.path || '');
+  const match = path.match(/\/(?:workbook|pdf|vocabulary)\/(\d{13})-/i);
+  if (match) {
+    const millis = Number(match[1]);
+    if (millis >= Date.UTC(2000, 0, 1) && millis <= Date.now() + 24 * 60 * 60 * 1000) return new Date(millis).toISOString();
+  }
+  return null;
 }
 
 async function hasActiveEnrollment(uid, courseId) {
@@ -480,6 +533,10 @@ async function adminDashboard() {
   return {
     courses: courses.docs.map(d => {
       const item = serialize(d);
+      const normalized = publicCourse(d.id, d.data(), 'lms');
+      item.courseMode = normalized.courseMode;
+      item.courseTier = normalized.courseTier;
+      item.level = normalized.level;
       const m = item.materials || {};
       item.materials = { workbook: materialMeta(m.workbook), pdf: materialMeta(m.pdf), vocabulary: materialMeta(m.vocabulary) };
       return item;
@@ -500,6 +557,90 @@ async function handle(event) {
 
   try {
     db();
+    if (action === 'referral-center') {
+      const user = await userFromEvent(event);
+      const ownerRef = col('referralOwners').doc(user.uid);
+      let code = '';
+      for (let attempt = 0; attempt < 3 && !code; attempt++) {
+        const candidate = crypto.randomBytes(6).toString('hex').toUpperCase();
+        const codeRef = col('referralCodes').doc(candidate);
+        code = await db().runTransaction(async tx => {
+          const existingOwner = await tx.get(ownerRef);
+          if (existingOwner.exists) return clean(existingOwner.data().code, 24);
+          const collision = await tx.get(codeRef);
+          if (collision.exists) return '';
+          tx.create(codeRef, { ownerUid: user.uid, ownerEmail: String(user.email || '').toLowerCase(), createdAt: now() });
+          tx.create(ownerRef, { code: candidate, createdAt: now() });
+          return candidate;
+        });
+      }
+      if (!code) throw fail(503, 'Could not create your invite link. Please try again.');
+      const [settingsSnap, enrollmentSnap] = await Promise.all([
+        col('referralPrograms').doc('public').get(),
+        col('enrollments').where('referredByUid', '==', user.uid).limit(500).get()
+      ]);
+      const saved = settingsSnap.exists ? settingsSnap.data() : {};
+      const program = {
+        enabled: saved.enabled !== false,
+        milestone: Math.max(1, Math.min(50, Number(saved.milestone || 3))),
+        rewardTitle: clean(saved.rewardTitle || 'Englishmates Ambassador badge', 80),
+        rewardDescription: clean(saved.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.', 240)
+      };
+      const referrals = new Map();
+      enrollmentSnap.docs.forEach(doc => {
+        const item = doc.data();
+        if (!item.uid || item.uid === user.uid) return;
+        const current = referrals.get(item.uid) || { qualified: false };
+        if (item.status === 'active' && item.paymentStatus === 'paid') current.qualified = true;
+        referrals.set(item.uid, current);
+      });
+      const qualified = Array.from(referrals.values()).filter(item => item.qualified).length;
+      return response(event, 200, { ok: true, code, program, stats: {
+        invited: referrals.size, qualified, pending: Math.max(0, referrals.size - qualified),
+        rewardEligible: program.enabled && qualified >= program.milestone
+      } });
+    }
+
+    if (action === 'admin-referral-program') {
+      await requireAdmin(event);
+      const [settingsSnap, enrollments] = await Promise.all([
+        col('referralPrograms').doc('public').get(),
+        col('enrollments').where('referredByUid', '!=', '').limit(1000).get()
+      ]);
+      const saved = settingsSnap.exists ? settingsSnap.data() : {};
+      const refs = new Map();
+      enrollments.docs.forEach(doc => {
+        const item = doc.data();
+        if (!item.referredByUid || !item.uid || item.uid === item.referredByUid) return;
+        const key = item.referredByUid + ':' + item.uid;
+        const entry = refs.get(key) || { qualified: false };
+        if (item.status === 'active' && item.paymentStatus === 'paid') entry.qualified = true;
+        refs.set(key, entry);
+      });
+      return response(event, 200, { ok: true, program: {
+        enabled: saved.enabled !== false,
+        milestone: Math.max(1, Math.min(50, Number(saved.milestone || 3))),
+        rewardTitle: clean(saved.rewardTitle || 'Englishmates Ambassador badge', 80),
+        rewardDescription: clean(saved.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.', 240)
+      }, stats: { invited: refs.size, qualified: Array.from(refs.values()).filter(item => item.qualified).length } });
+    }
+
+    if (action === 'save-referral-program') {
+      const actor = await requireAdmin(event);
+      const milestone = Math.round(Number(body.milestone || 3));
+      if (!Number.isFinite(milestone) || milestone < 1 || milestone > 50) throw fail(400, 'Referral milestone must be between 1 and 50.');
+      const program = {
+        enabled: body.enabled === true,
+        milestone,
+        rewardTitle: clean(body.rewardTitle || 'Englishmates Ambassador badge', 80),
+        rewardDescription: clean(body.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.', 240),
+        updatedAt: now(), updatedBy: actor.email
+      };
+      await col('referralPrograms').doc('public').set(program, { merge: true });
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-referral-program', milestone, enabled: program.enabled, createdAt: now() });
+      return response(event, 200, { ok: true, program });
+    }
+
     if (action === 'public-site-content') {
       return response(event, 200, { ok: true, content: await storedSiteContent() });
     }
@@ -749,9 +890,28 @@ async function handle(event) {
       const ref = col('enrollments').doc(enrollmentId);
       const recordedBenefits = p.courseMode === 'recorded' && p.courseTier ? p.benefits : null;
       const benefitRefs = recordedBenefits ? recordedBenefitRefs(user.uid, enrollmentId) : null;
+      let referralOwnerUid = '';
+      const referralCode = clean(body.referralCode, 24).toUpperCase();
+      if (/^[A-F0-9]{12}$/.test(referralCode)) {
+        const codeSnap = await col('referralCodes').doc(referralCode).get();
+        if (codeSnap.exists) {
+          const candidate = codeSnap.data();
+          const sameEmail = String(candidate.ownerEmail || '').toLowerCase() === String(user.email || '').toLowerCase();
+          if (candidate.ownerUid && candidate.ownerUid !== user.uid && !sameEmail) {
+            const existingAttribution = await col('referralAttributions').doc(user.uid).get();
+            if (existingAttribution.exists) referralOwnerUid = clean(existingAttribution.data().referrerUid, 128);
+            else {
+              const previousEnrollment = await col('enrollments').where('uid', '==', user.uid).limit(1).get();
+              if (previousEnrollment.empty) referralOwnerUid = clean(candidate.ownerUid, 128);
+            }
+          }
+        }
+      }
+      const attributionRef = col('referralAttributions').doc(user.uid);
       let alreadyExists = false;
+      let referralApplied = false;
       await db().runTransaction(async tx => {
-        const snap = await tx.get(ref);
+        const [snap, attributionSnap] = await Promise.all([tx.get(ref), tx.get(attributionRef)]);
         if (snap.exists) { alreadyExists = true; return; }
         const free = amount === 0;
         let benefitPatch = {};
@@ -770,61 +930,204 @@ async function handle(event) {
           courseStartDate: p.startDate, courseEndDate: p.endDate, duration: p.duration,
         courseMode: p.courseMode, courseTier: p.courseTier, curriculumDays: p.curriculumDays,
           accessValidityDays: p.accessValidityDays, courseBenefitSnapshot: recordedBenefits,
+          googlePlayProductId: p.googlePlayProductId,
           ...(free ? { accessStartedAt: activatedAt, accessEndsAt } : {}),
           amountPaise: amount, totalLessons: Number(p.lectureCount || 0), completedLessons: 0,
           paymentStatus: free ? 'not_required' : 'unpaid',
           status: free ? 'active' : 'pending_payment',
           createdAt: now(), updatedAt: now(), ...benefitPatch
         };
+        const referredByUid = attributionSnap.exists
+          ? clean(attributionSnap.data().referrerUid, 128)
+          : referralOwnerUid;
+        if (!attributionSnap.exists && referredByUid) {
+          tx.create(attributionRef, { referrerUid: referredByUid, referredUid: user.uid, createdAt: now() });
+        }
+        if (referredByUid && referredByUid !== user.uid) {
+          data.referredByUid = referredByUid;
+          referralApplied = true;
+        }
         tx.create(ref, data);
       });
       const enrollment = serialize(await ref.get());
-      return response(event, 200, { ok: true, existing: alreadyExists, enrollment });
+      return response(event, 200, { ok: true, existing: alreadyExists, referralApplied: referralApplied && !alreadyExists, enrollment });
     }
 
     if (action === 'create-payment') {
       const user = await userFromEvent(event);
       const enrollmentId = clean(body.enrollmentId, 100);
-      const ref = col('enrollments').doc(enrollmentId);
-      const snap = await ref.get();
-      if (!snap.exists || snap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
-      const enrollment = snap.data();
-      if (enrollment.status === 'active') return response(event, 200, { ok: true, alreadyPaid: true });
-      if (Number(enrollment.amountPaise || 0) <= 0) throw fail(400, 'This enrollment does not require payment.');
+      if (!enrollmentId) throw fail(400, 'Choose an enrollment.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const paymentId = 'rz_' + crypto.createHash('sha256').update(enrollmentId).digest('hex').slice(0, 40);
+      const paymentRef = col('payments').doc(paymentId);
       const prior = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
-      const waiting = prior.docs.find(d => ['created', 'under_review', 'paid'].includes(d.data().status));
-      if (waiting) return response(event, 200, { ok: true, payment: serialize(waiting) });
-      const paymentRef = col('payments').doc();
-      const payment = {
-        enrollmentId, uid: user.uid, courseId: enrollment.courseId,
-        courseName: enrollment.courseName, amountPaise: enrollment.amountPaise,
-        currency: 'INR', method: 'manual_upi', status: 'created',
-        utr: '', proofPath: '', createdAt: now(), updatedAt: now()
-      };
-      await paymentRef.set(payment);
-      return response(event, 200, { ok: true, payment: Object.assign({ id: paymentRef.id }, payment) });
+      if (prior.docs.some(doc => doc.data().status === 'under_review')) {
+        return response(event, 200, { ok: true, pendingReview: true, message: 'A previous payment is waiting for admin review.' });
+      }
+      const reservation = await db().runTransaction(async tx => {
+        const [enrollmentSnap, paymentSnap] = await Promise.all([tx.get(enrollmentRef), tx.get(paymentRef)]);
+        if (!enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+        const enrollment = enrollmentSnap.data();
+        if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') return { alreadyPaid: true };
+        if (enrollment.status === 'pending_review' || enrollment.paymentStatus === 'under_review') return { pendingReview: true };
+        const amountPaise = Math.round(Number(enrollment.amountPaise || 0));
+        if (amountPaise < 100) throw fail(400, 'This enrollment does not have a payable fee. Ask the admin to check the course price.');
+        if (paymentSnap.exists) {
+          const saved = paymentSnap.data();
+          if (saved.uid !== user.uid || saved.enrollmentId !== enrollmentId || saved.method !== 'razorpay') throw fail(409, 'A different payment record is already linked to this enrollment.');
+          if (saved.status === 'paid') return { alreadyPaid: true };
+          if (saved.status === 'created' && saved.orderId) return { payment: { id: paymentId, orderId: saved.orderId, amountPaise: saved.amountPaise, currency: saved.currency } };
+          if (saved.status === 'creating') throw fail(409, 'Your secure payment is being prepared. Wait a moment and refresh.');
+        }
+        tx.set(paymentRef, {
+          enrollmentId, uid: user.uid, courseId: enrollment.courseId,
+          courseName: enrollment.courseName, amountPaise, currency: 'INR',
+          method: 'razorpay', provider: 'razorpay', status: 'creating',
+          createdAt: paymentSnap.exists ? paymentSnap.data().createdAt : now(), updatedAt: now()
+        }, { merge: true });
+        return { createOrder: true, amountPaise, courseId: enrollment.courseId, courseName: enrollment.courseName };
+      });
+      if (reservation.alreadyPaid) return response(event, 200, { ok: true, alreadyPaid: true });
+      if (reservation.pendingReview) return response(event, 200, { ok: true, pendingReview: true, message: 'A previous payment is waiting for admin review.' });
+      if (reservation.payment) {
+        return response(event, 200, { ok: true, keyId: process.env.RAZORPAY_KEY_ID, orderId: reservation.payment.orderId, amount: reservation.payment.amountPaise, amountPaise: reservation.payment.amountPaise, currency: reservation.payment.currency, paymentId: reservation.payment.id, email: user.email });
+      }
+      try {
+        const receipt = 'lms-' + paymentId.slice(-20) + '-' + crypto.randomBytes(3).toString('hex');
+        const order = await razorpayRequest('/orders', 'POST', {
+          amount: reservation.amountPaise, currency: 'INR', receipt,
+          notes: { uid: user.uid, enrollmentId, courseId: String(reservation.courseId || ''), product: 'englishmates-course-enrollment' }
+        });
+        await paymentRef.set({ orderId: clean(order.id, 100), amountPaise: order.amount, currency: order.currency, status: 'created', updatedAt: now() }, { merge: true });
+        return response(event, 200, { ok: true, keyId: process.env.RAZORPAY_KEY_ID, orderId: order.id, amount: order.amount, amountPaise: order.amount, currency: order.currency, paymentId, email: user.email, courseName: reservation.courseName });
+      } catch (error) {
+        await paymentRef.set({ status: 'failed', updatedAt: now(), failureMessage: clean(error.message, 250) }, { merge: true }).catch(() => {});
+        throw error;
+      }
     }
 
-    if (action === 'upload-payment-proof') {
+    if (action === 'verify-razorpay-payment') {
       const user = await userFromEvent(event);
-      const paymentId = clean(body.paymentId, 120);
-      const fileName = clean(body.fileName, 100).replace(/[^A-Za-z0-9._-]/g, '_') || 'proof.png';
-      const contentType = clean(body.contentType, 80).toLowerCase();
-      const encoded = String(body.base64 || '');
-      if (!paymentId || !['image/jpeg', 'image/png', 'image/webp'].includes(contentType) || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw fail(400, 'Upload a JPEG, PNG or WebP payment image.');
+      const paymentId = clean(body.paymentId, 100);
+      const paymentIdFromCheckout = clean(body.razorpay_payment_id, 100);
+      const orderIdFromCheckout = clean(body.razorpay_order_id, 100);
+      const signature = clean(body.razorpay_signature, 100);
+      if (!paymentId || !paymentIdFromCheckout || !orderIdFromCheckout || !signature) throw fail(400, 'Razorpay payment verification details are incomplete.');
       const paymentRef = col('payments').doc(paymentId);
-      const paymentSnap = await paymentRef.get();
-      if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid || paymentSnap.data().status !== 'created') throw fail(404, 'Payment request not found.');
-      const bytes = Buffer.from(encoded, 'base64');
-      if (!bytes.length || bytes.length > 3 * 1024 * 1024) throw fail(413, 'Payment proof must be 3 MB or smaller.');
-      if (!validImageBytes(bytes, contentType)) throw fail(400, 'The uploaded file is not a valid image.');
-      const proofPath = proofRoot + '/' + user.uid + '/' + paymentId + '/' + fileName;
-      await admin.storage().bucket().file(proofPath).save(bytes, {
-        resumable: false,
-        metadata: { contentType, cacheControl: 'private, max-age=0, no-transform' }
+      const savedSnap = await paymentRef.get();
+      if (!savedSnap.exists || savedSnap.data().uid !== user.uid || savedSnap.data().method !== 'razorpay') throw fail(404, 'Razorpay order not found for this account.');
+      const saved = savedSnap.data();
+      if (saved.status === 'paid' && saved.razorpayPaymentId === paymentIdFromCheckout) {
+        return response(event, 200, { ok: true, alreadyPaid: true, message: 'Payment verified. Your course access is active.' });
+      }
+      if (saved.status !== 'created' || !saved.orderId || saved.orderId !== orderIdFromCheckout) throw fail(409, 'This Razorpay order is no longer payable. Refresh your enrollments and try again.');
+      const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '').update(saved.orderId + '|' + paymentIdFromCheckout).digest('hex');
+      if (!matchesRazorpaySignature(signature, expected)) throw fail(400, 'Razorpay payment signature verification failed. Your course has not been activated.');
+      const remote = await razorpayRequest('/payments/' + encodeURIComponent(paymentIdFromCheckout), 'GET');
+      if (remote.order_id !== saved.orderId || Number(remote.amount) !== Number(saved.amountPaise) || remote.currency !== 'INR' || remote.status !== 'captured') {
+        throw fail(409, 'Razorpay has not confirmed a captured payment for this enrollment. Course access has not been activated.');
+      }
+      const enrollmentRef = col('enrollments').doc(saved.enrollmentId);
+      const notificationRef = col('userNotifications').doc();
+      const auditRef = col('adminLogs').doc();
+      let result = { alreadyPaid: false };
+      await db().runTransaction(async tx => {
+        const [paymentSnap, enrollmentSnap] = await Promise.all([tx.get(paymentRef), tx.get(enrollmentRef)]);
+        if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid || paymentSnap.data().orderId !== saved.orderId) throw fail(404, 'Razorpay order not found for this account.');
+        if (!enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+        const payment = paymentSnap.data();
+        const enrollment = enrollmentSnap.data();
+        if (payment.status === 'paid' && payment.razorpayPaymentId === paymentIdFromCheckout) { result.alreadyPaid = true; return; }
+        if (payment.status !== 'created') throw fail(409, 'This payment has already been processed. Refresh your enrollments.');
+        if (Number(payment.amountPaise) !== Number(remote.amount) || Number(enrollment.amountPaise) !== Number(remote.amount)) throw fail(409, 'The paid amount no longer matches the course fee. Contact Englishmates before retrying.');
+        if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') throw fail(409, 'This enrollment was already paid by another method. Contact Englishmates so we can check the duplicate charge.');
+        if (enrollment.status === 'pending_review' || enrollment.paymentStatus === 'under_review') throw fail(409, 'This enrollment is under admin review. Contact Englishmates before making another payment.');
+        const benefitSnapshot = enrollment.courseBenefitSnapshot;
+        const benefitRefs = benefitSnapshot ? recordedBenefitRefs(user.uid, saved.enrollmentId) : null;
+        const benefitSnaps = benefitRefs ? await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]) : [];
+        const benefitPatch = benefitRefs ? grantCourseBenefits(tx, user.uid, saved.enrollmentId, benefitSnapshot, benefitSnaps[0], benefitSnaps[1]) : {};
+        const activatedAt = admin.firestore.Timestamp.now();
+        const validity = Math.max(0, Number(enrollment.accessValidityDays || 0));
+        const accessEndsAt = validity ? admin.firestore.Timestamp.fromMillis(Date.now() + validity * 24 * 60 * 60 * 1000) : null;
+        tx.update(paymentRef, {
+          status: 'paid', provider: 'razorpay', method: 'razorpay',
+          razorpayPaymentId: paymentIdFromCheckout, paidAt: now(), updatedAt: now()
+        });
+        tx.update(enrollmentRef, {
+          status: 'active', paymentStatus: 'paid', paymentMethod: 'razorpay',
+          accessStartedAt: activatedAt, accessEndsAt, updatedAt: now(), ...benefitPatch
+        });
+        tx.set(notificationRef, {
+          uid: user.uid, type: 'payment', title: 'Payment confirmed',
+          message: 'Razorpay confirmed your payment for ' + String(enrollment.courseName || 'your course') + '. Course access is active now.',
+          read: false, createdAt: now()
+        });
+        tx.set(auditRef, { action: 'razorpay-course-payment-verified', enrollmentId: saved.enrollmentId, paymentId, razorpayPaymentId: paymentIdFromCheckout, amountPaise: remote.amount, createdAt: now() });
       });
-      await paymentRef.set({ proofPath, updatedAt: now() }, { merge: true });
-      return response(event, 200, { ok: true, proofPath });
+      return response(event, 200, { ok: true, alreadyPaid: result.alreadyPaid, message: 'Payment verified. Your course access is active.' });
+    }
+
+    if (action === 'verify-google-play-purchase') {
+      const user = await userFromEvent(event);
+      const enrollmentId = clean(body.enrollmentId, 100);
+      const purchaseToken = clean(body.purchaseToken, 5000);
+      if (!enrollmentId || purchaseToken.length < 20) throw fail(400, 'Google Play purchase details are incomplete.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const enrollmentSnap = await enrollmentRef.get();
+      if (!enrollmentSnap.exists || enrollmentSnap.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+      const enrollment = enrollmentSnap.data();
+      if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') return response(event, 200, { ok: true, alreadyPaid: true, message: 'This course is already active.' });
+      if (Number(enrollment.amountPaise || 0) < 1) throw fail(400, 'This enrollment does not require payment.');
+      const course = await findCourse(clean(enrollment.courseId, 120));
+      if (!course) throw fail(404, 'Course not found.');
+      const productId = publicCourse(course.id, course.data, course.source).googlePlayProductId;
+      if (!productId) throw fail(409, 'Google Play Billing is not configured for this course yet. Ask the admin to add its Play product ID in Admin LMS.');
+      const existingPayments = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
+      if (existingPayments.docs.some(doc => ['created', 'under_review', 'paid'].includes(doc.data().status))) throw fail(409, 'A payment for this enrollment is already in progress. Refresh your dashboard or finish that payment before starting another.');
+      const purchase = await googlePlay.verifyProductPurchase({ productId, purchaseToken });
+      if (purchase.purchaseState !== 0) throw fail(409, 'Google Play has not confirmed a completed purchase. No course access was changed.');
+      if (purchase.currency !== 'INR' || purchase.amountPaise !== Number(enrollment.amountPaise)) {
+        await googlePlay.refundProductOrder({ orderId: purchase.orderId, revoke: true });
+        throw fail(409, 'The Google Play price does not match this course fee. Google Play refunded and revoked the order; check that the Play product price matches the course fee in Admin LMS.');
+      }
+      const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
+      const paymentId = 'play_' + tokenHash.slice(0, 48);
+      const paymentRef = col('payments').doc(paymentId);
+      const purchaseRef = col('googlePlayPurchaseTokens').doc(tokenHash);
+      await db().runTransaction(async tx => {
+        const [tokenSnap, paymentSnap, freshEnrollment, otherPayments] = await Promise.all([
+          tx.get(purchaseRef), tx.get(paymentRef), tx.get(enrollmentRef),
+          tx.get(col('payments').where('enrollmentId', '==', enrollmentId).limit(20))
+        ]);
+        if (!freshEnrollment.exists || freshEnrollment.data().uid !== user.uid) throw fail(404, 'Enrollment not found.');
+        if (tokenSnap.exists) {
+          const saved = tokenSnap.data();
+          if (saved.uid !== user.uid || saved.productId !== productId || saved.kind !== 'course' || saved.enrollmentId !== enrollmentId) throw fail(409, 'This Google Play purchase is already linked to another item or account. Contact support if this is your purchase.');
+          return;
+        }
+        if (paymentSnap.exists) throw fail(409, 'This Google Play purchase is already recorded. Refresh your enrollments.');
+        if (otherPayments.docs.some(doc => doc.id !== paymentId && ['created', 'under_review', 'paid'].includes(doc.data().status))) throw fail(409, 'A payment for this enrollment is already in progress. Refresh your dashboard before retrying.');
+        if (freshEnrollment.data().status === 'active' && freshEnrollment.data().paymentStatus === 'paid') throw fail(409, 'This course is already active.');
+        tx.create(purchaseRef, {
+          uid: user.uid, kind: 'course', productId, tokenHash, orderId: clean(purchase.orderId, 100),
+          paymentId, enrollmentId, state: 'verified', createdAt: now(), updatedAt: now()
+        });
+        tx.create(paymentRef, {
+          enrollmentId, uid: user.uid, courseId: enrollment.courseId,
+          courseName: enrollment.courseName, amountPaise: purchase.amountPaise,
+          currency: purchase.currency, method: 'google_play', provider: 'google_play', productId,
+          googlePlayOrderId: clean(purchase.orderId, 100), googlePlayTokenHash: tokenHash,
+          status: 'under_review', utr: 'Google Play · ' + clean(purchase.orderId, 80), proofPath: '',
+          createdAt: now(), updatedAt: now()
+        });
+        tx.update(enrollmentRef, { status: 'pending_review', paymentStatus: 'under_review', paymentMethod: 'google_play', updatedAt: now() });
+      });
+      await googlePlay.consumeProductPurchase({ productId, purchaseToken, consumptionState: purchase.consumptionState });
+      return response(event, 200, { ok: true, pendingReview: true, message: 'Google Play confirmed the payment. Your enrollment is now waiting for admin approval.' });
+    }
+
+    if (action === 'upload-payment-proof' || action === 'submit-payment') {
+      throw fail(410, 'UPI payment submissions are closed. Start checkout again with Razorpay from your student dashboard.');
     }
 
     if (action === 'payment-proof-url') {
@@ -867,31 +1170,6 @@ async function handle(event) {
       return response(event, 200, { ok: true, thumbnailUrl: url });
     }
 
-    if (action === 'submit-payment') {
-      const user = await userFromEvent(event);
-      const paymentId = clean(body.paymentId, 120);
-      const utr = clean(body.utr, 40).replace(/\s/g, '');
-      const proofPath = clean(body.proofPath, 500);
-      if (!paymentId || !/^[A-Za-z0-9-]{6,40}$/.test(utr)) throw fail(400, 'Enter a valid UTR or transaction reference.');
-      const paymentRef = col('payments').doc(paymentId);
-      const paymentSnap = await paymentRef.get();
-      if (!paymentSnap.exists || paymentSnap.data().uid !== user.uid) throw fail(404, 'Payment request not found.');
-      const expectedPrefix = proofRoot + '/' + user.uid + '/' + paymentId + '/';
-      if (!proofPath.startsWith(expectedPrefix)) throw fail(400, 'Upload the payment screenshot using this form.');
-      const exists = await admin.storage().bucket().file(proofPath).exists();
-      if (!exists[0]) throw fail(400, 'Payment screenshot upload was not found. Please upload it again.');
-      if (paymentSnap.data().status !== 'created') throw fail(409, 'This payment is already awaiting review.');
-      await db().runTransaction(async tx => {
-        const fresh = await tx.get(paymentRef);
-        if (!fresh.exists || fresh.data().uid !== user.uid || fresh.data().status !== 'created') throw fail(409, 'This payment is already awaiting review.');
-        tx.update(paymentRef, { utr, proofPath, status: 'under_review', updatedAt: now() });
-        tx.update(col('enrollments').doc(fresh.data().enrollmentId), {
-          status: 'pending_review', paymentStatus: 'under_review', updatedAt: now()
-        });
-      });
-      return response(event, 200, { ok: true, message: 'Payment details sent to the admin for review.' });
-    }
-
     if (action === 'public-lessons') {
       // Public outline: titles, lengths and which lessons are free. Never includes video IDs or notes.
       const courseId = clean(body.courseId, 120);
@@ -901,7 +1179,7 @@ async function handle(event) {
       const content = await getContent(courseId);
       return response(event, 200, { ok: true, modules: content.map(m => ({
         id: m.id, title: m.title,
-        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview, hasVideo: l.hasVideo, locked: !l.preview }))
+        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview, hasVideo: l.hasVideo, videoUploadedAt: l.videoUploadedAt, locked: !l.preview }))
       })) });
     }
 
@@ -1114,9 +1392,11 @@ async function handle(event) {
       const description = clean(body.description, 1600);
       const pricePaise = Math.round(Number(body.pricePaise));
       const originalPricePaise = Math.round(Number(body.originalPricePaise || body.pricePaise));
+      const googlePlayProductId = clean(body.googlePlayProductId, 100);
       if (title.length < 3 || description.length < 10 || !Number.isFinite(pricePaise) || pricePaise < 0 || !Number.isFinite(originalPricePaise) || originalPricePaise < pricePaise) {
         throw fail(400, 'Enter a course title, description and valid prices.');
       }
+      if (googlePlayProductId && !/^[A-Za-z0-9._-]{1,100}$/.test(googlePlayProductId)) throw fail(400, 'Google Play product ID may contain only letters, numbers, dots, underscores and hyphens.');
       const explicitCourseId = slug(body.courseId);
       const baseCourseId = explicitCourseId || slug(title);
       if (!baseCourseId) throw fail(400, 'Course ID could not be created.');
@@ -1147,13 +1427,25 @@ async function handle(event) {
         if (!old) throw fail(409, 'Could not find an unused course ID. Enter a unique ID and try again.');
       }
       const ref = col('lmsCourses').doc(courseId);
+      if (googlePlayProductId) {
+        const duplicateProducts = await col('lmsCourses').where('googlePlayProductId', '==', googlePlayProductId).limit(5).get();
+        if (duplicateProducts.docs.some(doc => doc.id !== courseId)) throw fail(409, 'That Google Play product ID is already assigned to another course. Use a unique one-time product ID for each course.');
+      }
+      const savedMode = ['recorded', 'online', 'offline'].includes(clean(body.courseMode, 20).toLowerCase()) ? clean(body.courseMode, 20).toLowerCase() : '';
+      const savedTier = ['basic', 'intermediate', 'advanced'].includes(clean(body.courseTier, 20).toLowerCase()) ? clean(body.courseTier, 20).toLowerCase() : '';
+      const tierInTitle = ['basic', 'intermediate', 'advanced'].find(tier =>
+        new RegExp('\\b' + tier + '\\s+english\\b', 'i').test(title)
+        || new RegExp('\\benglish\\b.{0,24}\\b' + tier + '\\b', 'i').test(title)) || '';
+      const savedLevel = savedMode === 'recorded' && savedTier
+        ? savedTier.charAt(0).toUpperCase() + savedTier.slice(1)
+        : tierInTitle ? tierInTitle.charAt(0).toUpperCase() + tierInTitle.slice(1) : clean(body.level || 'Beginner', 40);
       const data = {
         title, name: title, description,
         shortDescription: clean(body.shortDescription || description, 260),
         category: clean(body.category || 'Spoken English', 80),
-        courseMode: ['recorded', 'online', 'offline'].includes(clean(body.courseMode, 20).toLowerCase()) ? clean(body.courseMode, 20).toLowerCase() : '',
-        courseTier: ['basic', 'intermediate', 'advanced'].includes(clean(body.courseTier, 20).toLowerCase()) ? clean(body.courseTier, 20).toLowerCase() : '',
-        level: clean(body.level || 'Beginner', 40),
+        courseMode: savedMode,
+        courseTier: savedTier,
+        level: savedLevel,
         language: clean(body.language || 'English', 60),
         duration: clean(body.duration, 80),
         curriculumDays: Math.max(0, Math.min(30, Math.round(Number(body.curriculumDays || 0)))),
@@ -1182,7 +1474,7 @@ async function handle(event) {
         instructorName: clean(body.instructorName || 'Englishmates', 100),
         instructorPhoto: clean(body.instructorPhoto, 500),
         thumbnailUrl: clean(body.thumbnailUrl, 700),
-        pricePaise, originalPricePaise,
+        pricePaise, originalPricePaise, googlePlayProductId,
         fee: '₹' + (pricePaise / 100).toLocaleString('en-IN'),
         features: Array.isArray(body.features) ? body.features.map(x => clean(x, 160)).slice(0, 20) : [],
         outcomes: Array.isArray(body.outcomes) ? body.outcomes.map(x => clean(x, 200)).slice(0, 20) : [],
@@ -1303,11 +1595,18 @@ async function handle(event) {
       const dayNumber = courseIsRecorded ? (requestedDay || Math.min(lessonOrder, Number(courseSnap.data().curriculumDays || 30))) : 0;
       const lessonId = body.lessonId ? slug(body.lessonId) : (slug(title) + '-' + lessonOrder).slice(0, 80);
       const lessonRef = moduleRef.collection('lessons').doc(lessonId);
-      if (courseIsRecorded && !(await lessonRef.get()).exists) {
+      const existingLessonSnap = await lessonRef.get();
+      const previousLesson = existingLessonSnap.exists ? existingLessonSnap.data() : {};
+      if (courseIsRecorded && !existingLessonSnap.exists) {
         const savedModules = await getContent(courseId, true);
         const lessonCount = savedModules.reduce((count, module) => count + module.lessons.length, 0);
         if (lessonCount >= 30) throw fail(400, 'A 30-day recorded course can contain up to 30 lessons.');
       }
+      const videoChanged = !existingLessonSnap.exists
+        || String(previousLesson.videoUid || '') !== videoUid
+        || String(previousLesson.youtubeId || '') !== youtubeId
+        || String(previousLesson.videoProvider || '') !== (youtubeId ? 'youtube' : 'cloudflare-stream');
+      const videoUploadedAt = videoChanged ? now() : (previousLesson.videoUploadedAt || previousLesson.createdAt || null);
       await lessonRef.set({
         title, description,
         videoUid: youtubeId ? null : videoUid,
@@ -1319,7 +1618,8 @@ async function handle(event) {
         dayNumber,
         order: lessonOrder,
         preview: body.preview === true, published: body.published !== false,
-        notes: clean(body.notes, 3000), resourceUrl: clean(body.resourceUrl, 700), assignment: clean(body.assignment, 1600), updatedAt: now()
+        notes: clean(body.notes, 3000), resourceUrl: clean(body.resourceUrl, 700), assignment: clean(body.assignment, 1600),
+        videoUploadedAt, createdAt: previousLesson.createdAt || now(), updatedAt: now()
       }, { merge: true });
       if (pendingRef) await pendingRef.delete();
       const { lectureCount } = await recountCourse(courseId);
@@ -1357,7 +1657,9 @@ async function handle(event) {
           if (!exists) throw fail(400, 'An uploaded file could not be found. Please upload it again.');
           const [meta] = await bucket.file(path).getMetadata();
           if (Number(meta.size) > MATERIAL_MAX_BYTES) throw fail(413, 'Each file must be 25 MB or smaller.');
-          normalized.push({ path, name, size: Number(meta.size || 0), updatedAt: new Date().toISOString() });
+          const previous = materialEntries(current[kind]).find(file => file.path === path);
+          const uploadedAt = materialUploadDate(previous || {}) || (previous ? null : new Date().toISOString());
+          normalized.push({ path, name, size: Number(meta.size || 0), uploadedAt });
         }
         const retainedPaths = new Set(normalized.map(file => file.path));
         for (const previous of materialEntries(current[kind])) {
@@ -1396,7 +1698,7 @@ async function handle(event) {
           const [downloadUrl] = await bucket.file(f.path).getSignedUrl({
             action: 'read', expires, responseDisposition: 'attachment; filename="' + filename + '"'
           });
-          results.push({ name: f.name, size: f.size, url, downloadUrl });
+          results.push({ name: f.name, size: f.size, uploadedAt: materialUploadDate(f), url, downloadUrl });
         }
         if (results.length) files[kind] = results;
       }
@@ -1497,6 +1799,66 @@ async function handle(event) {
       return response(event, 200, { ok: true });
     }
 
+    if (action === 'record-cash-payment') {
+      const actor = await requireAdmin(event);
+      const enrollmentId = clean(body.enrollmentId, 120);
+      if (!enrollmentId) throw fail(400, 'Choose an enrollment.');
+      const enrollmentRef = col('enrollments').doc(enrollmentId);
+      const paymentId = 'cash_' + crypto.createHash('sha256').update(enrollmentId).digest('hex').slice(0, 36);
+      const paymentRef = col('payments').doc(paymentId);
+      const notificationRef = col('userNotifications').doc();
+      const auditRef = col('adminLogs').doc();
+      let alreadyRecorded = false;
+      await db().runTransaction(async tx => {
+        const [enrollmentSnap, cashSnap, otherPayments] = await Promise.all([
+          tx.get(enrollmentRef), tx.get(paymentRef), tx.get(col('payments').where('enrollmentId', '==', enrollmentId).limit(30))
+        ]);
+        if (!enrollmentSnap.exists) throw fail(404, 'Enrollment not found.');
+        const enrollment = enrollmentSnap.data();
+        if (enrollment.status === 'active' && enrollment.paymentStatus === 'paid') {
+          if (cashSnap.exists && cashSnap.data().status === 'paid') { alreadyRecorded = true; return; }
+          throw fail(409, 'This enrollment is already active after payment. Do not record a second payment.');
+        }
+        if (cashSnap.exists) throw fail(409, 'A cash payment record already exists for this enrollment.');
+        if (enrollment.status !== 'pending_payment' || !['unpaid', 'rejected'].includes(enrollment.paymentStatus)) throw fail(409, 'Only an unpaid or rejected enrollment can be approved as cash received.');
+        if (Number(enrollment.amountPaise || 0) < 1) throw fail(400, 'This enrollment does not have a payable course fee.');
+        const conflicting = otherPayments.docs.some(doc => {
+          const payment = doc.data();
+          if (doc.id === paymentId) return false;
+          if (['paid', 'under_review'].includes(payment.status)) return true;
+          return payment.provider === 'razorpay' && payment.status === 'created';
+        });
+        if (conflicting) throw fail(409, 'An online or review payment is still open for this enrollment. Resolve it before recording cash, to prevent a duplicate charge.');
+        if (cashSnap.exists && cashSnap.data().status === 'paid') throw fail(409, 'Cash payment has already been recorded.');
+        const benefitSnapshot = enrollment.courseBenefitSnapshot;
+        const benefitRefs = benefitSnapshot ? recordedBenefitRefs(enrollment.uid, enrollmentId) : null;
+        const benefitSnaps = benefitRefs ? await Promise.all([tx.get(benefitRefs.balance), tx.get(benefitRefs.grant)]) : [];
+        const benefitPatch = benefitRefs ? grantCourseBenefits(tx, enrollment.uid, enrollmentId, benefitSnapshot, benefitSnaps[0], benefitSnaps[1]) : {};
+        const activatedAt = admin.firestore.Timestamp.now();
+        const validity = Math.max(0, Number(enrollment.accessValidityDays || 0));
+        const accessEndsAt = validity ? admin.firestore.Timestamp.fromMillis(Date.now() + validity * 24 * 60 * 60 * 1000) : null;
+        tx.create(paymentRef, {
+          enrollmentId, uid: enrollment.uid, courseId: enrollment.courseId, courseName: enrollment.courseName,
+          amountPaise: Math.round(Number(enrollment.amountPaise)), currency: 'INR',
+          method: 'manual_cash', provider: 'manual', status: 'paid',
+          receivedBy: actor.email, receiptNote: clean(body.note, 240),
+          receivedAt: now(), reviewedBy: actor.email, reviewedAt: now(), createdAt: now(), updatedAt: now()
+        });
+        tx.update(enrollmentRef, {
+          status: 'active', paymentStatus: 'paid', paymentMethod: 'manual_cash',
+          accessStartedAt: activatedAt, accessEndsAt, reviewedBy: actor.email,
+          reviewedAt: now(), updatedAt: now(), ...benefitPatch
+        });
+        tx.set(notificationRef, {
+          uid: enrollment.uid, type: 'payment', title: 'Course access approved',
+          message: 'Englishmates recorded your cash payment for ' + String(enrollment.courseName || 'your course') + '. Course access is active now.',
+          read: false, createdAt: now()
+        });
+        tx.set(auditRef, { actorUid: actor.uid, actorEmail: actor.email, action: 'record-cash-payment', paymentId, enrollmentId, createdAt: now() });
+      });
+      return response(event, 200, { ok: true, alreadyRecorded, message: alreadyRecorded ? 'Cash payment was already recorded.' : 'Cash payment recorded and course access activated.' });
+    }
+
     if (action === 'review-payment') {
       const actor = await requireAdmin(event);
       const paymentId = clean(body.paymentId, 120);
@@ -1504,6 +1866,11 @@ async function handle(event) {
       if (!paymentId || !decision) throw fail(400, 'Choose approve or reject.');
       const paymentRef = col('payments').doc(paymentId);
       let result;
+      const pendingPayment = await paymentRef.get();
+      if (!pendingPayment.exists || pendingPayment.data().status !== 'under_review') throw fail(409, 'This payment is not awaiting review.');
+      if (decision === 'reject' && pendingPayment.data().method === 'google_play') {
+        await googlePlay.refundProductOrder({ orderId: pendingPayment.data().googlePlayOrderId, revoke: true });
+      }
       await db().runTransaction(async tx => {
         const paymentSnap = await tx.get(paymentRef);
         if (!paymentSnap.exists || paymentSnap.data().status !== 'under_review') throw fail(409, 'This payment is not awaiting review.');
@@ -1526,7 +1893,8 @@ async function handle(event) {
           ? admin.firestore.Timestamp.fromMillis(Date.now() + Number(enrollment.accessValidityDays) * 24 * 60 * 60 * 1000)
           : null;
         tx.update(paymentRef, {
-          status: nextPayment, reviewedBy: actor.email, reviewedAt: now(), reviewNote: clean(body.note, 500), updatedAt: now()
+          status: nextPayment, reviewedBy: actor.email, reviewedAt: now(), reviewNote: clean(body.note, 500), updatedAt: now(),
+          ...(payment.method === 'google_play' && decision === 'reject' ? { refundStatus: 'refunded' } : {})
         });
         tx.update(enrollmentRef, {
           paymentStatus: nextPayment,

@@ -101,16 +101,16 @@ exports.handler=async event=>{
       if(!authUid||!newPath.startsWith(prefix)||!/^[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(objectName))return reply(400,{ok:false,error:'The uploaded intro does not match this tutor and data source. Please upload it again.'});
       const file=bucket().file(newPath),[metadata]=await file.getMetadata().catch(()=>[null]);
       if(!metadata)return reply(400,{ok:false,error:'The intro upload was not found in Firebase Storage. Upload it again.'});
-      const size=Number(metadata.size||0),contentType=String(metadata.contentType||'').toLowerCase(),duration=Number(p.introVideoDurationSeconds);
+      const size=Number(metadata.size||0),contentType=String(metadata.contentType||'').toLowerCase(),duration=Number(p.introVideoDurationSeconds),videoWidth=Math.round(Number(p.introVideoWidth)),videoHeight=Math.round(Number(p.introVideoHeight)),ratio=videoWidth/videoHeight;
       if(size<1||size>MAX_INTRO_BYTES||!INTRO_TYPES[contentType])return reply(400,{ok:false,error:'The uploaded intro must be a valid MP4, WebM or MOV video up to 60 MB.'});
-      if(!Number.isFinite(duration)||duration<=0||duration>MAX_INTRO_SECONDS)return reply(400,{ok:false,error:'Tutor introduction videos must be 60 seconds or shorter.'});
+      if(!Number.isFinite(duration)||duration<=0||duration>MAX_INTRO_SECONDS)return reply(400,{ok:false,error:'Tutor introduction videos must be 60 seconds or shorter.'});if(!Number.isSafeInteger(videoWidth)||!Number.isSafeInteger(videoHeight)||videoWidth<1||videoHeight<1||videoWidth>20000||videoHeight>20000||ratio<.2||ratio>5)return reply(400,{ok:false,error:'Could not read the introduction video orientation. Please choose the video again.'});
       // Remove Firebase download tokens so only short-lived server-issued links can read this object.
       const customMetadata={...(metadata.metadata||{}),firebaseStorageDownloadTokens:null};
       await file.setMetadata({metadata:customMetadata,cacheControl:'private, no-store',contentDisposition:'inline'});
-      validatedIntroPath=newPath;patch.introVideoStoragePath=newPath;patch.introVideoDurationSeconds=Math.round(duration*10)/10;
+      validatedIntroPath=newPath;patch.introVideoStoragePath=newPath;patch.introVideoDurationSeconds=Math.round(duration*10)/10;patch.introVideoWidth=videoWidth;patch.introVideoHeight=videoHeight;
       patch.introVideoUid=admin.firestore.FieldValue.delete();patch.introVideoUrl=admin.firestore.FieldValue.delete();
      }else{
-      patch.introVideoStoragePath=admin.firestore.FieldValue.delete();patch.introVideoDurationSeconds=admin.firestore.FieldValue.delete();
+      patch.introVideoStoragePath=admin.firestore.FieldValue.delete();patch.introVideoDurationSeconds=admin.firestore.FieldValue.delete();patch.introVideoWidth=admin.firestore.FieldValue.delete();patch.introVideoHeight=admin.firestore.FieldValue.delete();
       patch.introVideoUid=admin.firestore.FieldValue.delete();patch.introVideoUrl=admin.firestore.FieldValue.delete();
      }
     }

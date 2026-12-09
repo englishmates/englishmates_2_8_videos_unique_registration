@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Englishmates">
+  <title>Welcome to Englishmates</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="assets/site-config.js"></script>
+  <script src="assets/play-billing.js"></script>
+  <script src="assets/app-login.js" defer></script>
+  <script src="assets/pwa.js" defer></script>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:#070b17;color:#f8fafc}
+    *{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 12% 0%,#1d34704a,transparent 44%),radial-gradient(ellipse at 100% 80%,#522b7540,transparent 40%),#070b17;display:grid;place-items:center;padding:max(22px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom))}
+    .shell{width:min(100%,480px)}.brand{text-align:center;margin-bottom:22px}.brand img{width:82px;height:82px;object-fit:contain;border-radius:24px;box-shadow:0 14px 50px #0008}.brand h1{font-size:1.65rem;margin:14px 0 6px;letter-spacing:-.03em}.brand p{color:#a7b4ca;margin:0;line-height:1.55;font-size:.95rem}
+    .card{border:1px solid #334155;background:linear-gradient(150deg,#101a2ded,#0a1222f2);border-radius:26px;padding:clamp(20px,6vw,30px);box-shadow:0 28px 90px #0008}.eyebrow{font-size:.7rem;font-weight:900;letter-spacing:.19em;text-transform:uppercase;color:#a5b4fc}.card h2{font-size:1.45rem;letter-spacing:-.025em;margin:8px 0 6px}.muted{color:#a7b4ca;line-height:1.55;font-size:.9rem;margin:0 0 18px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#070d1b;border:1px solid #25334c;border-radius:14px;padding:4px;margin:18px 0}.tabs button{border:0;border-radius:10px;padding:11px 9px;color:#a7b4ca;background:transparent;font:inherit;font-weight:750;cursor:pointer}.tabs button[aria-pressed=true]{color:#fff;background:linear-gradient(120deg,#2563eb,#7c3aed)}
+    label{display:block;color:#dce5f4;font-weight:700;font-size:.82rem;margin:13px 0 0}.field{width:100%;min-height:48px;margin-top:7px;padding:12px 14px;border:1px solid #34445e;border-radius:12px;background:#060d1b;color:#fff;font:inherit}.field:focus{outline:3px solid #818cf855;border-color:#a5b4fc}.buttons{display:grid;gap:10px;margin-top:17px}.primary,.secondary{width:100%;min-height:48px;border:1px solid transparent;border-radius:13px;font:inherit;font-weight:850;cursor:pointer}.primary{color:#fff;background:linear-gradient(120deg,#2563eb,#7c3aed)}.secondary{background:#f8fafc;color:#111827}.outline{background:transparent;color:#dbeafe;border-color:#34445e}.primary:disabled,.secondary:disabled,.outline:disabled{opacity:.6;cursor:wait}.divider{display:flex;align-items:center;gap:12px;color:#8290a8;font-size:.75rem;margin:2px 0}.divider:before,.divider:after{content:"";height:1px;background:#334155;flex:1}.message{min-height:22px;margin:12px 0 0;font-size:.85rem;line-height:1.5;color:#a7f3d0}.message.error{color:#fda4af}.small-link{color:#c4b5fd;background:none;border:0;text-decoration:underline;font:inherit;font-size:.82rem;cursor:pointer;padding:5px 0}.verify{display:none}.verify.show{display:block}.verify-icon{font-size:2.3rem}.foot{text-align:center;color:#8390a7;font-size:.75rem;margin:18px 6px 0;line-height:1.55}button:focus-visible,a:focus-visible{outline:3px solid #67e8f9;outline-offset:3px}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="brand"><img src="assets/app-icon-192.png" alt="Englishmates app icon"><h1>Englishmates</h1><p>Build confidence. Practise every day.</p></header>
+    <section class="card" aria-labelledby="welcomeTitle">
+      <div id="authView">
+        <p class="eyebrow">Your learning starts here</p><h2 id="welcomeTitle">Welcome</h2><p class="muted">Create your free account or sign in. You’ll stay signed in on this device until you sign out.</p>
+        <div class="tabs" role="group" aria-label="Account action"><button id="createTab" type="button" aria-pressed="true">Create account</button><button id="signInTab" type="button" aria-pressed="false">Sign in</button></div>
+        <form id="authForm" novalidate>
+          <label for="email">Email address</label><input id="email" class="field" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@example.com">
+          <label for="password">Password</label><input id="password" class="field" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+          <div class="buttons"><button id="emailSubmit" class="primary" type="submit">Create account</button><div class="divider">or</div><button id="googleButton" class="secondary" type="button">Continue with Google</button></div>
+        </form>
+        <button id="resetButton" class="small-link" type="button" hidden>Forgot password?</button>
+        <p id="authMessage" class="message" role="status" aria-live="polite">Checking for an existing sign-in…</p>
+      </div>
+      <div id="verifyView" class="verify" aria-live="polite"><div class="verify-icon" aria-hidden="true">✉️</div><p class="eyebrow">One quick step</p><h2>Verify your email</h2><p id="verifyText" class="muted">Open the verification link we sent, then return here.</p><div class="buttons"><button id="verifiedButton" class="primary" type="button">I’ve verified my email</button><button id="resendButton" class="outline secondary" type="button">Resend verification email</button><button id="switchAccountButton" class="outline secondary" type="button">Use another account</button></div><p id="verifyMessage" class="message" role="status" aria-live="polite"></p></div>
+      <div id="loadingView" class="verify" role="status"><p class="eyebrow">Englishmates</p><h2>Opening your learning space…</h2><p class="muted">Your sign-in is remembered on this device.</p></div>
+    </section>
+    <p class="foot">Your account is used across Englishmates courses, learning progress, tutoring and Calling Community. Signing out ends the saved session on this device.</p>
+  </main>
+</body>
+</html>

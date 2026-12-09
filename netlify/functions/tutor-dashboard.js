@@ -180,6 +180,8 @@ exports.handler = async event => {
         introVideoPlaybackType,
         hasLegacyIntroVideo: Boolean(tutor.introVideoUrl && !tutor.introVideoUid),
         introVideoDurationSeconds: Math.min(MAX_INTRO_VIDEO_SECONDS, Math.max(0, Number(tutor.introVideoDurationSeconds) || 0)),
+        introVideoWidth: Math.max(0, Math.min(20000, Math.round(Number(tutor.introVideoWidth) || 0))),
+        introVideoHeight: Math.max(0, Math.min(20000, Math.round(Number(tutor.introVideoHeight) || 0))),
         schedule: scheduleDoc.exists ? scheduleDoc.data().schedule || {} : {},
         blocks,
         bookings,
@@ -215,14 +217,15 @@ exports.handler = async event => {
       let pendingVideoRef=null;
       if(hasPhoto)patch.photoUrl=mediaUrlForTutor(body.photoUrl,tutor.uid,'Profile photo');
       if(hasVideo){
-        const uid=clean(body.introVideoUid,80),seconds=Number(body.introVideoDurationSeconds);
+        const uid=clean(body.introVideoUid,80),seconds=Number(body.introVideoDurationSeconds),videoWidth=Math.round(Number(body.introVideoWidth)),videoHeight=Math.round(Number(body.introVideoHeight)),ratio=videoWidth/videoHeight;
         if(!/^[a-f0-9]{24,64}$/i.test(uid))throw Object.assign(new Error('Upload your introduction through this dashboard first.'),{status:400});
         if(!Number.isFinite(seconds)||seconds<=0||seconds>MAX_INTRO_VIDEO_SECONDS)throw Object.assign(new Error('Your intro video must be no longer than 60 seconds.'),{status:400});
+        if(!Number.isSafeInteger(videoWidth)||!Number.isSafeInteger(videoHeight)||videoWidth<1||videoHeight<1||videoWidth>20000||videoHeight>20000||ratio<.2||ratio>5)throw Object.assign(new Error('Could not read the introduction video orientation. Please choose the video again.'),{status:400});
         const pendingRef=store.collection('tutorVideoUploads'+suffix).doc(uid),pendingSnap=await pendingRef.get(),pending=pendingSnap.exists?pendingSnap.data():null;
         if(!pending||pending.tutorId!==tutor.id||pending.tutorUid!==tutor.uid||Number(pending.expiresAt||0)<Date.now())throw Object.assign(new Error('This secure upload expired or does not belong to your tutor account. Please upload again.'),{status:403});
         const video=await streamApi('/'+encodeURIComponent(uid));
         if(video.requireSignedURLs!==true)throw Object.assign(new Error('This video is not protected by signed playback.'),{status:409});
-        patch.introVideoUid=uid;patch.introVideoDurationSeconds=Math.round(seconds*10)/10;
+        patch.introVideoUid=uid;patch.introVideoDurationSeconds=Math.round(seconds*10)/10;patch.introVideoWidth=videoWidth;patch.introVideoHeight=videoHeight;
         patch.introVideoUrl=admin.firestore.FieldValue.delete();
         pendingVideoRef=pendingRef;
       }

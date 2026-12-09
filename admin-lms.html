@@ -63,9 +63,9 @@
 <label class="text-sm muted">Group tutor Q&amp;A count per cycle<input name="groupQaCount" type="number" min="0" max="10" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="text-sm muted md:col-span-2">Configured group Q&amp;A sessions (JSON; learners reserve a seat once per entitlement cycle)<textarea name="groupQaSessions" rows="3" placeholder='[{"sessionId":"intermediate-dec-15","date":"2026-12-15T18:00:00+05:30","teacher":"Teacher name","capacity":10,"bookingUrl":"https://…"}]' class="field rounded-xl px-3 py-3 mt-1 w-full"></textarea></label>
 <div class="md:col-span-2"><p class="text-sm font-bold">Workbooks and study files</p>
-<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_workbook" role="group" aria-label="Workbook file upload"><p class="font-semibold text-sm">Drop one or more workbook files here</p><p class="muted text-xs mt-1">Or browse for Word, Excel, PowerPoint, PDF or ZIP files · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="workbook" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse workbooks</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_workbook" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="material-input" aria-label="Choose workbook files"><progress id="dzBar_workbook" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_workbook" class="grid gap-2 mt-3" role="list" aria-label="Workbook files"></div></div></div>
+<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_workbook" role="group" aria-label="Workbook file upload"><p class="font-semibold text-sm">Drop workbook files here</p><p class="muted text-xs mt-1">Word, Excel, PowerPoint, PDF or ZIP · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="workbook" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Add workbooks</button><span class="muted text-xs self-center">Add one or several now, then add more any time. Changes save with the course.</span></div><input id="file_workbook" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" class="material-input" aria-label="Choose one or more workbook files"><progress id="dzBar_workbook" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_workbook" class="grid gap-2 mt-3" role="list" aria-label="Workbook files"></div></div></div>
 <div class="md:col-span-2"><p class="text-sm font-bold">PDFs and notes</p>
-<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_pdf" role="group" aria-label="PDF file upload"><p class="font-semibold text-sm">Drop one or more PDFs here</p><p class="muted text-xs mt-1">PDF documents only · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="pdf" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Browse PDFs</button><span class="muted text-xs self-center">Changes are saved with the course.</span></div><input id="file_pdf" type="file" multiple accept="application/pdf,.pdf" class="material-input" aria-label="Choose PDF files"><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_pdf" class="grid gap-2 mt-3" role="list" aria-label="PDF files"></div></div></div>
+<div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_pdf" role="group" aria-label="PDF file upload"><p class="font-semibold text-sm">Drop PDF files here</p><p class="muted text-xs mt-1">PDF documents only · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="pdf" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Add PDFs</button><span class="muted text-xs self-center">Add one or several now, then add more any time. Changes save with the course.</span></div><input id="file_pdf" type="file" multiple accept="application/pdf,.pdf" class="material-input" aria-label="Choose one or more PDF files"><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_pdf" class="grid gap-2 mt-3" role="list" aria-label="PDF files"></div></div></div>
 <div class="md:col-span-2"><p class="text-sm font-bold">Vocabulary packs</p><div class="dz mt-2 rounded-2xl border-2 border-dashed border-cyan-400/30 bg-cyan-500/5 p-5" id="dz_vocabulary" role="group" aria-label="Vocabulary pack upload"><p class="font-semibold text-sm">Drop vocabulary packs here</p><p class="muted text-xs mt-1">PDF, Office, CSV or ZIP · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="vocabulary" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm">Browse vocabulary packs</button><span class="muted text-xs self-center">Learners can download after enrollment is active.</span></div><input id="file_vocabulary" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.zip" class="material-input" aria-label="Choose vocabulary pack files"><progress id="dzBar_vocabulary" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_vocabulary" class="grid gap-2 mt-3" role="list" aria-label="Vocabulary pack files"></div></div></div>
 <label class="flex items-center gap-2 text-sm md:col-span-2"><input name="published" type="checkbox" class="w-4 h-4"> Publish in the marketplace</label>
 <details class="md:col-span-2 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">More options (optional)</summary>
@@ -78,6 +78,7 @@
 <input name="originalPrice" type="number" min="0" step="1" placeholder="Original price (₹)" class="field rounded-xl px-3 py-3">
 <input name="startDate" type="date" class="field rounded-xl px-3 py-3"><input name="endDate" type="date" class="field rounded-xl px-3 py-3"><input name="enrollmentDeadline" type="date" class="field rounded-xl px-3 py-3">
 <input name="instructorName" placeholder="Instructor name" class="field rounded-xl px-3 py-3">
+<label class="text-sm muted md:col-span-2">Google Play product ID (for Android app purchases)<input name="googlePlayProductId" maxlength="100" pattern="[A-Za-z0-9._-]+" placeholder="Example: englishmates_basic_30day" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Create the matching one-time product in Play Console and enter its exact product ID here. Leave blank if app billing is not set up for this course.</span></label>
 <input name="instructorPhoto" placeholder="Instructor photo URL (optional)" class="field rounded-xl px-3 py-3 md:col-span-2">
 <label class="text-sm muted">Cover image fit<select name="thumbnailFit" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="contain">Show the full image (recommended)</option><option value="cover">Fill the frame (crop edges)</option></select><span class="block text-xs mt-1">The same 16:9 framing is used on the marketplace, course page, and phones.</span></label><label class="text-sm muted">Cover focal point X (%)<input name="thumbnailFocalX" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><label class="text-sm muted">Cover focal point Y (%)<input name="thumbnailFocalY" type="number" min="0" max="100" value="50" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="md:col-span-2 text-sm muted">Course image (optional)<input name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="field rounded-xl px-3 py-3 mt-1"></label>
@@ -120,7 +121,7 @@
 <h2 class="text-xl font-black">Send course announcement</h2><p class="muted text-sm mt-1">Send an update to students with active access for one course.</p><form id="announcementForm" class="grid gap-3 mt-4"><select name="courseId" id="announcementCourse" required class="field rounded-xl px-3 py-3"><option value="">Choose a course</option></select><input name="title" required maxlength="140" placeholder="Announcement title" class="field rounded-xl px-3 py-3"><textarea name="message" required minlength="5" maxlength="600" rows="3" placeholder="Announcement message" class="field rounded-xl px-3 py-3"></textarea><button class="btn rounded-xl px-5 py-3 font-bold">Send announcement</button></form>
 </section>
 <section id="adminPanelEnrollments" data-admin-panel="enrollments" role="tabpanel" aria-labelledby="adminTabEnrollments" class="hidden panel rounded-2xl p-5 md:p-6">
-<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Confirm manual UPI payments against your account before activating course access. Review buttons appear after the learner submits payment details.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
+<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Enrollment and payment review</h2><p class="muted text-sm mt-1">Razorpay course payments activate after server verification. Use cash approval only after you have received the full fee; older UPI or Google Play records remain reviewable.</p></div><button id="refreshEnrollments" type="button" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh requests</button></div>
 <p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
 <section id="adminPanelSite" data-admin-panel="site" role="tabpanel" aria-labelledby="adminTabSite" class="hidden panel rounded-2xl p-5 md:p-6">
@@ -148,6 +149,11 @@
       <div id="siteContentPreview" class="mt-4"></div>
     </aside>
   </div>
+  <section class="mt-6 rounded-2xl border border-cyan-300/15 bg-slate-950/45 p-5" aria-labelledby="referralProgramHeading">
+    <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Student growth</p><h3 id="referralProgramHeading" class="text-xl font-black mt-2">Referral milestone</h3><p class="muted text-sm mt-2 max-w-2xl">Choose the invite milestone and its displayed badge or reward wording. The system tracks new learners after their first paid enrollment is activated; cash or discount rewards are not paid automatically.</p></div><p id="referralProgramStats" class="muted text-sm" role="status">Loading referral totals…</p></div>
+    <div class="grid md:grid-cols-2 gap-3 mt-4"><label class="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-sm"><input id="referralProgramEnabled" type="checkbox" checked class="accent-violet-500">Show referral milestone to students</label><label class="block text-sm">Verified friends needed<input id="referralProgramMilestone" type="number" min="1" max="50" value="3" class="field w-full rounded-xl px-3 py-3 mt-2"></label><label class="block text-sm">Milestone name<input id="referralProgramTitle" maxlength="80" value="Englishmates Ambassador badge" class="field w-full rounded-xl px-3 py-3 mt-2"></label><label class="block text-sm md:col-span-2">Student-facing offer wording<textarea id="referralProgramDescription" maxlength="240" rows="2" class="field w-full rounded-xl px-3 py-3 mt-2">Refer friends who complete their first paid course enrollment to unlock this milestone.</textarea></label></div>
+    <button id="saveReferralProgram" type="button" class="btn rounded-xl px-5 py-3 font-black mt-4">Save referral settings</button><p id="referralProgramMessage" class="text-sm mt-2" role="status" aria-live="polite"></p>
+  </section>
 </section>
 </div>
 </section>
@@ -190,12 +196,12 @@ document.addEventListener('DOMContentLoaded', function () {
       { path: 'visibility.tutor', label: 'Show tutor section', type: 'check' },
       { path: 'visibility.hub', label: 'Show Learning Hub', type: 'check' },
       { path: 'visibility.gallery', label: 'Show classroom gallery', type: 'check' },
-      { path: 'visibility.cta', label: 'Show final enquiry section', type: 'check' },
+      { path: 'visibility.cta', label: 'Show final course catalog call to action', type: 'check' },
       { path: 'home.media.founderImage', label: 'Founder photo', type: 'image' }
     ],
     hero: [
       {path:'home.hero.badge',label:'Top badge'}, {path:'home.hero.titleLead',label:'Headline · first line'}, {path:'home.hero.titleAccent',label:'Headline · highlighted line'},
-      {path:'home.hero.description',label:'Introduction',type:'area'}, {path:'home.hero.primaryLabel',label:'Primary button'}, {path:'home.hero.secondaryLabel',label:'Secondary button'},
+      {path:'home.hero.description',label:'Introduction',type:'area'},
       {path:'home.hero.proof1',label:'Short benefit 1'}, {path:'home.hero.proof2',label:'Short benefit 2'}, {path:'home.hero.proof3',label:'Short benefit 3'}
     ],
     trust: [
@@ -227,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ],
     cta: [
       {path:'home.cta.eyebrow',label:'Small heading'}, {path:'home.cta.title',label:'Section title'},
-      {path:'home.cta.description',label:'Section description',type:'area'}, {path:'home.cta.buttonLabel',label:'Button text'}
+      {path:'home.cta.description',label:'Section description'}
     ],
     other: [
       {path:'home.pages.courses.title',label:'Course catalog · heading'}, {path:'home.pages.courses.description',label:'Course catalog · introduction',type:'area'},
@@ -277,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
       let image=''; try {const url=new URL(imagePath,window.location.href);if(url.protocol==='https:'||url.origin===window.location.origin)image=url.href;}catch(_){}
       return '<article class="em-live-card relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-slate-950">'+(image?'<img src="'+LMS.escape(image)+'" alt="" class="absolute inset-0 h-full w-full object-cover">':'<div class="absolute inset-0 grid place-items-center text-cyan-100">Photo preview</div>')+'<span class="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1.5 text-[10px] font-bold text-white">'+LMS.escape(captionPath)+'</span></article>';
     };
-    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">'+LMS.escape(h.hero.primaryLabel)+'</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">'+LMS.escape(h.hero.secondaryLabel)+'</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
+    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">Browse Courses</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">Explore Courses</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
   }
   async function loadSiteEditor() {
     const result=await LMS.api('admin-site-content');
@@ -286,6 +292,17 @@ document.addEventListener('DOMContentLoaded', function () {
     siteUpdatedAt=result.updatedAt||null;
     $('siteContentUpdated').textContent=siteUpdatedAt?'Last saved '+new Date(siteUpdatedAt).toLocaleString():'No saved customizations yet · showing the built-in Englishmates design.';
     renderSiteEditor(activeSiteGroup);
+  }
+  async function loadReferralProgram() {
+    try {
+      const result = await LMS.api('admin-referral-program');
+      const program = result.program || {};
+      $('referralProgramEnabled').checked = program.enabled !== false;
+      $('referralProgramMilestone').value = program.milestone || 3;
+      $('referralProgramTitle').value = program.rewardTitle || 'Englishmates Ambassador badge';
+      $('referralProgramDescription').value = program.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.';
+      $('referralProgramStats').textContent = (result.stats?.invited || 0) + ' invited learners · ' + (result.stats?.qualified || 0) + ' with a paid, activated enrollment';
+    } catch (error) { $('referralProgramStats').textContent = 'Could not load referral totals: ' + error.message; }
   }
   document.querySelectorAll('[data-site-group]').forEach((tab,index,all)=>{
     tab.addEventListener('click',()=>renderSiteEditor(tab.dataset.siteGroup));
@@ -326,11 +343,22 @@ document.addEventListener('DOMContentLoaded', function () {
     finally { button.disabled=false; button.textContent='Save website changes'; }
   });
   $('resetSiteContent').addEventListener('click',()=>{siteDraft=EMSiteContent.merge(EMSiteContent.defaults,siteSaved);renderSiteEditor(activeSiteGroup);$('siteContentMessage').textContent='Unsaved edits reset.';$('siteContentMessage').className='text-sm mt-3 text-cyan-200';});
+  $('saveReferralProgram').addEventListener('click', async () => {
+    const button = $('saveReferralProgram'); button.disabled = true; button.textContent = 'Saving…';
+    try {
+      const result = await LMS.api('save-referral-program', { enabled: $('referralProgramEnabled').checked, milestone: Number($('referralProgramMilestone').value), rewardTitle: $('referralProgramTitle').value.trim(), rewardDescription: $('referralProgramDescription').value.trim() });
+      $('referralProgramEnabled').checked = result.program.enabled;
+      $('referralProgramMessage').textContent = 'Referral settings saved. Students will see the updated milestone after they refresh.';
+      $('referralProgramMessage').className = 'text-sm mt-2 text-emerald-300';
+    } catch (error) { $('referralProgramMessage').textContent = error.message; $('referralProgramMessage').className = 'text-sm mt-2 text-rose-300'; }
+    finally { button.disabled = false; button.textContent = 'Save referral settings'; }
+  });
   document.querySelectorAll('[data-goto-tab]').forEach(button=>button.addEventListener('click',()=>{hasUserSelectedAdminTab=true;activateAdminTab(button.dataset.gotoTab);}));
   async function load() {
     const result = await LMS.api('admin-dashboard');
     data = result;
     try { await loadSiteEditor(); } catch (error) { $('siteContentMessage').textContent='Website editor could not load: '+error.message; $('siteContentMessage').className='text-sm mt-3 text-rose-300'; }
+    await loadReferralProgram();
     $('countCourses').textContent = data.courses.length;
     $('countEnrollments').textContent = data.enrollments.length;
     const reviewCount = data.payments.filter(p => p.status === 'under_review').length;
@@ -347,10 +375,12 @@ document.addEventListener('DOMContentLoaded', function () {
     $('enrollmentList').innerHTML = data.enrollments.length ? '<table class="w-full text-sm"><thead><tr class="text-left muted border-b border-white/10"><th class="p-2">Student / course</th><th class="p-2">Status</th><th class="p-2">Progress</th><th class="p-2">Payment</th><th class="p-2">Review</th></tr></thead><tbody>' + data.enrollments.map(e => {
       const p = payments[e.id];
       const proof = p && p.proofPath ? '<button data-proof="' + LMS.escape(p.id) + '" class="text-violet-300 underline">View proof</button>' : '';
-      const reviewActions = p && p.status === 'under_review' ? '<button type="button" data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve payment</button><button type="button" data-review="reject" data-payment="' + LMS.escape(p.id) + '" class="text-rose-300 underline">Reject payment</button>' : p && p.status === 'created' ? '<span class="muted">Waiting for learner payment details</span>' : !p && ['pending_payment','pending_review'].includes(e.status) ? '<span class="muted">Waiting for learner payment details</span>' : '';
+      const reviewActions = p && p.status === 'under_review' ? '<button type="button" data-review="approve" data-payment="' + LMS.escape(p.id) + '" class="text-emerald-300 underline mr-2">Approve payment</button><button type="button" data-review="reject" data-payment="' + LMS.escape(p.id) + '" data-provider="' + LMS.escape(p.method || '') + '" class="text-rose-300 underline">' + (p.method === 'google_play' ? 'Reject & refund' : 'Reject payment') + '</button>' : p && p.status === 'created' ? '<span class="muted">Razorpay checkout is open or awaiting payment</span>' : !p && ['pending_payment','pending_review'].includes(e.status) ? '<span class="muted">Waiting for learner payment</span>' : '';
+      const cashAction = e.status === 'pending_payment' && (!p || ['rejected','failed'].includes(p.status)) ? '<button type="button" data-record-cash="' + LMS.escape(e.id) + '" class="text-amber-200 underline ml-2">Record cash &amp; approve</button>' : '';
       const accessActions = e.status === 'active' ? '<button data-access="suspended" data-enrollment="' + LMS.escape(e.id) + '" class="text-amber-200 underline">Suspend access</button>' : (e.status === 'suspended' ? '<button data-access="active" data-enrollment="' + LMS.escape(e.id) + '" class="text-emerald-300 underline">Restore access</button>' : '');
-      const actions = reviewActions + accessActions;
-      return '<tr data-enrollment-row data-search="' + LMS.escape([e.studentName,e.email,e.phone,e.courseName].join(' ').toLowerCase()) + '" class="border-b border-white/5"><td class="p-2"><strong>' + LMS.escape(e.studentName) + '</strong><br><span class="muted">' + LMS.escape(e.email) + ' · ' + LMS.escape(e.phone) + ' · ' + LMS.escape(e.courseName) + '</span></td><td class="p-2">' + LMS.escape(String(e.status || '').replace(/_/g,' ')) + '</td><td class="p-2">' + (e.completedLessons || 0) + ' / ' + (e.totalLessons || 0) + ' · ' + (e.progressPercent || 0) + '%</td><td class="p-2">' + LMS.escape(String(e.paymentStatus || '').replace(/_/g,' ')) + '<br>' + (p ? LMS.formatMoney(p.amountPaise || 0) + ' · UTR ' + LMS.escape(p.utr || 'awaiting UTR') + '<br>' : '') + proof + '</td><td class="p-2">' + actions + '</td></tr>';
+      const actions = reviewActions + cashAction + accessActions;
+      const paymentLabel = p ? (p.method === 'google_play' ? 'Google Play · ' + (p.googlePlayOrderId || 'order ID pending') : p.method === 'manual_cash' ? 'Cash · received by ' + (p.receivedBy || 'admin') : p.method === 'manual_upi' ? 'Previous UPI · ' + (p.utr || 'awaiting reference') : 'Razorpay · ' + (p.razorpayPaymentId || p.orderId || 'order pending')) : '';
+      return '<tr data-enrollment-row data-search="' + LMS.escape([e.studentName,e.email,e.phone,e.courseName].join(' ').toLowerCase()) + '" class="border-b border-white/5"><td class="p-2"><strong>' + LMS.escape(e.studentName) + '</strong><br><span class="muted">' + LMS.escape(e.email) + ' · ' + LMS.escape(e.phone) + ' · ' + LMS.escape(e.courseName) + '</span></td><td class="p-2">' + LMS.escape(String(e.status || '').replace(/_/g,' ')) + '</td><td class="p-2">' + (e.completedLessons || 0) + ' / ' + (e.totalLessons || 0) + ' · ' + (e.progressPercent || 0) + '%</td><td class="p-2">' + LMS.escape(String(e.paymentStatus || '').replace(/_/g,' ')) + '<br>' + (p ? LMS.formatMoney(p.amountPaise || 0) + ' · ' + LMS.escape(paymentLabel) + '<br>' : '') + proof + '</td><td class="p-2">' + actions + '</td></tr>';
     }).join('') + '</tbody></table>' : '<p class="muted text-sm">Enrollment requests will appear here.</p>';
     $('coursesList').querySelectorAll('[data-edit]').forEach(button => button.addEventListener('click', () => editCourse(button.dataset.edit)));
     $('coursesList').querySelectorAll('[data-archive]').forEach(button => button.addEventListener('click', async () => {
@@ -369,16 +399,33 @@ document.addEventListener('DOMContentLoaded', function () {
     }));
   }
   $('enrollmentList').addEventListener('click', async event => {
+    const cashButton = event.target.closest('[data-record-cash]');
+    if (cashButton && !cashButton.disabled) {
+      if (!confirm('Confirm that you have received the full course fee in cash? The student will receive access immediately.')) return;
+      cashButton.disabled = true;
+      setEnrollmentMessage('Recording cash payment and activating course access…', false);
+      try {
+        const result = await LMS.api('record-cash-payment', { enrollmentId: cashButton.dataset.recordCash, note: 'Cash fee received and confirmed by administrator.' });
+        setEnrollmentMessage(result.message || 'Cash received and course access activated.', false);
+        setMessage(result.message || 'Cash received and course access activated.', false);
+        await load();
+      } catch (error) {
+        setEnrollmentMessage('Could not record cash payment: ' + error.message, true);
+        cashButton.disabled = false;
+      }
+      return;
+    }
     const button = event.target.closest('[data-review]');
     if (!button || button.disabled) return;
     const decision = button.dataset.review;
     const paymentId = button.dataset.payment;
+    if (decision === 'reject' && button.dataset.provider === 'google_play' && !confirm('Reject this Google Play payment? The server will issue a full refund and revoke the purchase through Google Play.')) return;
     button.disabled = true;
     button.textContent = decision === 'approve' ? 'Approving…' : 'Rejecting…';
     setEnrollmentMessage(decision === 'approve' ? 'Approving payment and activating course access…' : 'Rejecting payment…', false);
     try {
       await LMS.api('review-payment', { paymentId, decision, note: '' });
-      const resultText = decision === 'approve' ? 'Payment approved; course access is active.' : 'Payment rejected; the learner can submit payment details again.';
+      const resultText = decision === 'approve' ? 'Payment approved; course access is active.' : (button.dataset.provider === 'google_play' ? 'Payment rejected; Google Play refund and access revocation were requested.' : 'Payment rejected; the learner can submit payment details again.');
       setEnrollmentMessage(resultText, false);
       setMessage(resultText, false);
       try { await load(); }
@@ -408,7 +455,7 @@ document.addEventListener('DOMContentLoaded', function () {
     f.thumbnailFocalX.value = c.thumbnailFocalX ?? 50; f.thumbnailFocalY.value = c.thumbnailFocalY ?? 50; f.thumbnailFit.value = c.thumbnailFit === 'cover' ? 'cover' : 'contain';
     f.price.value = c.pricePaise == null ? '' : Number(c.pricePaise) / 100; f.originalPrice.value = c.originalPricePaise == null ? (c.pricePaise == null ? '' : Number(c.pricePaise) / 100) : Number(c.originalPricePaise) / 100;
     f.startDate.value = c.startDate || ''; f.endDate.value = c.endDate || ''; f.enrollmentDeadline.value = c.enrollmentDeadline || '';
-    f.instructorName.value = c.instructorName || ''; f.instructorPhoto.value = c.instructorPhoto || '';
+    f.instructorName.value = c.instructorName || ''; f.googlePlayProductId.value = c.googlePlayProductId || ''; f.instructorPhoto.value = c.instructorPhoto || '';
     f.description.value = c.description || ''; f.outcomes.value = (c.outcomes || []).join('\n'); f.features.value = (c.features || []).join('\n');
     f.syllabus.value = (c.syllabus || []).join('\n'); f.requirements.value = c.requirements || ''; f.demoVideoId.value = c.demoVideoId || '';
     f.order.value = c.order || 1; f.popularity.value = c.popularity || 0; f.faqs.value = (c.faqs || []).map(x => x.question + ' | ' + x.answer).join('\n'); f.published.checked = c.status === 'published';
@@ -489,6 +536,7 @@ document.addEventListener('DOMContentLoaded', function () {
       language: f.language.value.trim(), duration: f.duration.value.trim(),
       startDate: f.startDate.value, endDate: f.endDate.value, enrollmentDeadline: f.enrollmentDeadline.value,
       instructorName: f.instructorName.value.trim(), instructorPhoto: f.instructorPhoto.value.trim(),
+      googlePlayProductId: f.googlePlayProductId.value.trim(),
       pricePaise, originalPricePaise: Math.round(Number(f.originalPrice.value || f.price.value) * 100),
       description: f.description.value.trim(), outcomes: f.outcomes.value.split('\n').map(s => s.trim()).filter(Boolean),
       features: f.features.value.split('\n').map(s => s.trim()).filter(Boolean),
@@ -539,16 +587,25 @@ document.addEventListener('DOMContentLoaded', function () {
   const MATERIAL_EXTENSIONS = { workbook: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|zip)$/i, pdf: /\.pdf$/i, vocabulary: /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|csv|zip)$/i };
   let pendingFiles = { workbook: [], pdf: [], vocabulary: [] }, removedMaterialPaths = { workbook: new Set(), pdf: new Set(), vocabulary: new Set() }, existingFiles = {};
   const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const materialNames = { workbook: 'workbooks', pdf: 'PDFs', vocabulary: 'vocabulary packs' };
+  function formatUploadDate(value) {
+    if (!value) return 'Upload date not recorded for this file';
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Upload date not recorded for this file';
+    return 'Uploaded ' + new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(date);
+  }
   function materialList(value) { return Array.isArray(value) ? value.filter(item => item && item.path) : value && value.path ? [value] : []; }
   function showFile(kind) {
     const target = $('dzName_' + kind);
     const old = materialList(existingFiles[kind]);
     const visibleOld = old.map((file, index) => ({ ...file, index })).filter(file => !removedMaterialPaths[kind].has(file.path));
     const pending = pendingFiles[kind].map((file, index) => ({ file, index }));
-    const rows = visibleOld.map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/40 p-3"><div class="min-w-0"><p class="text-sm font-semibold break-all">' + LMS.escape(file.name || 'Attachment') + '</p><p class="muted text-xs">Saved · ' + fmtSize(file.size || 0) + '</p></div><div class="flex shrink-0 gap-2"><button type="button" data-material-download="' + kind + '" data-material-index="' + file.index + '" class="rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Download</button><button type="button" data-material-remove="' + kind + '" data-material-path="' + LMS.escape(file.path) + '" class="rounded-lg border border-rose-300/30 px-3 py-1.5 text-xs text-rose-200">Remove</button></div></article>');
+    const rows = visibleOld.map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/40 p-3"><div class="min-w-0"><p class="text-sm font-semibold break-all">' + LMS.escape(file.name || 'Attachment') + '</p><p class="muted text-xs">' + LMS.escape(formatUploadDate(file.uploadedAt)) + ' · ' + fmtSize(file.size || 0) + '</p></div><div class="flex shrink-0 gap-2"><button type="button" data-material-download="' + kind + '" data-material-index="' + file.index + '" class="rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Download</button><button type="button" data-material-remove="' + kind + '" data-material-path="' + LMS.escape(file.path) + '" class="rounded-lg border border-rose-300/30 px-3 py-1.5 text-xs text-rose-200">Remove</button></div></article>');
     const queue = pending.map(item => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/20 bg-violet-500/[.06] p-3"><div class="min-w-0"><p class="text-sm font-semibold break-all">' + LMS.escape(item.file.name) + '</p><p class="text-xs text-violet-200">Ready to upload · ' + fmtSize(item.file.size) + '</p></div><button type="button" data-material-remove-pending="' + kind + '" data-material-index="' + item.index + '" class="rounded-lg border border-white/10 px-3 py-1.5 text-xs">Remove from queue</button></article>');
     const marked = removedMaterialPaths[kind].size;
     target.innerHTML = rows.concat(queue).join('') || '<p class="muted text-sm">No files added yet.</p>';
+    const addButton = document.querySelector('[data-material-browse="' + kind + '"]');
+    if (addButton) addButton.textContent = visibleOld.length + pending.length ? 'Add more ' + materialNames[kind] : 'Add ' + materialNames[kind];
     if (marked) target.insertAdjacentHTML('beforeend', '<p class="text-xs text-amber-200">' + marked + ' saved file(s) marked for removal. This takes effect when you save the course.</p>');
   }
   function resetFiles(materials) {
@@ -736,7 +793,7 @@ document.addEventListener('DOMContentLoaded', function () {
       courseHasDemo = rows.some(r => r.l.preview);
       box.innerHTML = courseModules.length ? courseModules.map((m, mi) =>
         '<section class="rounded-xl border border-white/10 p-3"><header class="flex flex-wrap items-center justify-between gap-2"><h4 class="font-bold">' + LMS.escape(m.title) + '</h4><div class="flex gap-1"><button type="button" data-move-module="up" data-module-index="' + mi + '" ' + (mi === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move up</button><button type="button" data-move-module="down" data-module-index="' + mi + '" ' + (mi === courseModules.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">Move down</button></div></header><div class="grid gap-2 mt-2">' +
-          m.lessons.map((l, li) => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[.03] border border-white/5 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? '' : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div>').join('') +
+          m.lessons.map((l, li) => '<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[.03] border border-white/5 px-3 py-2"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? ' · ' + formatUploadDate(l.videoUploadedAt) : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div>').join('') +
         '</div></section>').join('') : '<p class="muted text-sm">No videos yet. Add lessons above; use the arrows to reorder modules and lessons.</p>';
       box.querySelectorAll('[data-move-module],[data-move-lesson]').forEach(btn => btn.addEventListener('click', async () => {
         const moduleIndex = Number(btn.dataset.moduleIndex);

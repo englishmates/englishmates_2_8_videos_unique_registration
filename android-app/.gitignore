@@ -1,0 +1,9 @@
+node_modules/
+build/
+.gradle/
+local.properties
+*.keystore
+*.jks
+*.aab
+*.apk
+service-account*.json

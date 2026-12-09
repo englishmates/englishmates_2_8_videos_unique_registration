@@ -1,0 +1,53 @@
+{
+  "packageId": "com.englishmates.app",
+  "host": "englishmates-ratangarh.netlify.app",
+  "name": "Englishmates — Speak with Confidence",
+  "launcherName": "Englishmates",
+  "display": "standalone",
+  "orientation": "any",
+  "themeColor": "#070b17",
+  "themeColorDark": "#070b17",
+  "navigationColor": "#070b17",
+  "navigationColorDark": "#070b17",
+  "navigationDividerColor": "#1e293b",
+  "navigationDividerColorDark": "#1e293b",
+  "backgroundColor": "#070b17",
+  "enableNotifications": true,
+  "enableSiteSettingsShortcut": true,
+  "startUrl": "/app-login.html?emPlay=1&next=%2F",
+  "iconUrl": "https://englishmates-ratangarh.netlify.app/assets/app-icon-512.png",
+  "maskableIconUrl": "https://englishmates-ratangarh.netlify.app/assets/app-icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./keystore/englishmates-upload-key.keystore",
+    "alias": "englishmates-upload"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [
+    {
+      "name": "Browse courses",
+      "shortName": "Courses",
+      "url": "/app-login.html?emPlay=1&next=%2Fcourses.html",
+      "chosenIconUrl": "https://englishmates-ratangarh.netlify.app/assets/app-icon-192.png"
+    },
+    {
+      "name": "Calling Community",
+      "shortName": "Community",
+      "url": "/app-login.html?emPlay=1&next=%2Fcalling-community.html",
+      "chosenIconUrl": "https://englishmates-ratangarh.netlify.app/assets/app-icon-192.png"
+    }
+  ],
+  "webManifestUrl": "https://englishmates-ratangarh.netlify.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "minSdkVersion": 24,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "generatorApp": "bubblewrap-cli"
+}

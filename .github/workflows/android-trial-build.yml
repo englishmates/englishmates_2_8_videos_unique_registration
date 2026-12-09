@@ -1,0 +1,89 @@
+name: Englishmates Android trial APK
+
+on:
+  push:
+    branches:
+      - codex/recorded-course-packages-preview
+    paths:
+      - "android-app/**"
+      - ".github/workflows/android-trial-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: englishmates-android-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-trial-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TWA_PREVIEW_URL: https://deploy-preview-24--englishmates-ratangarh.netlify.app
+    steps:
+      - name: Check out app configuration
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          android_sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$android_sdk" ]]; then
+            echo "GitHub runner did not expose ANDROID_HOME or ANDROID_SDK_ROOT" >&2
+            exit 1
+          fi
+          sdkmanager_path="$(find "$android_sdk/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          if [[ -z "$sdkmanager_path" ]]; then
+            echo "Android sdkmanager was not found under $android_sdk/cmdline-tools" >&2
+            exit 1
+          fi
+          yes | "$sdkmanager_path" --licenses || true
+          "$sdkmanager_path" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0"
+          echo "ANDROID_HOME=$android_sdk" >> "$GITHUB_ENV"
+
+      - name: Install Bubblewrap and its prompt helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global @bubblewrap/cli
+          python3 -m venv /tmp/englishmates-android-build-venv
+          /tmp/englishmates-android-build-venv/bin/pip install pexpect
+          mkdir -p "$HOME/.bubblewrap"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' \
+            "$JAVA_HOME" "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}" \
+            > "$HOME/.bubblewrap/config.json"
+          bubblewrap doctor
+
+      - name: Generate the trial TWA project
+        shell: bash
+        run: /tmp/englishmates-android-build-venv/bin/python android-app/scripts/init_trial.py
+
+      - name: Build debug-signed APK
+        shell: bash
+        working-directory: android-app/generated
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK for phone testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: englishmates-preview-24-trial-apk
+          path: android-app/generated/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

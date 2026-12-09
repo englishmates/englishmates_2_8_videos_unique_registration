@@ -112,13 +112,13 @@ The Deploy Preview implementation adds short, user-microphone-only speech segmen
 
 ### 10-minute daily allowance and ₹299 pass
 
-Each learner receives 600 seconds of audio processing per India/IST calendar day, shared across 1:1 calls and rooms. The client stops audio when the allowance is used; the server also rejects new/renewed Agora tokens without an active pass or remaining free time. A verified ₹299 pass adds 365 days from payment (or from the end of the current pass). It is a one-time payment and does not auto-renew. UPI uses the existing institute UPI address and admin review; the admin must manually check the UTR before approval.
+Each learner receives 600 seconds of audio processing per India/IST calendar day, shared across 1:1 calls and rooms. The client stops audio when the allowance is used; the server also rejects new/renewed Agora tokens without an active pass or remaining free time. A verified ₹299 pass adds 365 days from payment (or from the end of the current pass). It is a one-time payment and does not auto-renew. Website purchases use Razorpay and activate only after server-side verification. Purchases inside the Android Play Store app use Google Play Billing. The admin queue can still review old UPI submissions that were already pending before this change; new UPI/QR submissions are disabled.
 
 For Razorpay, add these **Netlify environment variables** for Netlify Functions in the Deploy Preview context and redeploy the preview:
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
 
-Keep the secret server-side only. The function creates one-time ₹299 Razorpay orders, checks the payment signature, and verifies the payment/order/amount/status through Razorpay's server API before enabling one year of access. If these variables are absent from the Deploy Preview function runtime, UPI review remains available but the Razorpay button shows a setup error identifying the missing variable name(s). No auto-renewal or recurring mandate is configured.
+Keep the secret server-side only. The function creates one-time ₹299 Razorpay orders, checks the payment signature, and verifies the payment/order/amount/status through Razorpay's server API before enabling one year of access. If these variables are absent from the Deploy Preview function runtime, checkout fails closed with a setup error identifying the missing variable name(s); there is no QR/UPI fallback. No auto-renewal or recurring mandate is configured.
 
 ### Rollout note
 

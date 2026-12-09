@@ -1,8 +1,12 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const COMMUNITY_PRODUCT = 'englishmates_community_annual_299';
   let auth = null;
   let user = null;
+  const playMode = !!window.EMPlayBilling?.isPlayStoreApp();
+  let playPriceLabel = '';
+  let restoreAttemptedFor = '';
   function note(text, error) {
     const node = $('callingBillingMessage');
     if (!node) return;
@@ -34,9 +38,9 @@
     const bonusEnd = data.courseBonusExpiresAt ? ' · expires ' + new Date(data.courseBonusExpiresAt).toLocaleDateString() : '';
     $('callingCourseBonus').textContent = courseBonus ? 'Recorded-course bonus: ' + Math.floor(courseBonus / 60) + ' min ' + (courseBonus % 60) + ' sec remaining' + bonusEnd + (data.roomHostLimit ? ' · topic rooms: ' + Number(data.roomsHosted || 0) + '/' + data.roomHostLimit + ' hosted' : '') : 'Recorded-course audio bonus: none active';
     const end = data.subscriptionEndsAt ? new Date(data.subscriptionEndsAt).toLocaleDateString() : '';
-    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. Your one-time yearly pass does not auto-renew.' : data.pendingReview ? 'Your UPI payment is waiting for admin verification.' : 'After daily free minutes and any recorded-course bonus, activate a 365-day pass for extended calls and rooms.';
-    $('callingRazorpay').textContent = data.paidActive ? 'Extend pass · ₹299 / year' : 'Unlock 1 year · ₹299';
-    $('callingRazorpay').disabled = false;
+    $('callingPassStatus').textContent = data.paidActive ? 'Extended calling is unlocked until ' + end + '. Your one-time yearly pass does not auto-renew.' : data.pendingReview ? 'A previous payment is waiting for admin verification.' : 'After daily free minutes and any recorded-course bonus, activate a 365-day pass for extended calls and rooms.';
+    $('callingRazorpay').textContent = data.paidActive ? 'Extend pass · ' + (playMode ? playPriceLabel : '₹299 / year') : 'Unlock 1 year · ' + (playMode ? playPriceLabel : '₹299 / year');
+    $('callingRazorpay').disabled = playMode && !playPriceLabel;
   }
   async function refresh() {
     if (!user || !user.emailVerified) return;
@@ -48,6 +52,7 @@
       $('callingRazorpay').disabled = true;
       note('Preparing secure Razorpay checkout…');
       const order = await request('POST', { action: 'create-razorpay-order' });
+      if (!window.Razorpay) await loadRazorpay();
       if (!window.Razorpay) throw new Error('Razorpay checkout could not load. Refresh the page and try again.');
       const checkout = new window.Razorpay({
         key: order.keyId, amount: order.amount, currency: order.currency, name: 'Englishmates',
@@ -70,17 +75,52 @@
       $('callingRazorpay').disabled = false;
     }
   }
-  async function submitUpi() {
+  function loadRazorpay() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Razorpay checkout could not load. Check your connection and try again.'));
+      document.head.appendChild(script);
+    });
+  }
+  function formatPlayPrice(item) {
+    if (!item || !item.price || !item.price.currency || item.price.value == null) return '';
+    return new Intl.NumberFormat(navigator.language || 'en-IN', { style: 'currency', currency: item.price.currency }).format(Number(item.price.value)) + ' / year';
+  }
+  async function loadPlayPrice() {
     try {
-      const utr = $('callingUpiRef').value.trim();
-      $('callingUpiSubmit').disabled = true;
-      note('Sending your UPI reference for review…');
-      const result = await request('POST', { action: 'submit-upi-proof', utr });
-      note(result.message);
-      $('callingUpiRef').value = '';
+      const item = await EMPlayBilling.getDetails(COMMUNITY_PRODUCT);
+      playPriceLabel = formatPlayPrice(item);
+      if (playPriceLabel) $('callingPassPrice').textContent = playPriceLabel.replace(/\s*\/\s*year$/i, '');
+      else { $('callingPassPrice').textContent = 'Unavailable'; note('The yearly pass is not available in Google Play yet. Try again after the Play product is published to a test track.', true); }
+    } catch (error) { $('callingPassPrice').textContent = 'Unavailable'; note(error.message, true); }
+    if (user && user.emailVerified) refresh();
+  }
+  async function createPlayBilling() {
+    try {
+      $('callingRazorpay').disabled = true;
+      note('Opening secure Google Play checkout…');
+      const result = await EMPlayBilling.purchase({
+        sku: COMMUNITY_PRODUCT,
+        endpoint: 'calling-billing',
+        payload: { action: 'verify-google-play-purchase' }
+      });
+      note(result.message || 'Google Play payment verified.');
       await refresh();
-    } catch (error) { note(error.message, true); }
-    finally { $('callingUpiSubmit').disabled = false; }
+    } catch (error) {
+      if (error && error.name === 'AbortError') note('Purchase canceled. No access was changed.');
+      else note(error.message, true);
+      $('callingRazorpay').disabled = false;
+    }
+  }
+  async function restoreCommunityPurchase(nextUser) {
+    if (!playMode || !nextUser || restoreAttemptedFor === nextUser.uid) return;
+    restoreAttemptedFor = nextUser.uid;
+    try {
+      const restored = await EMPlayBilling.restore(COMMUNITY_PRODUCT, 'calling-billing', { action: 'verify-google-play-purchase' });
+      if (restored.length) await refresh();
+    } catch (error) { console.info('Google Play community restore was not available:', error.message); }
   }
   window.addEventListener('calling-billing-status', event => paint(event.detail));
   window.addEventListener('calling-quota-exhausted', refresh);
@@ -88,13 +128,18 @@
   function start() {
     if (!firebase.apps.length) return;
     auth = firebase.auth();
+    if (playMode) {
+      if ($('callingPassTerms')) $('callingPassTerms').textContent = 'Google Play purchases are one-time and last one year (365 days). They do not auto-renew. Google speech processing and Agora usage may have variable operating costs.';
+      $('callingRazorpay').textContent = 'Loading Google Play price…';
+      $('callingRazorpay').disabled = true;
+      loadPlayPrice();
+    }
     auth.onAuthStateChanged(next => {
       user = next;
       $('callingPlan').classList.toggle('hidden', !next || !next.emailVerified);
-      if (next && next.emailVerified) refresh();
+      if (next && next.emailVerified) { refresh(); restoreCommunityPurchase(next); }
     });
-    $('callingRazorpay').addEventListener('click', createRazorpay);
-    $('callingUpiSubmit').addEventListener('click', submitUpi);
+    $('callingRazorpay').addEventListener('click', playMode ? createPlayBilling : createRazorpay);
   }
   start();
 })();

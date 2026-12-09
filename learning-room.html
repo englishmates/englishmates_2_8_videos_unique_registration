@@ -31,7 +31,7 @@
       <section class="panel rounded-2xl overflow-hidden">
         <div id="videoPlaceholder" class="aspect-video bg-black flex items-center justify-center p-6 text-center muted">Choose a lesson from the course outline.</div>
         <iframe id="video" class="hidden w-full aspect-video bg-black" title="Englishmates course lesson" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        <div class="p-5 md:p-7"><div class="flex flex-wrap items-start justify-between gap-3"><div><p id="moduleName" class="text-sm text-violet-300"></p><h2 id="lessonTitle" class="text-2xl font-black mt-2">Select a lesson</h2><p id="lessonDescription" class="muted leading-7 mt-3"></p></div><button id="completeBtn" class="hidden btn rounded-xl px-4 py-3 font-bold">Mark complete</button></div><div class="flex flex-wrap justify-between gap-2 mt-5"><button id="previousBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">← Previous lesson</button><button id="nextBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Next lesson →</button></div><p id="learningMessage" class="text-sm mt-4" role="status"></p><div class="grid md:grid-cols-2 gap-4 mt-5"><section id="notesPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Lesson notes</h3><p id="lessonNotes" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p></section><section id="assignmentPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Practice / assignment</h3><p id="lessonAssignment" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p><a id="resourceLink" class="hidden text-violet-300 underline text-sm mt-3 inline-block" target="_blank" rel="noopener">Open lesson resource</a></section></div><p class="muted text-xs mt-5">Lessons are hosted on YouTube. Unlisted videos can still be shared by someone who has access to their link.</p></div>
+        <div class="p-5 md:p-7"><div class="flex flex-wrap items-start justify-between gap-3"><div><p id="moduleName" class="text-sm text-violet-300"></p><h2 id="lessonTitle" class="text-2xl font-black mt-2">Select a lesson</h2><p id="lessonDescription" class="muted leading-7 mt-3"></p><p id="lessonUploadDate" class="muted text-xs mt-2"></p></div><button id="completeBtn" class="hidden btn rounded-xl px-4 py-3 font-bold">Mark complete</button></div><div class="flex flex-wrap justify-between gap-2 mt-5"><button id="previousBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">← Previous lesson</button><button id="nextBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Next lesson →</button></div><p id="learningMessage" class="text-sm mt-4" role="status"></p><div class="grid md:grid-cols-2 gap-4 mt-5"><section id="notesPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Lesson notes</h3><p id="lessonNotes" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p></section><section id="assignmentPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Practice / assignment</h3><p id="lessonAssignment" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p><a id="resourceLink" class="hidden text-violet-300 underline text-sm mt-3 inline-block" target="_blank" rel="noopener">Open lesson resource</a></section></div><p class="muted text-xs mt-5">Lessons are hosted on YouTube. Unlisted videos can still be shared by someone who has access to their link.</p></div>
       </section>
     </div>
   </section>
@@ -42,6 +42,12 @@ document.addEventListener('DOMContentLoaded', function () {
   const $ = id => document.getElementById(id);
   const courseId = new URLSearchParams(location.search).get('courseId') || '';
   let modules = [], selected = null, enrolled = false;
+  function formatUploadDate(value) {
+    if (!value) return 'Upload date not recorded';
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return 'Upload date not recorded';
+    return 'Uploaded ' + new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(date);
+  }
   LMS.bindAuth();
   async function load() {
     if (!courseId) throw new Error('Course is missing from this link.');
@@ -56,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
       m.lessons.map(l => {
         number++;
         const badge = l.completed ? '<span class="text-emerald-300">✓ Completed</span>' : (l.locked ? '<span>🔒 Locked</span>' : (l.preview && !enrolled ? '<span class="text-emerald-300 font-bold">🔓 Free demo</span>' : '<span>' + (l.durationMinutes ? l.durationMinutes + ' min' : 'Lesson') + '</span>'));
-        return '<button data-lesson="' + LMS.escape(l.id) + '" data-module-id="' + LMS.escape(m.id) + '" class="w-full text-left rounded-xl border border-white/5 bg-white/[.03] hover:bg-white/[.08] p-3 text-sm flex gap-3 items-start ' + (l.locked ? 'opacity-70' : '') + '"><span class="shrink-0 w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-xs font-black text-violet-200">' + (l.locked ? '🔒' : number) + '</span><span class="min-w-0"><span class="block font-semibold">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + badge + '</span></span></button>';
+        return '<button data-lesson="' + LMS.escape(l.id) + '" data-module-id="' + LMS.escape(m.id) + '" class="w-full text-left rounded-xl border border-white/5 bg-white/[.03] hover:bg-white/[.08] p-3 text-sm flex gap-3 items-start ' + (l.locked ? 'opacity-70' : '') + '"><span class="shrink-0 w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-xs font-black text-violet-200">' + (l.locked ? '🔒' : number) + '</span><span class="min-w-0"><span class="block font-semibold">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + badge + (l.hasVideo ? ' · ' + LMS.escape(formatUploadDate(l.videoUploadedAt)) : '') + '</span></span></button>';
       }).join('') +
       '</div></section>').join('') || '<p class="muted text-sm">No published lessons yet. Please contact your instructor.</p>';
     const total = modules.reduce((n, m) => n + m.lessons.length, 0);
@@ -94,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return files.map((file, index) => ({ kind, file, index }));
       });
       if (!rows.length) return;
-      $('filesList').innerHTML = rows.map(({ kind, file, index }) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">' + fileLabels[kind][0] + ' ' + fileLabels[kind][1] + '</p><p class="block text-xs font-normal opacity-80 truncate mt-1">' + LMS.escape(file.name || 'Course attachment') + '</p></div><div class="flex gap-2"><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
+      $('filesList').innerHTML = rows.map(({ kind, file, index }) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">' + fileLabels[kind][0] + ' ' + fileLabels[kind][1] + '</p><p class="block text-xs font-normal opacity-80 truncate mt-1">' + LMS.escape(file.name || 'Course attachment') + '</p><p class="muted text-xs mt-1">' + LMS.escape(formatUploadDate(file.uploadedAt)) + '</p></div><div class="flex gap-2"><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
       $('filesPanel').classList.remove('hidden');
       $('filesList').querySelectorAll('[data-file-kind]').forEach(btn => btn.addEventListener('click', async () => {
         const win = btn.dataset.fileMode === 'open' ? window.open('about:blank', '_blank') : null;
@@ -129,6 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('moduleName').textContent = lesson.dayNumber && !/^day\s*0*\d+(?:\s|$)/i.test(module.title) ? 'Day ' + lesson.dayNumber + ' · ' + module.title : module.title;
     $('lessonTitle').textContent = lesson.title;
     $('lessonDescription').textContent = lesson.description || '';
+    $('lessonUploadDate').textContent = lesson.hasVideo ? formatUploadDate(lesson.videoUploadedAt) : '';
     $('learningMessage').textContent = '';
     $('completeBtn').classList.add('hidden');
     $('video').removeAttribute('src');

@@ -8,7 +8,7 @@
       hero: {
         badge: 'COMMUNICATION + AI', titleLead: 'Speak with confidence.', titleAccent: 'Think with AI.',
         description: 'Build fluent English, public-speaking confidence and practical AI skills — with a learning experience designed for real life, interviews and careers.',
-        primaryLabel: 'Book Free Demo', secondaryLabel: 'Explore Courses', proof1: 'Practical speaking', proof2: 'AI-integrated learning', proof3: 'Career-focused'
+        proof1: 'Practical speaking', proof2: 'AI-integrated learning', proof3: 'Career-focused'
       },
       trust: { value1: '5+ Years', label1: 'Teaching experience', value2: 'Sunday', label2: 'AI workshops', value3: 'Practical', label3: 'Speaking activities', value4: 'Ratangarh', label4: 'Pooja Market' },
       tutor: {
@@ -35,7 +35,7 @@
         caption1: 'Public Speaking & Communication', caption2: 'Interactive Classroom', caption3: 'Group Discussion', caption4: 'Speaking Practice',
         caption5: 'Batch Session', caption6: 'Learning Together', caption7: 'Batch Interaction', caption8: 'Student Engagement'
       },
-      cta: { eyebrow: 'Start here', title: 'Ready to speak, learn & grow?', description: 'Book a demo, tell us your goal, and we’ll help you choose the right English or AI program.', buttonLabel: 'Register / Enquire' },
+      cta: { eyebrow: 'Start here', title: 'Ready to speak, learn & grow?', description: 'Choose a course to see its full details, fee, and enrollment steps.', buttonLabel: 'Browse all courses' },
       pages: {
         courses: {
           title: 'Learn spoken English at your own pace.', description: 'Browse recorded, online, and in-person English courses. Open a course to see its details, schedule, and enrollment options.',

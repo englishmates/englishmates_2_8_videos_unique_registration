@@ -86,7 +86,7 @@ exports.handler = async event => {
     if (action === 'review-subscription-payment') {
       const id = clean(body.id, 160);
       const decision = clean(body.decision, 20);
-      if (!id || !['approve', 'reject'].includes(decision)) throw httpError(400, 'Choose a UPI payment and an approval decision.');
+      if (!id || !['approve', 'reject'].includes(decision)) throw httpError(400, 'Choose a legacy UPI payment and an approval decision.');
       const paymentRef = db.collection(COLLECTIONS.subscriptionPayments).doc(id);
       const payment = await paymentRef.get();
       if (!payment.exists || payment.data().provider !== 'upi' || payment.data().status !== 'under_review') throw httpError(404, 'Pending UPI payment review not found.');

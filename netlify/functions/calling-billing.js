@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const { admin, COLLECTIONS, authenticatedUser, clean, httpError, ownProfile, reply, requireCommunityLearner, requireEligible, store } = require('../lib/calling');
 const cors = require('../lib/cors');
+const googlePlay = require('../lib/google-play-billing');
 
 const PRICE_PAISE = 29900;
 const PASS_DAYS = 365;
@@ -47,7 +48,7 @@ async function razorpayRequest(path, method, body) {
   const key = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
   const missing = [!key && 'RAZORPAY_KEY_ID', !secret && 'RAZORPAY_KEY_SECRET'].filter(Boolean);
-  if (missing.length) throw httpError(503, 'Razorpay is unavailable on this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Set the variable(s) for Deploy Previews and Functions, then redeploy this preview. UPI admin review is still available.');
+  if (missing.length) throw httpError(503, 'Razorpay is unavailable on this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Add the variable(s) for the correct deploy context and redeploy.');
   const response = await fetch('https://api.razorpay.com/v1' + path, {
     method: method || 'GET',
     headers: {
@@ -107,17 +108,45 @@ exports.handler = async event => {
       });
       return reply(200, { ok: true, subscriptionEndsAt: new Date(end).toISOString(), message: 'Payment verified. Your Calling Community pass is active for 365 days.' });
     }
-    if (action === 'submit-upi-proof') {
-      const utr = clean(body.utr, 48).replace(/\s+/g, '');
-      if (!/^[a-zA-Z0-9]{8,40}$/.test(utr)) throw httpError(400, 'Enter the UPI transaction reference shown by your payment app.');
-      const duplicate = await db.collection(COLLECTIONS.subscriptionPayments).where('utr', '==', utr).limit(1).get();
-      if (!duplicate.empty) throw httpError(409, 'That UPI transaction reference has already been submitted.');
-      const id = crypto.createHash('sha256').update(user.uid + '|' + utr).digest('hex');
-      await db.collection(COLLECTIONS.subscriptionPayments).doc(id).create({
-        uid: user.uid, provider: 'upi', utr, amountPaise: PRICE_PAISE, currency: 'INR',
-        status: 'under_review', createdAt: admin.firestore.FieldValue.serverTimestamp()
-      }).catch(error => { if (error.code === 6 || error.code === 'already-exists') throw httpError(409, 'This UPI reference was already submitted.'); throw error; });
-      return reply(202, { ok: true, pendingReview: true, message: 'UPI reference submitted. Your pass begins after admin verification.' });
+    if (action === 'verify-google-play-purchase') {
+      const productId = 'englishmates_community_annual_299';
+      const purchaseToken = clean(body.purchaseToken, 5000);
+      if (purchaseToken.length < 20) throw httpError(400, 'Google Play purchase details are incomplete.');
+      const purchase = await googlePlay.verifyProductPurchase({ productId, purchaseToken });
+      if (purchase.purchaseState !== 0) throw httpError(409, 'Google Play has not confirmed a completed purchase. No pass was activated.');
+      if (purchase.currency !== 'INR' || purchase.amountPaise !== PRICE_PAISE) {
+        await googlePlay.refundProductOrder({ orderId: purchase.orderId, revoke: true });
+        throw httpError(409, 'Google Play charged a different amount than the configured ₹299 yearly pass. The order was refunded and revoked. Check the Play Console product price.');
+      }
+      const tokenHash = crypto.createHash('sha256').update(purchaseToken).digest('hex');
+      const tokenRef = db.collection(COLLECTIONS.googlePlayPurchaseTokens).doc(tokenHash);
+      const paymentRef = db.collection(COLLECTIONS.subscriptionPayments).doc('play_' + tokenHash.slice(0, 48));
+      let subscriptionEndsAt = null;
+      await db.runTransaction(async tx => {
+        const [tokenSnap, paymentSnap, profileSnap] = await Promise.all([tx.get(tokenRef), tx.get(paymentRef), tx.get(own.ref)]);
+        if (!profileSnap.exists) throw httpError(404, 'Calling Community profile not found.');
+        if (tokenSnap.exists) {
+          const saved = tokenSnap.data();
+          if (saved.uid !== user.uid || saved.kind !== 'calling_pass' || saved.productId !== productId) throw httpError(409, 'This Google Play purchase is already linked to another item or account. Contact support if this is your purchase.');
+          subscriptionEndsAt = asMillis(profileSnap.data().subscriptionEndsAt);
+          return;
+        }
+        if (paymentSnap.exists) throw httpError(409, 'This Google Play pass is already recorded. Refresh your account.');
+        const start = Math.max(now(), asMillis(profileSnap.data().subscriptionEndsAt));
+        subscriptionEndsAt = start + PASS_DAYS * 24 * 60 * 60 * 1000;
+        tx.create(tokenRef, {
+          uid: user.uid, kind: 'calling_pass', productId, tokenHash,
+          orderId: clean(purchase.orderId, 100), createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        tx.create(paymentRef, {
+          uid: user.uid, provider: 'google_play', productId, orderId: clean(purchase.orderId, 100),
+          tokenHash, amountPaise: purchase.amountPaise, currency: purchase.currency, status: 'approved',
+          verifiedAt: admin.firestore.FieldValue.serverTimestamp(), createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        tx.update(own.ref, { subscriptionEndsAt: admin.firestore.Timestamp.fromMillis(subscriptionEndsAt), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      });
+      await googlePlay.consumeProductPurchase({ productId, purchaseToken, consumptionState: purchase.consumptionState });
+      return reply(200, { ok: true, subscriptionEndsAt: new Date(subscriptionEndsAt).toISOString(), message: 'Google Play confirmed the payment. Your Calling Community pass is active for 365 days.' });
     }
     throw httpError(400, 'Unknown billing action.');
   } catch (error) {
@@ -130,7 +159,7 @@ exports.handler = async event => {
     if (code.includes('UNAUTHENTICATED') || code.includes('INVALID_CREDENTIAL')) {
       return reply(503, { ok: false, error: 'Firebase could not authenticate the server request. Check the complete FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID for this deploy context.' });
     }
-    return reply(error.status || 500, { ok: false, error: message });
+    return reply(error.status || error.statusCode || 500, { ok: false, error: message });
   }
 };
 const handler = exports.handler;

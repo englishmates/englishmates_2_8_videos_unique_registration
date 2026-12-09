@@ -20,7 +20,9 @@
   const app = adminMode ? (firebase.apps.find(item => item.name === adminAppName) || firebase.initializeApp(config, adminAppName)) : defaultApp;
   const auth = app.auth();
   const storage = app.storage();
-  const authReady = adminMode ? auth.setPersistence(firebase.auth.Auth.Persistence.NONE).then(() => auth.signOut()) : Promise.resolve();
+  const authReady = adminMode
+    ? auth.setPersistence(firebase.auth.Auth.Persistence.NONE).then(() => auth.signOut())
+    : auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   const $ = id => document.getElementById(id);
   const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -74,6 +76,7 @@
       const done = busy(signIn, 'Signing in…');
       setMessage('authMessage', 'Signing you in…', false);
       try {
+        await authReady;
         await auth.signInWithEmailAndPassword($('authEmail').value.trim(), $('authPassword').value);
         setMessage('authMessage', 'Signed in. Checking your account…', false);
       } catch (e) { setMessage('authMessage', e.message, true); }
@@ -82,6 +85,7 @@
     if (signUp) signUp.addEventListener('click', async () => {
       const done = busy(signUp, 'Creating account…');
       try {
+        await authReady;
         const email = $('authEmail').value.trim();
         const password = $('authPassword').value;
         if (password.length < 8) throw new Error('Choose a password with at least 8 characters.');
@@ -95,6 +99,7 @@
       const done = busy(google, 'Opening Google…');
       setMessage('authMessage', 'Opening Google sign-in…', false);
       try {
+        await authReady;
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         await auth.signInWithPopup(provider);

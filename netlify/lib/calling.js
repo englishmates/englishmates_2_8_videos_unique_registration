@@ -19,6 +19,7 @@ const COLLECTIONS = Object.freeze({
   dailyUsage: `callingAudioUsage${suffix}`,
   courseBenefits: `callingCourseBenefits${suffix}`,
   subscriptionPayments: `callingSubscriptionPayments${suffix}`,
+  googlePlayPurchaseTokens: `googlePlayPurchaseTokens${suffix}`,
   languageEvents: `callingLanguageEvents${suffix}`,
   languageModeration: `callingLanguageModeration${suffix}`,
   audioChunkClaims: `callingAudioChunkClaims${suffix}`
