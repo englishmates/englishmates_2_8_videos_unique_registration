@@ -18,6 +18,7 @@ const httpError=(status,message)=>Object.assign(new Error(message),{status});
 const MAX_TUTOR_INTRO_SECONDS=60;
 const BOOKING_PAYMENT_TTL_MS=15*60*1000;
 const MAX_BOOKING_FEE_PAISE=10000000;
+const AVAILABLE_SERIES_COUNTS=[1,4,8,12];
 const safeEqualHex=(actual,expected)=>{if(!/^[a-f0-9]{64}$/i.test(actual||'')||!/^[a-f0-9]{64}$/i.test(expected||''))return false;return crypto.timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex'));};
 async function razorpayRequest(path,method,body){
  const key=process.env.RAZORPAY_KEY_ID,secret=process.env.RAZORPAY_KEY_SECRET;
@@ -26,7 +27,10 @@ async function razorpayRequest(path,method,body){
  const response=await fetch('https://api.razorpay.com/v1'+path,{method:method||'GET',headers:{Authorization:'Basic '+Buffer.from(key+':'+secret).toString('base64'),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw httpError(502,data.error?.description||'Razorpay could not complete the tutor payment. No class request was sent.');return data;
 }
-function bookingOpenForSlot(booking){const status=String(booking.status||'').toLowerCase();if(['pending','confirmed'].includes(status))return true;return status==='payment_pending'&&Number(booking.paymentExpiresAtMs||0)>Date.now();}
+function bookingOpenForSlot(booking){const status=String(booking.status||'').toLowerCase();if(['pending','confirmed','confirming'].includes(status))return true;return status==='payment_pending'&&Number(booking.paymentExpiresAtMs||0)>Date.now();}
+function sessionsForBooking(booking){return Array.isArray(booking.sessions)&&booking.sessions.length?booking.sessions:[{date:booking.date,startTime:booking.startTime,endTime:booking.endTime,meetLink:booking.meetLink||''}];}
+function lockIdsForBooking(booking){const ids=Array.isArray(booking.slotLockIds)?booking.slotLockIds.filter(x=>/^[a-f0-9]{64}$/.test(String(x))):[];if(!ids.length&&/^[a-f0-9]{64}$/.test(String(booking.slotLockId||'')))ids.push(booking.slotLockId);return [...new Set(ids)];}
+async function releaseBookingSlots(db,booking){await Promise.all(lockIdsForBooking(booking).map(id=>db.collection('tutorBookingSlots'+suffix).doc(id).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true})));}
 function slotHash(tutorId,date,startTime){return crypto.createHash('sha256').update(tutorId+'|'+date+'|'+startTime).digest('hex');}
 async function refundBookingPayment(db,suffix,bookingRef,booking,reason){
  const paymentId=clean(booking.paymentId,100),amountPaise=Math.round(Number(booking.amountPaise)||0);
@@ -99,7 +103,7 @@ function addDays(date,n){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getU
 function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s;}
 function makeSlots(schedule,blocks,bookings){
  const now=indiaNowParts(),blocked=new Set(blocks.map(x=>x.date));
- const taken=new Set(bookings.filter(bookingOpenForSlot).map(x=>x.date+'_'+x.startTime));
+ const taken=new Set(bookings.filter(bookingOpenForSlot).flatMap(x=>sessionsForBooking(x).map(session=>session.date+'_'+session.startTime)));
  const out=[];
  for(let offset=0;offset<14;offset++){
   const date=addDays(now.date,offset),day=days[new Date(date+'T00:00:00Z').getUTCDay()];
@@ -119,6 +123,22 @@ function makeSlots(schedule,blocks,bookings){
  }
  return out;
 }
+function offeredSeriesCounts(tutor){
+ const configured=Array.isArray(tutor.classSeriesCounts)?tutor.classSeriesCounts.map(Number):[];
+ return [1,...AVAILABLE_SERIES_COUNTS.slice(1).filter(count=>configured.includes(count))];
+}
+function seriesSessionsIfOpen(slot,count,schedule,blocked,taken,now){
+ const sessions=[];
+ for(let index=0;index<count;index++){
+  const date=addDays(slot.date,index*7),day=days[new Date(date+'T00:00:00Z').getUTCDay()],start=slot.startTime;
+  if(blocked.has(date)||taken.has(date+'_'+start)||(date<now.date)||(date===now.date&&start<=now.time))return null;
+  const startM=Number(start.slice(0,2))*60+Number(start.slice(3));
+  const fits=(schedule[day]||[]).some(range=>timeRe.test(range.start||'')&&timeRe.test(range.end||'')&&startM>=Number(range.start.slice(0,2))*60+Number(range.start.slice(3))&&startM+30<=Number(range.end.slice(0,2))*60+Number(range.end.slice(3)));
+  if(!fits)return null;
+  sessions.push({date,startTime:start,endTime:String(Math.floor((startM+30)/60)).padStart(2,'0')+':'+String((startM+30)%60).padStart(2,'0')});
+ }
+ return sessions;
+}
 exports.handler=async event=>{
  try{
   const db=store();
@@ -126,7 +146,7 @@ exports.handler=async event=>{
   if(event.httpMethod==='GET'&&(event.queryStringParameters||{}).mine==='1'){
    const student=await requireStudent(event,{verified:false});
    const mine=await db.collection(bookingsCol).where('studentUid','==',student.uid).limit(60).get();
-   const bookings=mine.docs.map(d=>{const b=d.data();return {id:d.id,tutorName:clean(b.tutorName,90),date:b.date,startTime:b.startTime,endTime:b.endTime,status:b.status,amountPaise:Number(b.amountPaise||0),paymentStatus:clean(b.paymentStatus,30),refundStatus:clean(b.refundStatus,30),meetLink:b.status==='confirmed'?clean(b.meetLink,600):''};})
+   const bookings=mine.docs.map(d=>{const b=d.data();return {id:d.id,tutorName:clean(b.tutorName,90),date:b.date,startTime:b.startTime,endTime:b.endTime,status:b.status,amountPaise:Number(b.amountPaise||0),paymentStatus:clean(b.paymentStatus,30),refundStatus:clean(b.refundStatus,30),sessionCount:Math.max(1,Number(b.sessionCount)||1),sessions:b.status==='confirmed'?sessionsForBooking(b).map(x=>({date:x.date,startTime:x.startTime,endTime:x.endTime,meetLink:clean(x.meetLink||b.meetLink,600)})):sessionsForBooking(b).map(x=>({date:x.date,startTime:x.startTime,endTime:x.endTime})),meetLink:b.status==='confirmed'?clean(b.meetLink,600):''};})
     .sort((a,b)=>(b.date+b.startTime).localeCompare(a.date+a.startTime));
    return reply(200,{ok:true,bookings});
   }
@@ -142,7 +162,8 @@ exports.handler=async event=>{
     ]);
     const schedule=s.exists?(s.data().schedule||{}):{};
     const sessionFeePaise=Math.max(0,Math.round(Number(t.sessionFeePaise)||0));
-    const slots=sessionFeePaise>0?makeSlots(schedule,b.docs.map(x=>x.data()),k.docs.map(x=>x.data())):[];
+    const blockRows=b.docs.map(x=>x.data()),bookingRows=k.docs.map(x=>x.data()),blockedDates=new Set(blockRows.map(x=>x.date)),taken=new Set(bookingRows.filter(bookingOpenForSlot).flatMap(x=>sessionsForBooking(x).map(session=>session.date+'_'+session.startTime))),seriesCounts=offeredSeriesCounts(t);
+    const now=indiaNowParts(),slots=sessionFeePaise>0?makeSlots(schedule,blockRows,bookingRows).map(slot=>({...slot,availableSeriesCounts:seriesCounts.filter(count=>seriesSessionsIfOpen(slot,count,schedule,blockedDates,taken,now))})).filter(slot=>slot.availableSeriesCounts.length):[];
     const introVideoDurationSeconds=Math.min(MAX_TUTOR_INTRO_SECONDS,Math.max(0,Number(t.introVideoDurationSeconds)||0));
     let introVideoPlaybackUrl='',introVideoPosterUrl='',introVideoPlaybackType='',introVideoWidth=Math.max(0,Math.min(20000,Math.round(Number(t.introVideoWidth)||0))),introVideoHeight=Math.max(0,Math.min(20000,Math.round(Number(t.introVideoHeight)||0)));
     if(clean(t.introVideoUid,80)){
@@ -157,6 +178,7 @@ exports.handler=async event=>{
      id,
      name:clean(t.name||t.fullName||t.displayName,90)||'Englishmates Tutor',
      sessionFeePaise,
+     classSeriesCounts:seriesCounts,
      subjects:clean(t.subjects||t.expertise||t.specialization,180),
      experience:clean(t.experience,80),
      bio:clean(t.bio||t.about,600),
@@ -183,10 +205,10 @@ exports.handler=async event=>{
    catch(error){return reply(error.status||409,{ok:false,error:error.message||'This request can no longer be cancelled.'});}
    if(current.status==='payment_pending'){
     await bRef.update({paymentStatus:'cancelled',updatedAt:admin.firestore.FieldValue.serverTimestamp()});
-    if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    await releaseBookingSlots(db,current);
     return reply(200,{ok:true,message:'Unpaid request cancelled. No tutor request was sent and no payment was taken.'});
    }
-   if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+   await releaseBookingSlots(db,current);
    if(current.paymentStatus==='paid'){
     const refundStatus=await refundBookingPayment(db,suffix,bRef,current,'student_cancelled');
     return reply(200,{ok:true,message:refundStatus==='attention_required'?'Request cancelled. Your payment refund needs administrator follow-up.':refundStatus==='processed'?'Request cancelled and your payment was refunded.':'Request cancelled. Your refund is being processed.'});
@@ -212,12 +234,12 @@ exports.handler=async event=>{
      await paymentRef.set({status:'refund_required',paymentId:captured.id,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
      await bookingRef.set({status:'cancelled',paymentStatus:'paid',paymentId:captured.id,paymentOrderId:orderId,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
      const refundStatus=await refundBookingPayment(db,suffix,bookingRef,paidBooking,'checkout_closed_after_slot_expired');
-     if(current.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(current.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+     await releaseBookingSlots(db,current);
      return reply(200,{ok:true,message:refundStatus==='attention_required'?'Checkout closed. The late payment needs administrator refund follow-up.':'Checkout closed after the slot expired. A refund has been initiated; no tutor request was sent.'});
     }
-    const lockId=bookingSnap.data().slotLockId;
+    const expiredBooking=bookingSnap.data();
     await db.runTransaction(async tx=>{const [paySnap,bookSnap]=await Promise.all([tx.get(paymentRef),tx.get(bookingRef)]);if(paySnap.exists&&paySnap.data().status==='created'){tx.update(paymentRef,{status:'abandoned',updatedAt:admin.firestore.FieldValue.serverTimestamp()});if(bookSnap.exists&&bookSnap.data().status==='payment_pending')tx.update(bookingRef,{status:'payment_failed',paymentStatus:'not_paid',updatedAt:admin.firestore.FieldValue.serverTimestamp()});}});
-    if(lockId)await db.collection('tutorBookingSlots'+suffix).doc(lockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    await releaseBookingSlots(db,expiredBooking);
    }
    return reply(200,{ok:true,message:'Checkout closed. No tutor request was sent.'});
   }
@@ -239,7 +261,7 @@ exports.handler=async event=>{
     const paidBooking={...booking,paymentId,paymentOrderId:orderId};
     await bookingRef.set({status:'cancelled',paymentId,paymentOrderId:orderId,amountPaise:pay.amountPaise,paymentStatus:'paid',updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
     const refundStatus=await refundBookingPayment(db,suffix,bookingRef,paidBooking,'slot_expired_before_verification');
-    if(booking.slotLockId)await db.collection('tutorBookingSlots'+suffix).doc(booking.slotLockId).set({status:'released',releasedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+     await releaseBookingSlots(db,booking);
     throw httpError(409,refundStatus==='attention_required'?'The slot expired before payment verification. The payment needs administrator refund follow-up.':'The slot expired before payment verification. A refund has been initiated; no class request was sent.');
    }
    await db.runTransaction(async tx=>{
@@ -252,35 +274,43 @@ exports.handler=async event=>{
    });
    return reply(200,{ok:true,message:'Payment verified. Your paid class request is now with the tutor for approval.'});
   }
-  if(body.action==='create-payment-order'){
+   if(body.action==='create-payment-order'){
    await consumeLimit(db,suffix,student.uid,'booking-payment',6,60*60*1000);
    const mine=await db.collection(bookingsCol).where('studentUid','==',student.uid).limit(60).get(),today=indiaNowParts().date;
    if(mine.docs.filter(d=>bookingOpenForSlot(d.data())&&String(d.data().date||'')>=today).length>=5)throw httpError(409,'You already have 5 open class requests. Please wait for tutor decisions or cancel one first.');
-   const tutorId=clean(body.tutorId,180),date=clean(body.date,10),startTime=clean(body.startTime,5);
+    const tutorId=clean(body.tutorId,180),date=clean(body.date,10),startTime=clean(body.startTime,5),sessionCount=Number(body.sessionCount||1);
    const studentName=clean(body.studentName,90),phone=clean(body.phone,20).replace(/\D/g,'').slice(-10),email=student.email;
    if(!tutorId||!validDate(date)||!timeRe.test(startTime)||!studentName||!/^[0-9]{10}$/.test(phone))return reply(400,{ok:false,error:'Enter your name, a valid 10-digit phone number and choose a valid slot.'});
-   const [tutorSnap,scheduleSnap,blockSnap,bookingSnap]=await Promise.all([db.collection(tutorsCol).doc(tutorId).get(),db.collection(weeklyCol).doc(tutorId).get(),db.collection(blocksCol).doc(tutorId+'_'+date).get(),db.collection(bookingsCol).where('tutorId','==',tutorId).limit(300).get()]);
+    const [tutorSnap,scheduleSnap,bookingSnap]=await Promise.all([db.collection(tutorsCol).doc(tutorId).get(),db.collection(weeklyCol).doc(tutorId).get(),db.collection(bookingsCol).where('tutorId','==',tutorId).limit(300).get()]);
    if(!tutorSnap.exists||tutorSnap.data().status!=='approved')throw httpError(404,'This tutor is not available.');
-   const tutor=tutorSnap.data(),amountPaise=Math.round(Number(tutor.sessionFeePaise)||0);
-   if(amountPaise<=0||amountPaise>MAX_BOOKING_FEE_PAISE)throw httpError(409,'This tutor’s 30-minute session price is not configured yet. Choose another tutor or contact Englishmates.');
-   if(!scheduleSnap.exists||blockSnap.exists)throw httpError(409,'This date is not available. Please choose another slot.');
-   const day=days[new Date(date+'T00:00:00Z').getUTCDay()],ranges=(scheduleSnap.data().schedule||{})[day]||[];
-   const startM=Number(startTime.slice(0,2))*60+Number(startTime.slice(3)),fits=ranges.some(r=>timeRe.test(r.start||'')&&timeRe.test(r.end||'')&&startM>=Number(r.start.slice(0,2))*60+Number(r.start.slice(3))&&startM+30<=Number(r.end.slice(0,2))*60+Number(r.end.slice(3)));
-   const now=indiaNowParts();if(!fits||date<now.date||(date===now.date&&startTime<=now.time))throw httpError(409,'That 30-minute slot is no longer available.');
-   if(bookingSnap.docs.some(d=>d.data().date===date&&d.data().startTime===startTime&&bookingOpenForSlot(d.data())))throw httpError(409,'Someone has already requested this slot. Please choose another.');
-   const slotLockId=slotHash(tutorId,date,startTime),slotRef=db.collection('tutorBookingSlots'+suffix).doc(slotLockId),bookingId=crypto.randomBytes(18).toString('hex'),expiresAtMs=Date.now()+BOOKING_PAYMENT_TTL_MS;
-   const order=await razorpayRequest('/orders','POST',{amount:amountPaise,currency:'INR',receipt:'tb-'+bookingId.slice(0,16),expire_by:Math.floor(expiresAtMs/1000),notes:{studentUid:student.uid,tutorId,bookingId,date,startTime,product:'englishmates-30-minute-tutor-session'}});
+    const tutor=tutorSnap.data(),feePerSessionPaise=Math.round(Number(tutor.sessionFeePaise)||0),allowedCounts=offeredSeriesCounts(tutor);
+    if(!AVAILABLE_SERIES_COUNTS.includes(sessionCount)||!allowedCounts.includes(sessionCount))throw httpError(400,'Choose a class package offered by this tutor.');
+    const amountPaise=feePerSessionPaise*sessionCount;
+    if(feePerSessionPaise<=0||amountPaise>MAX_BOOKING_FEE_PAISE)throw httpError(409,'This tutor’s class price is not configured for that package. Choose another option or contact Englishmates.');
+    if(!scheduleSnap.exists)throw httpError(409,'This tutor has not saved weekly availability yet.');
+    const schedule=scheduleSnap.data().schedule||{},now=indiaNowParts(),startM=Number(startTime.slice(0,2))*60+Number(startTime.slice(3));
+    const sessions=Array.from({length:sessionCount},(_,index)=>{const sessionDate=addDays(date,index*7),endM=startM+30;return {date:sessionDate,startTime,endTime:String(Math.floor(endM/60)).padStart(2,'0')+':'+String(endM%60).padStart(2,'0')};});
+    const blockRefs=sessions.map(session=>db.collection(blocksCol).doc(tutorId+'_'+session.date)),blockSnaps=await Promise.all(blockRefs.map(ref=>ref.get()));
+    if(blockSnaps.some(snap=>snap.exists))throw httpError(409,'A date in this weekly class series is blocked. Please choose another start slot.');
+    const fitsAll=sessions.every(session=>{const day=days[new Date(session.date+'T00:00:00Z').getUTCDay()],ranges=schedule[day]||[],minutes=Number(session.startTime.slice(0,2))*60+Number(session.startTime.slice(3));return (session.date>now.date||(session.date===now.date&&session.startTime>now.time))&&ranges.some(r=>timeRe.test(r.start||'')&&timeRe.test(r.end||'')&&minutes>=Number(r.start.slice(0,2))*60+Number(r.start.slice(3))&&minutes+30<=Number(r.end.slice(0,2))*60+Number(r.end.slice(3)));});
+    if(!fitsAll)throw httpError(409,'That weekly time is not available for every class in this package. Choose a different start slot or smaller package.');
+    const existingBookings=bookingSnap.docs.map(d=>d.data());
+    if(existingBookings.filter(bookingOpenForSlot).some(booking=>sessionsForBooking(booking).some(existing=>sessions.some(session=>existing.date===session.date&&existing.startTime===session.startTime))))throw httpError(409,'A class in this weekly series has already been requested. Please choose another slot.');
+    const slotLockIds=sessions.map(session=>slotHash(tutorId,session.date,session.startTime)),slotRefs=slotLockIds.map(id=>db.collection('tutorBookingSlots'+suffix).doc(id)),bookingId=crypto.randomBytes(18).toString('hex'),expiresAtMs=Date.now()+BOOKING_PAYMENT_TTL_MS;
+    const order=await razorpayRequest('/orders','POST',{amount:amountPaise,currency:'INR',receipt:'tb-'+bookingId.slice(0,16),expire_by:Math.floor(expiresAtMs/1000),notes:{studentUid:student.uid,tutorId,bookingId,date,startTime,sessionCount:String(sessionCount),product:'englishmates-tutor-class-series'}});
    const paymentRef=db.collection('tutorBookingPayments'+suffix).doc(order.id),bookingRef=db.collection(bookingsCol).doc(bookingId);
    try{
     await db.runTransaction(async tx=>{
-     const lock=await tx.get(slotRef),lockData=lock.exists?lock.data():{};
-     if(lock.exists&&lockData.status!=='released'&&Number(lockData.expiresAtMs||0)>Date.now())throw httpError(409,'Someone has just reserved this class slot. Please choose another.');
-     tx.set(slotRef,{tutorId,date,startTime,bookingId,status:'payment_pending',expiresAtMs,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
-     tx.create(bookingRef,{tutorId,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90)||'Englishmates Tutor',studentUid:student.uid,studentName,phone,email,date,startTime,endTime:String(Math.floor((startM+30)/60)).padStart(2,'0')+':'+String((startM+30)%60).padStart(2,'0'),durationMinutes:30,timezone:'Asia/Kolkata',status:'payment_pending',paymentStatus:'created',amountPaise,priceSnapshotPaise:amountPaise,paymentOrderId:order.id,paymentExpiresAtMs:expiresAtMs,slotLockId,createdAt:admin.firestore.FieldValue.serverTimestamp()});
+      const [locks,freshBlocks,freshBookings]=await Promise.all([Promise.all(slotRefs.map(ref=>tx.get(ref))),Promise.all(blockRefs.map(ref=>tx.get(ref))),tx.get(db.collection(bookingsCol).where('tutorId','==',tutorId).limit(300))]);
+      if(freshBlocks.some(snap=>snap.exists))throw httpError(409,'A date in this weekly class series was just blocked. Choose another slot.');
+      if(locks.some(snap=>snap.exists&&snap.data().status!=='released'&&Number(snap.data().expiresAtMs||0)>Date.now()))throw httpError(409,'Someone has just reserved a class in this series. Please choose another.');
+      if(freshBookings.docs.some(doc=>bookingOpenForSlot(doc.data())&&sessionsForBooking(doc.data()).some(existing=>sessions.some(session=>existing.date===session.date&&existing.startTime===session.startTime))))throw httpError(409,'Someone has just requested a class in this weekly series. Please choose another slot.');
+      slotRefs.forEach((ref,index)=>tx.set(ref,{tutorId,date:sessions[index].date,startTime,bookingId,status:'payment_pending',expiresAtMs,updatedAt:admin.firestore.FieldValue.serverTimestamp()}));
+      tx.create(bookingRef,{tutorId,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90)||'Englishmates Tutor',studentUid:student.uid,studentName,phone,email,date,startTime,endTime:sessions[0].endTime,durationMinutes:30,sessionCount,sessions,timezone:'Asia/Kolkata',status:'payment_pending',paymentStatus:'created',amountPaise,sessionFeeSnapshotPaise:feePerSessionPaise,priceSnapshotPaise:amountPaise,paymentOrderId:order.id,paymentExpiresAtMs:expiresAtMs,slotLockId:slotLockIds[0],slotLockIds,createdAt:admin.firestore.FieldValue.serverTimestamp()});
      tx.create(paymentRef,{studentUid:student.uid,tutorId,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90)||'Englishmates Tutor',bookingId,provider:'razorpay',orderId:order.id,amountPaise,currency:'INR',status:'created',createdAt:admin.firestore.FieldValue.serverTimestamp(),expiresAtMs});
     });
    }catch(error){throw error.status?error:httpError(409,'This class slot was just taken. Please choose another.');}
-   return reply(201,{ok:true,keyId:process.env.RAZORPAY_KEY_ID,orderId:order.id,amount:order.amount,currency:order.currency,amountPaise,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90),email,bookingId,expiresAtMs});
+    return reply(201,{ok:true,keyId:process.env.RAZORPAY_KEY_ID,orderId:order.id,amount:order.amount,currency:order.currency,amountPaise,sessionCount,feePerSessionPaise,tutorName:clean(tutor.name||tutor.fullName||tutor.displayName,90),email,bookingId,expiresAtMs});
   }
   return reply(400,{ok:false,error:'A tutor request can only be sent through verified payment. Please restart booking from the tutor’s profile.'});
  }catch(e){console.error('Student booking:',e.message);return e.status?reply(e.status,{ok:false,error:e.message}):reply(500,{ok:false,error:'We could not process your request. Please try again.'});}

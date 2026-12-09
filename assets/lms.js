@@ -41,7 +41,7 @@
     if (!res.ok || !payload.ok) throw new Error(payload.error || 'The request could not be completed.');
     return payload;
   }
-  const previewHost = /^deploy-preview-\d+--englishmates-ratangarh\.netlify\.app$/.test(window.location.hostname);
+  const previewHost = String(window.location.hostname || '').toLowerCase().endsWith('--englishmates-ratangarh.netlify.app');
   function storagePath(root, rest) { return root + (previewHost ? '-preview' : '') + '/' + rest; }
   function formatMoney(paise) {
     const value = Number(paise || 0) / 100;

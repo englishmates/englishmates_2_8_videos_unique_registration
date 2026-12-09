@@ -31,7 +31,8 @@
       <section class="panel rounded-2xl overflow-hidden">
         <div id="videoPlaceholder" class="aspect-video bg-black flex items-center justify-center p-6 text-center muted">Choose a lesson from the course outline.</div>
         <iframe id="video" class="hidden w-full aspect-video bg-black" title="Englishmates course lesson" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-        <div class="p-5 md:p-7"><div class="flex flex-wrap items-start justify-between gap-3"><div><p id="moduleName" class="text-sm text-violet-300"></p><h2 id="lessonTitle" class="text-2xl font-black mt-2">Select a lesson</h2><p id="lessonDescription" class="muted leading-7 mt-3"></p><p id="lessonUploadDate" class="muted text-xs mt-2"></p></div><button id="completeBtn" class="hidden btn rounded-xl px-4 py-3 font-bold">Mark complete</button></div><div class="flex flex-wrap justify-between gap-2 mt-5"><button id="previousBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">← Previous lesson</button><button id="nextBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Next lesson →</button></div><p id="learningMessage" class="text-sm mt-4" role="status"></p><div class="grid md:grid-cols-2 gap-4 mt-5"><section id="notesPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Lesson notes</h3><p id="lessonNotes" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p></section><section id="assignmentPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Practice / assignment</h3><p id="lessonAssignment" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p><a id="resourceLink" class="hidden text-violet-300 underline text-sm mt-3 inline-block" target="_blank" rel="noopener">Open lesson resource</a></section></div><p class="muted text-xs mt-5">Lessons are hosted on YouTube. Unlisted videos can still be shared by someone who has access to their link.</p></div>
+        <section id="lessonMaterialsPanel" class="hidden mx-5 md:mx-7 mt-5 rounded-xl border border-cyan-300/20 bg-cyan-500/[.04] p-4"><h3 class="font-bold text-cyan-100">PDFs / workbook for this lesson</h3><p class="muted text-xs mt-1">Open or download the practice files added for this video.</p><div id="lessonMaterialsList" class="grid gap-2 mt-3"></div></section>
+        <div class="p-5 md:p-7"><div class="flex flex-wrap items-start justify-between gap-3"><div><p id="moduleName" class="text-sm text-violet-300"></p><h2 id="lessonTitle" class="text-2xl font-black mt-2">Select a lesson</h2><p id="lessonDescription" class="muted leading-7 mt-3"></p></div><button id="completeBtn" class="hidden btn rounded-xl px-4 py-3 font-bold">Mark complete</button></div><div class="flex flex-wrap justify-between gap-2 mt-5"><button id="previousBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">← Previous lesson</button><button id="nextBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Next lesson →</button></div><p id="learningMessage" class="text-sm mt-4" role="status"></p><div class="grid md:grid-cols-2 gap-4 mt-5"><section id="notesPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Lesson notes</h3><p id="lessonNotes" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p></section><section id="assignmentPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Practice / assignment</h3><p id="lessonAssignment" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p><a id="resourceLink" class="hidden text-violet-300 underline text-sm mt-3 inline-block" target="_blank" rel="noopener">Open lesson resource</a></section></div><p class="muted text-xs mt-5">Lessons are hosted on YouTube. Unlisted videos can still be shared by someone who has access to their link.</p></div>
       </section>
     </div>
   </section>
@@ -120,11 +121,40 @@ document.addEventListener('DOMContentLoaded', function () {
       }));
     } catch (_) { /* practice files are optional */ }
   }
+  async function loadLessonMaterials(module, lesson) {
+    const panel = $('lessonMaterialsPanel'), list = $('lessonMaterialsList');
+    panel.classList.add('hidden'); list.innerHTML = '';
+    if (lesson.locked || !lesson.hasPdfMaterials) return;
+    try {
+      const result = await LMS.api('lesson-materials', { courseId, moduleId: module.id, lessonId: lesson.id });
+      if (!selected || selected.module.id !== module.id || selected.lesson.id !== lesson.id) return;
+      const files = Array.isArray(result.files) ? result.files : [];
+      if (!files.length) return;
+      list.innerHTML = files.map((file, index) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">📄 ' + LMS.escape(file.name || 'Lesson workbook.pdf') + '</p><p class="muted text-xs mt-1">Lesson resource · ' + (Number(file.size) ? Math.max(1, Math.round(Number(file.size) / 1024)) + ' KB' : 'PDF') + '</p></div><div class="flex gap-2"><button type="button" data-lesson-file-index="' + index + '" data-lesson-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-lesson-file-index="' + index + '" data-lesson-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
+      panel.classList.remove('hidden');
+      list.querySelectorAll('[data-lesson-file-index]').forEach(button => button.addEventListener('click', async () => {
+        const popup = button.dataset.lessonFileMode === 'open' ? window.open('about:blank', '_blank') : null;
+        button.disabled = true;
+        try {
+          const fresh = await LMS.api('lesson-materials', { courseId, moduleId: module.id, lessonId: lesson.id });
+          const file = (fresh.files || [])[Number(button.dataset.lessonFileIndex)];
+          if (!file) throw new Error('This lesson file is no longer available. Refresh the lesson.');
+          const url = button.dataset.lessonFileMode === 'download' ? (file.downloadUrl || file.url) : file.url;
+          if (button.dataset.lessonFileMode === 'open' && popup) popup.location = url; else location.href = url;
+        } catch (error) { if (popup) popup.close(); $('learningMessage').textContent = error.message; EMUI.toast(error.message, 'error'); }
+        finally { button.disabled = false; }
+      }));
+    } catch (error) {
+      if (selected && selected.module.id === module.id && selected.lesson.id === lesson.id) $('learningMessage').textContent = error.message || 'Lesson PDFs could not be loaded.';
+    }
+  }
   function flatLessons() { return modules.flatMap(m => m.lessons.map(l => ({ module: m, lesson: l }))); }
   function moveLesson(offset) { const all = flatLessons(); const index = all.findIndex(x => x.lesson.id === (selected && selected.lesson.id)); const next = all[index + offset]; if (next) selectLesson(next.module, next.lesson); }
   $('previousBtn').addEventListener('click', () => moveLesson(-1)); $('nextBtn').addEventListener('click', () => moveLesson(1));
   async function selectLesson(module, lesson) {
     selected = { module, lesson };
+    $('lessonMaterialsPanel').classList.add('hidden'); $('lessonMaterialsList').innerHTML = '';
+    loadLessonMaterials(module, lesson);
     $('previousBtn').disabled = flatLessons().findIndex(x => x.lesson.id === lesson.id) <= 0;
     $('nextBtn').disabled = flatLessons().findIndex(x => x.lesson.id === lesson.id) >= flatLessons().length - 1;
     $('lessonNotes').textContent = lesson.notes || '';
