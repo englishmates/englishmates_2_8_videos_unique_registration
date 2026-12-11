@@ -20,9 +20,16 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
 .card .thumb{transition:none}.card:hover .thumb{transform:none}
 .chip{border:1px solid #334155;color:#cbd5e1;border-radius:999px;padding:.5rem 1rem;font-size:.875rem;font-weight:700;transition:all .2s}.chip:hover{border-color:#8b5cf6}.chip[aria-pressed=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}
 #courseModeCards [aria-pressed="true"]{outline:2px solid #8b5cf6;border-color:#8b5cf6}
+.program-section-card{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(145deg,#12213a,#0b1221);border:1px solid rgba(148,163,184,.24);transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+.program-section-card::before{content:"";position:absolute;z-index:1;top:0;left:-42%;width:34%;height:2px;background:linear-gradient(90deg,transparent,#fff,rgba(34,211,238,.9),transparent);box-shadow:0 0 14px rgba(34,211,238,.8);animation:section-light-run 5.2s ease-in-out infinite;pointer-events:none}
+.program-section-card::after{content:"";position:absolute;inset:-45% auto -45% -60%;width:28%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:section-glint 7s ease-in-out infinite;pointer-events:none}
+.program-section-card:hover,.program-section-card[aria-pressed="true"]{transform:translateY(-3px);border-color:rgba(103,232,249,.7);box-shadow:0 14px 38px -20px rgba(34,211,238,.65),0 0 0 1px rgba(103,232,249,.12)}
+.program-section-card[aria-pressed="true"]{background:linear-gradient(145deg,rgba(8,145,178,.22),rgba(91,33,182,.18),#0b1221)}
+@keyframes section-light-run{0%,18%{left:-42%}58%,100%{left:112%}}
+@keyframes section-glint{0%,45%{left:-60%}78%,100%{left:132%}}
 .skeleton{background:linear-gradient(90deg,#10192b,#18243b,#10192b);background-size:200% 100%;animation:sk 1.4s linear infinite}@keyframes sk{to{background-position:-200% 0}}
 .tier-card{background:linear-gradient(145deg,#142039,#0c1425);border:1px solid #2a3b59;min-width:0}.tier-card[data-tier=intermediate]{background:linear-gradient(145deg,#28213b,#111729);border-color:#4f3b70}.tier-card[data-tier=advanced]{background:linear-gradient(145deg,#123332,#0c1826);border-color:#28615f}.tier-price{min-height:2.5rem;overflow-wrap:anywhere}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}
-@media (prefers-reduced-motion:reduce){.card,.card .thumb{transition:none}.card:hover{transform:none}.card:hover .thumb{transform:none}.skeleton{animation:none}}
+@media (prefers-reduced-motion:reduce){.card,.card .thumb,.program-section-card{transition:none}.card:hover,.program-section-card:hover,.program-section-card[aria-pressed="true"]{transform:none}.card:hover .thumb{transform:none}.program-section-card::before,.program-section-card::after,.skeleton{animation:none}}
 </style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -41,6 +48,7 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
 </header>
 <main class="max-w-7xl mx-auto px-4 py-10 md:py-16">
   <div class="max-w-3xl"><h1 class="text-4xl md:text-6xl font-black leading-[1.05]" data-site-copy="home.pages.courses.title">Learn spoken English at your own pace.</h1><p class="muted mt-5 text-lg" data-site-copy="home.pages.courses.description">Browse recorded, online, and in-person English courses. Open a course to see its details, schedule, and enrollment options.</p></div>
+  <section class="mt-8" aria-labelledby="programSectionsTitle"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.2em] font-black text-cyan-200">Pick your path</p><h2 id="programSectionsTitle" class="mt-2 text-2xl md:text-3xl font-black">Explore learning areas</h2></div><p class="muted max-w-xl text-sm">Choose a subject area to see its courses. Each path has a moving light accent and opens directly to the matching catalog.</p></div><div id="courseProgramSections" class="grid gap-3 mt-4 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="Choose a course subject area" aria-live="polite"><div class="program-section-card rounded-2xl p-5 skeleton h-36" aria-hidden="true"></div><div class="program-section-card rounded-2xl p-5 skeleton h-36 hidden sm:block" aria-hidden="true"></div><div class="program-section-card rounded-2xl p-5 skeleton h-36 hidden xl:block" aria-hidden="true"></div></div></section>
   <section class="mt-8" aria-labelledby="courseModesTitle"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.2em] font-black text-cyan-200">Choose your course format</p><h2 id="courseModesTitle" class="mt-2 text-2xl font-black">Three clear ways to learn</h2></div><p class="muted max-w-xl text-sm">Select a format to see its published courses, fees and details.</p></div><div id="courseModeCards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4" role="group" aria-label="Filter courses by format">
     <button type="button" class="tier-card rounded-2xl p-4 text-left" data-course-mode="all" aria-pressed="true"><span class="text-xs uppercase tracking-wider text-white/70 font-black">Explore</span><span class="block text-lg font-black mt-1">All courses</span><span class="block muted text-sm mt-1">Compare every available format.</span><span id="allModeCount" class="inline-flex mt-3 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">— courses</span></button>
     <button type="button" class="tier-card rounded-2xl p-4 text-left" data-course-mode="recorded" aria-pressed="false"><span class="text-xs uppercase tracking-wider text-cyan-200 font-black">Recorded</span><span class="block text-lg font-black mt-1">Learn on your schedule</span><span class="block muted text-sm mt-1">Lessons, workbooks and course benefits.</span><span id="recordedModeCount" class="inline-flex mt-3 rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-bold text-cyan-100">— courses</span></button>
@@ -63,10 +71,31 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
 document.addEventListener('DOMContentLoaded', async function () {
   const $ = id => document.getElementById(id);
   let courses = [];
+  let sections = [];
   let level = '';
   let selectedMode = 'all';
+  let selectedProgramSection = 'all';
   const tierOrder = ['basic', 'intermediate', 'advanced'];
   const tierTitles = { basic: 'Basic', intermediate: 'Intermediate', advanced: 'Advanced' };
+  const sectionAccents = { cyan: 'text-cyan-100 bg-cyan-300/10 border-cyan-200/20', violet: 'text-violet-100 bg-violet-300/10 border-violet-200/20', emerald: 'text-emerald-100 bg-emerald-300/10 border-emerald-200/20', amber: 'text-amber-100 bg-amber-300/10 border-amber-200/20', rose: 'text-rose-100 bg-rose-300/10 border-rose-200/20' };
+  const sectionIcons = { 'spoken-english': '💬', 'board-exam-prep': '📘', 'online-teaching': '🎓' };
+  function programSectionOf(course) {
+    if (course.programSectionId) return String(course.programSectionId);
+    const text = [course.title, course.category].join(' ').toLowerCase();
+    if (/board|cbse|icse|exam prep|class\s*(?:[6-9]|10|11|12)/.test(text)) return 'board-exam-prep';
+    if (/online teaching|teacher training|teach online/.test(text)) return 'online-teaching';
+    return 'spoken-english';
+  }
+  function renderProgramSections() {
+    const published = courses.filter(course => course.status === 'published');
+    const cards = [{ id: 'all', title: 'All learning areas', description: 'Browse every Englishmates course in one place.', accent: 'violet', count: published.length }, ...sections.map(section => ({ ...section, count: published.filter(course => programSectionOf(course) === section.id).length }))];
+    $('courseProgramSections').innerHTML = cards.map(section => {
+      const active = section.id === selectedProgramSection;
+      const accent = sectionAccents[section.accent] || sectionAccents.cyan;
+      const icon = sectionIcons[section.id] || '✦';
+      return '<button type="button" data-program-section="' + LMS.escape(section.id) + '" aria-pressed="' + String(active) + '" class="program-section-card rounded-2xl p-5 text-left min-h-36"><span class="relative z-[2] inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ' + accent + '"><span aria-hidden="true">' + icon + '</span>' + LMS.escape(section.id === 'all' ? 'Explore' : 'Learning path') + '</span><span class="relative z-[2] mt-3 block text-lg font-black">' + LMS.escape(section.title) + '</span><span class="relative z-[2] mt-1 block text-sm text-slate-300 leading-5">' + LMS.escape(section.description) + '</span><span class="relative z-[2] mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">' + section.count + (section.count === 1 ? ' course' : ' courses') + ' <span class="ml-1" aria-hidden="true">→</span></span></button>';
+    }).join('');
+  }
   function modeOf(course) {
     if (['recorded', 'online', 'offline'].includes(String(course.courseMode || '').toLowerCase())) return String(course.courseMode).toLowerCase();
     const text = [course.title, course.category].join(' ').toLowerCase();
@@ -84,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
   function renderRecordedTiers() {
     $('recordedTierCards').innerHTML = tierOrder.map(tier => {
-      const course = courses.find(item => item.status === 'published' && tierOf(item) === tier);
+      const course = courses.find(item => item.status === 'published' && tierOf(item) === tier && (selectedProgramSection === 'all' || programSectionOf(item) === selectedProgramSection));
       const unavailable = '<article class="tier-card em-live-card rounded-2xl p-5" data-tier="' + tier + '"><p class="text-xs uppercase tracking-widest text-violet-200 font-black">' + tierTitles[tier] + '</p><h3 class="mt-2 text-xl font-black">' + tierTitles[tier] + ' English</h3><p class="muted text-sm mt-2">No published ' + tierTitles[tier] + ' recorded course is available right now.</p></article>';
       if (!course) return unavailable;
       const focal = (course.thumbnailFocalX ?? 50) + '% ' + (course.thumbnailFocalY ?? 50) + '%';
@@ -104,11 +133,13 @@ document.addEventListener('DOMContentLoaded', async function () {
   function render() {
     const term = $('search').value.trim().toLowerCase();
     const category = $('category').value;
-    const recordedSectionVisible = selectedMode === 'all' || selectedMode === 'recorded';
+    const recordedSectionVisible = (selectedMode === 'all' || selectedMode === 'recorded') && (selectedProgramSection === 'all' || selectedProgramSection === 'spoken-english');
     $('recordedCourseSection').hidden = !recordedSectionVisible;
-    $('browseTitle').textContent = selectedMode === 'all' ? 'Browse all published courses' : selectedMode.charAt(0).toUpperCase() + selectedMode.slice(1) + ' courses';
+    const selectedSection = sections.find(section => section.id === selectedProgramSection);
+    const sectionLabel = selectedSection ? selectedSection.title : '';
+    $('browseTitle').textContent = (sectionLabel ? sectionLabel + ' · ' : '') + (selectedMode === 'all' ? 'Browse published courses' : selectedMode.charAt(0).toUpperCase() + selectedMode.slice(1) + ' courses');
     $('browseDescription').textContent = selectedMode === 'all' ? 'Compare the format, level, schedule and fee before enrolling.' : 'Only published ' + selectedMode + ' courses are shown. Open a course for full details and enrollment.';
-    let list = courses.filter(c => (selectedMode === 'all' || modeOf(c) === selectedMode) && !(recordedSectionVisible && modeOf(c) === 'recorded' && tierOf(c)) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels') &&
+    let list = courses.filter(c => (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection) && (selectedMode === 'all' || modeOf(c) === selectedMode) && !(recordedSectionVisible && modeOf(c) === 'recorded' && tierOf(c)) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels') &&
       (!term || [c.title,c.description,c.category,c.instructorName,c.level].join(' ').toLowerCase().includes(term)));
     const mode = $('sort').value;
     if (mode === 'price-low') list.sort((a,b) => (a.pricePaise || 0) - (b.pricePaise || 0));
@@ -140,21 +171,42 @@ document.addEventListener('DOMContentLoaded', async function () {
         (facts ? '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs muted mt-4">' + facts + '</div>' : '') +
         '<div class="flex flex-wrap items-end justify-between gap-3 mt-5"><div class="min-w-0"><p class="text-2xl font-black text-white break-words">' + price + '</p>' + (off ? '<p class="text-xs muted line-through">' + LMS.formatMoney(c.originalPricePaise) + '</p>' : '') + '</div><span class="btn rounded-xl px-4 py-2.5 font-bold text-sm">' + (c.previewCount ? 'Start free demo' : 'View course') + '</span></div></div></a></article>';
     }).join('') : '<div class="panel rounded-2xl p-8 sm:col-span-2 lg:col-span-3 text-center"><h2 class="font-bold text-xl">' + LMS.escape(emptyTitle) + '</h2><p class="muted mt-2">' + LMS.escape(emptyCopy) + '</p></div>';
-    const shownTierCourses = recordedSectionVisible ? courses.filter(c => c.status === 'published' && modeOf(c) === 'recorded' && tierOf(c) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels')).length : 0;
+    const shownTierCourses = recordedSectionVisible ? courses.filter(c => c.status === 'published' && modeOf(c) === 'recorded' && tierOf(c) && (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels')).length : 0;
     const totalShown = list.length + shownTierCourses;
     $('status').textContent = totalShown + (totalShown === 1 ? ' published course' : ' published courses');
     renderRecordedTiers();
   }
   function renderModeCounts() {
-    const allCount = courses.filter(course => course.status === 'published').length;
+    const inSelectedSection = course => selectedProgramSection === 'all' || programSectionOf(course) === selectedProgramSection;
+    const allCount = courses.filter(course => course.status === 'published' && inSelectedSection(course)).length;
     $('allModeCount').textContent = allCount + (allCount === 1 ? ' course' : ' courses');
     ['recorded', 'online', 'offline'].forEach(mode => {
-      const count = courses.filter(course => course.status === 'published' && modeOf(course) === mode).length;
+      const count = courses.filter(course => course.status === 'published' && inSelectedSection(course) && modeOf(course) === mode).length;
       const node = $(mode + 'ModeCount');
       if (node) node.textContent = count + (count === 1 ? ' course' : ' courses');
     });
   }
   ['search','category','sort'].forEach(id => $(id).addEventListener('input', render));
+  $('courseProgramSections').addEventListener('click', event => {
+    const button = event.target.closest('[data-program-section]');
+    if (!button) return;
+    selectedProgramSection = button.dataset.programSection || 'all';
+    selectedMode = 'all';
+    $('category').value = '';
+    $('search').value = '';
+    level = '';
+    document.querySelectorAll('[data-level]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.level === '')));
+    document.querySelectorAll('[data-course-mode]').forEach(card => {
+      const active = card.dataset.courseMode === 'all';
+      card.setAttribute('aria-pressed', String(active));
+      card.classList.toggle('ring-2', active);
+      card.classList.toggle('ring-violet-400', active);
+    });
+    renderProgramSections();
+    renderModeCounts();
+    render();
+    $('courseModesTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   document.querySelectorAll('[data-course-mode]').forEach(button => button.addEventListener('click', () => {
     selectedMode = button.dataset.courseMode || 'all';
     $('category').value = '';
@@ -178,6 +230,8 @@ document.addEventListener('DOMContentLoaded', async function () {
   try {
     const result = await LMS.api('public-courses');
     courses = result.courses || [];
+    sections = result.sections || [];
+    renderProgramSections();
     renderModeCounts();
     const cats = Array.from(new Set(courses.map(c => c.category).filter(Boolean))).sort();
     $('category').innerHTML = '<option value="">All categories</option>' + cats.map(c => '<option>' + LMS.escape(c) + '</option>').join('');

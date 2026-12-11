@@ -106,6 +106,42 @@ function slug(value) {
   return clean(value, 100).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
 }
 
+const DEFAULT_COURSE_SECTIONS = [
+  { id: 'spoken-english', title: 'Spoken English', description: 'Build confident English for everyday conversations, work and interviews.', order: 1, status: 'published', accent: 'cyan' },
+  { id: 'board-exam-prep', title: 'Board Exam Prep', description: 'Structured subject learning and focused preparation for school board exams.', order: 2, status: 'published', accent: 'violet' },
+  { id: 'online-teaching', title: 'Online Teaching', description: 'Learn with live online classes, guided practice and instructor support.', order: 3, status: 'published', accent: 'emerald' }
+];
+
+function inferredProgramSectionId(course) {
+  const text = [course.title, course.category, course.tag].map(value => clean(value, 160)).join(' ').toLowerCase();
+  if (/board|cbse|icse|exam prep|class\s*(?:[6-9]|10|11|12)/.test(text)) return 'board-exam-prep';
+  if (/online teaching|teacher training|teach online/.test(text)) return 'online-teaching';
+  return 'spoken-english';
+}
+
+async function listCourseSections(includeArchived = false) {
+  const snapshot = await col('courseSections').get();
+  const sections = new Map(DEFAULT_COURSE_SECTIONS.map(section => [section.id, Object.assign({}, section)]));
+  snapshot.docs.forEach(doc => {
+    const raw = doc.data() || {};
+    const id = slug(doc.id);
+    if (!id) return;
+    const base = sections.get(id) || {};
+    sections.set(id, {
+      id,
+      title: clean(raw.title, 70) || base.title || '',
+      description: clean(raw.description, 260) || base.description || '',
+      order: Math.max(1, Math.min(999, Number(raw.order || base.order || 999))),
+      status: raw.status === 'archived' ? 'archived' : (base.status || 'published'),
+      accent: ['cyan', 'violet', 'emerald', 'amber', 'rose'].includes(raw.accent) ? raw.accent : (base.accent || 'cyan'),
+      updatedAt: timestampValue(raw.updatedAt)
+    });
+  });
+  return [...sections.values()]
+    .filter(section => section.title && (includeArchived || section.status === 'published'))
+    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+}
+
 function validImageBytes(buffer, contentType) {
   if (contentType === 'image/jpeg') return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   if (contentType === 'image/png') return buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
@@ -283,6 +319,7 @@ function publicCourse(id, c, source) {
     description: clean(c.description || c.shortDescription, 1600),
     shortDescription: clean(c.shortDescription || c.description, 260),
     category,
+    programSectionId: clean(c.programSectionId || inferredProgramSectionId({ title, category }), 80),
     courseMode,
     courseTier,
     level,
@@ -772,8 +809,47 @@ async function handle(event) {
       return response(event, 200, { ok: true, url });
     }
 
+    if (action === 'admin-course-sections') {
+      await requireAdmin(event);
+      return response(event, 200, { ok: true, sections: await listCourseSections(true) });
+    }
+
+    if (action === 'save-course-section') {
+      const actor = await requireAdmin(event);
+      const title = clean(body.title, 70);
+      const description = clean(body.description, 260);
+      const sectionId = slug(body.sectionId || title);
+      if (!sectionId || sectionId === 'all' || title.length < 3 || description.length < 12) throw fail(400, 'Enter a valid section name and a description of at least 12 characters.');
+      const duplicate = (await listCourseSections(true)).find(section => section.id !== sectionId && section.title.toLowerCase() === title.toLowerCase());
+      if (duplicate) throw fail(409, 'A section with that name already exists. Edit it from the section list.');
+      const accent = ['cyan', 'violet', 'emerald', 'amber', 'rose'].includes(body.accent) ? body.accent : 'cyan';
+      const section = {
+        title, description,
+        order: Math.max(1, Math.min(999, Math.round(Number(body.order || 999)))),
+        status: body.status === 'archived' ? 'archived' : 'published',
+        accent,
+        updatedAt: now(), updatedBy: actor.email
+      };
+      await col('courseSections').doc(sectionId).set(section, { merge: true });
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course-section', sectionId, status: section.status, createdAt: now() });
+      return response(event, 200, { ok: true, section: Object.assign({ id: sectionId }, section) });
+    }
+
+    if (action === 'archive-course-section') {
+      const actor = await requireAdmin(event);
+      const sectionId = slug(body.sectionId);
+      if (!sectionId) throw fail(400, 'Choose a course section to archive.');
+      const sectionRef = col('courseSections').doc(sectionId);
+      const sectionSnap = await sectionRef.get();
+      if (!sectionSnap.exists && !DEFAULT_COURSE_SECTIONS.some(section => section.id === sectionId)) throw fail(404, 'Course section not found.');
+      await sectionRef.set({ status: 'archived', updatedAt: now(), updatedBy: actor.email }, { merge: true });
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'archive-course-section', sectionId, createdAt: now() });
+      return response(event, 200, { ok: true });
+    }
+
     if (action === 'public-courses') {
-      return response(event, 200, { ok: true, courses: await listPublicCourses() });
+      const [courses, sections] = await Promise.all([listPublicCourses(), listCourseSections(false)]);
+      return response(event, 200, { ok: true, courses, sections });
     }
 
     if (action === 'public-course') {
@@ -1592,6 +1668,7 @@ async function handle(event) {
         title, name: title, description,
         shortDescription: clean(body.shortDescription || description, 260),
         category: clean(body.category || 'Spoken English', 80),
+        programSectionId: slug(body.programSectionId || inferredProgramSectionId({ title, category: body.category })),
         courseMode: savedMode,
         courseTier: savedTier,
         level: savedLevel,
@@ -1636,6 +1713,8 @@ async function handle(event) {
         order: Math.max(1, Number(body.order || 999)),
         updatedAt: now()
       };
+      const sectionExists = (await listCourseSections(true)).some(section => section.id === data.programSectionId);
+      if (!sectionExists) throw fail(400, 'Choose an existing course section. Add a new one in Course sections first.');
       if (old && old.exists) {
         const previous = publicCourse(courseId, old.data(), 'lms');
         if (previous.courseMode === 'recorded' && previous.courseTier

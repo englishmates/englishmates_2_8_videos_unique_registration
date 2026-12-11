@@ -36,6 +36,7 @@
 </section>
 <nav id="lmsAdminTabs" class="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90 p-2 mt-5 sticky top-2 z-30" role="tablist" aria-label="LMS admin sections">
 <button id="adminTabCourses" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="true" aria-controls="adminPanelCourses" data-admin-tab="courses">Courses</button>
+<button id="adminTabSections" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelSections" data-admin-tab="sections" tabindex="-1">Course sections</button>
 <button id="adminTabEditor" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelEditor" data-admin-tab="editor" tabindex="-1">Course setup</button>
 <button id="adminTabVideos" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelVideos" data-admin-tab="videos" tabindex="-1">Lessons &amp; videos</button>
 <button id="adminTabAnnouncements" class="admin-tab shrink-0 rounded-xl border border-white/10 px-4 py-2 text-sm" type="button" role="tab" aria-selected="false" aria-controls="adminPanelAnnouncements" data-admin-tab="announcements" tabindex="-1">Announcements</button>
@@ -48,6 +49,19 @@
 <p class="muted text-sm mt-3">Legacy records stay unchanged during migration. Import creates only missing course IDs as LMS drafts; review each draft before publishing.</p><div class="flex flex-wrap gap-2 mt-4"><button id="importLegacy" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Import missing legacy courses as drafts</button><button id="syncRecordedBenefits" class="rounded-xl border border-cyan-300/30 px-4 py-2 text-sm text-cyan-100">Sync benefits for approved recorded-course learners</button><button id="exportCsv" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Export enrollments CSV</button></div><p class="muted text-xs mt-2">This sync only grants configured benefits to active enrollments that already have paid or not-required payment status. It does not create or change payment records.</p>
 <div id="coursesList" class="grid gap-3 mt-4"></div>
 </section>
+<section id="adminPanelSections" data-admin-panel="sections" role="tabpanel" aria-labelledby="adminTabSections" class="hidden panel rounded-2xl p-5 md:p-6">
+<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-xl font-black">Learning areas</h2><p class="muted text-sm mt-1 max-w-2xl">Create and organize subject sections such as Spoken English, Board Exam Prep, or Online Teaching. Sections only group courses; they do not change course access, payment, or enrollment rules.</p></div><button id="newCourseSection" type="button" class="rounded-xl border border-cyan-300/30 px-4 py-2 font-bold text-cyan-100">+ New section</button></div>
+<form id="courseSectionForm" class="grid md:grid-cols-2 gap-3 mt-4 rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+<input name="sectionId" type="hidden">
+<label class="text-sm muted">Section name<input name="title" required minlength="3" maxlength="70" placeholder="e.g. Board Exam Prep" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Display order<input name="order" type="number" min="1" max="999" value="1" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted md:col-span-2">Short description<textarea name="description" required minlength="12" maxlength="260" rows="2" placeholder="Tell learners what courses they will find in this area." class="field rounded-xl px-3 py-3 mt-1 w-full"></textarea></label>
+<label class="text-sm muted">Highlight colour<select name="accent" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="cyan">Cyan</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="amber">Amber</option><option value="rose">Rose</option></select></label>
+<label class="flex items-center gap-2 text-sm mt-6"><input name="active" type="checkbox" checked class="h-4 w-4">Show this section to students</label>
+<div class="flex flex-wrap gap-2 md:col-span-2"><button class="btn rounded-xl px-5 py-3 font-bold">Save section</button><button id="clearCourseSection" type="button" class="rounded-xl border border-white/10 px-5 py-3">Clear</button></div><p id="courseSectionMessage" class="text-sm md:col-span-2" role="status" aria-live="polite"></p>
+</form>
+<div id="courseSectionsList" class="grid gap-3 mt-4" aria-live="polite"></div>
+</section>
 <section id="adminPanelEditor" data-admin-panel="editor" role="tabpanel" aria-labelledby="adminTabEditor" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Add or edit a course</h2><p class="muted text-sm mt-1">Use rupee amounts; the server stores the price in paise.</p>
 <form id="courseForm" class="grid md:grid-cols-2 gap-3 mt-4">
@@ -55,6 +69,7 @@
 <input name="price" required type="number" min="0" step="1" placeholder="Fee (₹)" class="field rounded-xl px-3 py-3">
 <textarea name="description" required minlength="10" maxlength="1600" rows="3" placeholder="Short description" class="field rounded-xl px-3 py-3 md:col-span-2"></textarea>
 <label class="text-sm muted">Course mode<select name="courseMode" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Existing / other course</option><option value="recorded">Recorded course</option><option value="online">Online course</option><option value="offline">Offline course</option></select></label>
+<label class="text-sm muted">Learning area<select name="programSectionId" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="spoken-english">Spoken English</option><option value="board-exam-prep">Board Exam Prep</option><option value="online-teaching">Online Teaching</option></select><span class="block text-xs mt-1">This subject area is separate from the delivery mode above.</span></label>
 <label class="text-sm muted">Recorded tier<select name="courseTier" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Not a tier course</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><span id="courseTierLockHint" class="hidden block text-xs mt-1">This course’s tier is fixed. Use “+ New course” to add another level.</span></label>
 <label class="text-sm muted">Learning path length (days)<input name="curriculumDays" type="number" min="1" max="30" value="30" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="text-sm muted">Content access validity (days)<input name="accessValidityDays" type="number" min="1" max="3650" value="365" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Separate from the 30-day curriculum. Leave set to the policy you want learners to see.</span></label>
@@ -162,13 +177,37 @@
 document.addEventListener('DOMContentLoaded', function () {
   const $ = id => document.getElementById(id);
   const form = $('courseForm');
+  const sectionForm = $('courseSectionForm');
   let data = { courses: [], enrollments: [], payments: [] };
+  let courseSections = [];
   let previewReviewed = false;
   let editingThumbnailUrl = '';
   let previewImageObjectUrl = '';
   const adminEmail = 'bddayma12@gmail.com';
   function slug(s) { return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0,72); }
   function setMessage(message, error) { $('adminMessage').textContent = message || ''; $('adminMessage').className = 'text-sm mt-4 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
+  function setSectionMessage(message, error) { $('courseSectionMessage').textContent = message || ''; $('courseSectionMessage').className = 'text-sm md:col-span-2 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
+  function updateCourseSectionOptions(selectedId) {
+    const selected = selectedId || 'spoken-english';
+    const activeSections = courseSections.filter(section => section.status !== 'archived');
+    if (selected && !activeSections.some(section => section.id === selected)) {
+      const existing = courseSections.find(section => section.id === selected);
+      if (existing) activeSections.push(existing);
+    }
+    form.elements.programSectionId.innerHTML = activeSections.map(section => '<option value="' + LMS.escape(section.id) + '">' + LMS.escape(section.title) + (section.status === 'archived' ? ' · archived' : '') + '</option>').join('');
+    form.elements.programSectionId.value = selected;
+    if (!form.elements.programSectionId.value && activeSections[0]) form.elements.programSectionId.value = activeSections[0].id;
+  }
+  function renderCourseSections() {
+    $('courseSectionsList').innerHTML = courseSections.length ? courseSections.map(section => {
+      const archived = section.status === 'archived';
+      return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-black">' + LMS.escape(section.title) + '</h3><span class="rounded-full px-2 py-1 text-[10px] font-black uppercase ' + (archived ? 'bg-slate-500/15 text-slate-300' : 'bg-emerald-300/10 text-emerald-200') + '">' + (archived ? 'Archived' : 'Published') + '</span><span class="muted text-xs">Order ' + Number(section.order || 999) + '</span></div><p class="muted text-sm mt-1">' + LMS.escape(section.description || '') + '</p></div><div class="flex gap-2 shrink-0"><button type="button" data-edit-section="' + LMS.escape(section.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button type="button" data-section-action="' + (archived ? 'publish' : 'archive') + '" data-section-id="' + LMS.escape(section.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm ' + (archived ? 'text-emerald-200' : 'text-rose-200') + '">' + (archived ? 'Restore' : 'Archive') + '</button></div></article>';
+    }).join('') : '<p class="muted text-sm">Loading learning areas…</p>';
+  }
+  function clearCourseSectionForm() {
+    sectionForm.reset(); sectionForm.elements.sectionId.value = ''; sectionForm.elements.order.value = '1'; sectionForm.elements.active.checked = true;
+    $('courseSectionForm').elements.title.focus();
+  }
   function setEnrollmentMessage(message, error) { $('enrollmentMessage').textContent = message || ''; $('enrollmentMessage').className = 'text-sm mt-3 ' + (error ? 'text-rose-300' : 'text-emerald-300'); }
   const adminTabs = [...document.querySelectorAll('[data-admin-tab]')];
   const adminPanels = [...document.querySelectorAll('[data-admin-panel]')];
@@ -353,10 +392,75 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (error) { $('referralProgramMessage').textContent = error.message; $('referralProgramMessage').className = 'text-sm mt-2 text-rose-300'; }
     finally { button.disabled = false; button.textContent = 'Save referral settings'; }
   });
+  $('newCourseSection').addEventListener('click', () => {
+    clearCourseSectionForm();
+    hasUserSelectedAdminTab = true;
+    activateAdminTab('sections');
+    sectionForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('clearCourseSection').addEventListener('click', clearCourseSectionForm);
+  sectionForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = sectionForm.querySelector('button[type="submit"],button:not([type])');
+    const oldText = button?.textContent || 'Save section';
+    if (button) { button.disabled = true; button.textContent = 'Saving…'; }
+    try {
+      const payload = {
+        sectionId: sectionForm.elements.sectionId.value.trim(),
+        title: sectionForm.elements.title.value.trim(),
+        description: sectionForm.elements.description.value.trim(),
+        order: Number(sectionForm.elements.order.value || 999),
+        accent: sectionForm.elements.accent.value,
+        status: sectionForm.elements.active.checked ? 'published' : 'archived'
+      };
+      await LMS.api('save-course-section', payload);
+      setSectionMessage('Learning area saved. Assign courses to it in Course setup.', false);
+      await load();
+      clearCourseSectionForm();
+    } catch (error) { setSectionMessage(error.message, true); }
+    finally { if (button) { button.disabled = false; button.textContent = oldText; } }
+  });
+  $('courseSectionsList').addEventListener('click', async event => {
+    const editButton = event.target.closest('[data-edit-section]');
+    if (editButton) {
+      const section = courseSections.find(item => item.id === editButton.dataset.editSection);
+      if (!section) return;
+      sectionForm.elements.sectionId.value = section.id;
+      sectionForm.elements.title.value = section.title;
+      sectionForm.elements.description.value = section.description;
+      sectionForm.elements.order.value = section.order || 999;
+      sectionForm.elements.accent.value = section.accent || 'cyan';
+      sectionForm.elements.active.checked = section.status !== 'archived';
+      hasUserSelectedAdminTab = true;
+      activateAdminTab('sections');
+      sectionForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const actionButton = event.target.closest('[data-section-action]');
+    if (!actionButton) return;
+    const section = courseSections.find(item => item.id === actionButton.dataset.sectionId);
+    if (!section) return;
+    const restore = actionButton.dataset.sectionAction === 'publish';
+    if (!restore && !confirm('Archive “' + section.title + '”? Course records remain unchanged; learners can still find published courses under All learning areas.')) return;
+    actionButton.disabled = true;
+    try {
+      if (restore) {
+        await LMS.api('save-course-section', { sectionId: section.id, title: section.title, description: section.description, order: section.order, accent: section.accent, status: 'published' });
+      } else {
+        await LMS.api('archive-course-section', { sectionId: section.id });
+      }
+      setSectionMessage(restore ? 'Learning area restored.' : 'Learning area archived; course records remain unchanged.', false);
+      await load();
+    } catch (error) { setSectionMessage(error.message, true); actionButton.disabled = false; }
+  });
   document.querySelectorAll('[data-goto-tab]').forEach(button=>button.addEventListener('click',()=>{hasUserSelectedAdminTab=true;activateAdminTab(button.dataset.gotoTab);}));
   async function load() {
     const result = await LMS.api('admin-dashboard');
     data = result;
+    const sectionResult = await LMS.api('admin-course-sections');
+    courseSections = sectionResult.sections || [];
+    renderCourseSections();
+    updateCourseSectionOptions(form.elements.programSectionId.value || 'spoken-english');
     try { await loadSiteEditor(); } catch (error) { $('siteContentMessage').textContent='Website editor could not load: '+error.message; $('siteContentMessage').className='text-sm mt-3 text-rose-300'; }
     await loadReferralProgram();
     $('countCourses').textContent = data.courses.length;
@@ -367,8 +471,10 @@ document.addEventListener('DOMContentLoaded', function () {
     $('enrollmentTabCount').classList.toggle('hidden', reviewCount === 0);
     if (reviewCount && !hasUserSelectedAdminTab) activateAdminTab('enrollments');
     $('countActive').textContent = data.enrollments.filter(e => e.status === 'active').length;
-    $('coursesList').innerHTML = data.courses.length ? data.courses.map(c =>
-      '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(c.courseMode || c.category || '') + (c.courseTier ? ' · ' + LMS.escape(c.courseTier) : '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + (c.accessValidityDays ? ' · ' + c.accessValidityDays + ' days access' : '') + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>').join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
+    $('coursesList').innerHTML = data.courses.length ? data.courses.map(c => {
+      const section = courseSections.find(item => item.id === c.programSectionId);
+      return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(section?.title || 'Learning area not set') + ' · ' + LMS.escape(c.courseMode || c.category || '') + (c.courseTier ? ' · ' + LMS.escape(c.courseTier) : '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + (c.accessValidityDays ? ' · ' + c.accessValidityDays + ' days access' : '') + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>';
+    }).join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
     const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
     const keepCourse = $('lessonCourse').value; $('lessonCourse').innerHTML = courseOptions; $('lessonCourse').value = keepCourse; $('announcementCourse').innerHTML = courseOptions; if (typeof refreshLessons === 'function') refreshLessons();
     const payments = {}; data.payments.forEach(p => { if (!payments[p.enrollmentId]) payments[p.enrollmentId] = p; });
@@ -451,6 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
     f.courseId.value = c.id; f.title.value = c.title || c.name || ''; f.category.value = c.category || '';
     editingThumbnailUrl = c.thumbnailUrl || '';
     f.courseMode.value = c.courseMode || (/recorded/i.test(c.category || '') ? 'recorded' : '');
+    updateCourseSectionOptions(c.programSectionId || 'spoken-english');
     f.courseTier.value = c.courseTier || '';
     f.courseTier.disabled = Boolean(c.courseTier);
     $('courseTierLockHint').classList.toggle('hidden', !c.courseTier);
@@ -473,14 +580,14 @@ document.addEventListener('DOMContentLoaded', function () {
     activateAdminTab('editor');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
-  $('clearCourse').addEventListener('click', () => { form.reset(); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
+  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); updateCourseSectionOptions('spoken-english'); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
+  $('clearCourse').addEventListener('click', () => { form.reset(); updateCourseSectionOptions('spoken-english'); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
   form.elements.courseTier.addEventListener('change', () => {
     if (form.elements.courseId.value.trim()) return;
     const tier = form.elements.courseTier.value;
     if (!tier) return;
     const defaults = { basic: [30, 0, 0], intermediate: [60, 2, 1], advanced: [120, 4, 2] }[tier];
-    form.elements.courseMode.value = 'recorded'; form.elements.category.value = 'Recorded Courses';
+    form.elements.courseMode.value = 'recorded'; form.elements.programSectionId.value = 'spoken-english'; form.elements.category.value = 'Recorded Courses';
     form.elements.level.value = tier === 'basic' ? 'Beginner' : tier.charAt(0).toUpperCase() + tier.slice(1);
     form.elements.duration.value = '30 days'; form.elements.curriculumDays.value = '30';
     if (!form.elements.accessValidityDays.value) form.elements.accessValidityDays.value = '365';
@@ -499,7 +606,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (f.audioBonusMinutes.value) perks.push(f.audioBonusMinutes.value + ' bonus audio minutes');
     if (f.roomHostLimit.value) perks.push(f.roomHostLimit.value + ' hosted topic rooms / entitlement cycle');
     if (f.groupQaCount.value) perks.push(f.groupQaCount.value + ' scheduled Q&A slots when configured');
-    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-violet-200">' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
+    const sectionName = courseSections.find(section => section.id === f.programSectionId.value)?.title || 'Learning area';
+    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-cyan-100">' + LMS.escape(sectionName) + ' · ' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
   }
   $('previewCourseBtn').addEventListener('click', () => { makeLocalCoursePreview(); previewReviewed = false; $('adminCoursePreview').classList.remove('hidden'); });
   $('confirmCoursePreview').addEventListener('click', () => { previewReviewed = true; setMessage('Preview reviewed. You can publish this course when ready.', false); });
@@ -535,6 +643,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const body = {
       courseId: f.courseId.value.trim(),
       title: f.title.value.trim(), category: f.category.value.trim(), level: f.level.value,
+      programSectionId: f.programSectionId.value,
       courseMode: f.courseMode.value, courseTier: f.courseTier.value,
       curriculumDays: Number(f.curriculumDays.value || 0), accessValidityDays: Number(f.accessValidityDays.value || 0),
       thumbnailFocalX: Number(f.thumbnailFocalX.value || 50), thumbnailFocalY: Number(f.thumbnailFocalY.value || 50), thumbnailFit: f.thumbnailFit.value,
