@@ -32,44 +32,42 @@ const response = (event, statusCode, body) => ({
   }, cors.headers(event)),
   body: JSON.stringify(body)
 });
-const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
+const fail = (status, message, publicMessage) => Object.assign(new Error(message), {
+  statusCode: status,
+  ...(publicMessage ? { publicMessage } : {})
+});
 const safeEqualHex = (actual, expected) => {
   if (!/^[a-f0-9]{64}$/i.test(actual || '') || !/^[a-f0-9]{64}$/i.test(expected || '')) return false;
   return crypto.timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
 };
 
-async function razorpayRequest(path, method = 'GET', body) {
-  const key = process.env.RAZORPAY_KEY_ID;
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  if (!key || !secret) throw fail(503, 'Razorpay course checkout is not configured for this deployment.');
-  const result = await fetch('https://api.razorpay.com/v1' + path, {
-    method,
-    headers: {
-      Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
-      ...(body ? { 'Content-Type': 'application/json' } : {})
-    },
-    ...(body ? { body: JSON.stringify(body) } : {})
-  });
-  const data = await result.json().catch(() => ({}));
-  if (!result.ok) throw fail(502, data.error?.description || 'Razorpay could not process this course payment.');
-  return data;
-}
-
 async function razorpayRequest(path, method, body) {
   const key = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
   const missing = [!key && 'RAZORPAY_KEY_ID', !secret && 'RAZORPAY_KEY_SECRET'].filter(Boolean);
-  if (missing.length) throw fail(503, 'Razorpay is not configured for this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Add them to the correct Netlify deploy context and redeploy.');
-  const result = await fetch('https://api.razorpay.com/v1' + path, {
-    method: method || 'GET',
-    headers: {
-      Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
-      ...(body ? { 'Content-Type': 'application/json' } : {})
-    },
-    ...(body ? { body: JSON.stringify(body) } : {})
-  });
+  const isNewOrder = path === '/orders' && method === 'POST';
+  if (missing.length) throw fail(503, 'Razorpay is not configured for this deploy. Netlify Functions cannot see ' + missing.join(' and ') + '. Add them to the correct Netlify deploy context and redeploy.',
+    'Razorpay checkout is not configured for this deploy. Add ' + missing.join(' and ') + ' to this Netlify deploy context, then redeploy.');
+  let result;
+  try {
+    result = await fetch('https://api.razorpay.com/v1' + path, {
+      method: method || 'GET',
+      headers: {
+        Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
+        ...(body ? { 'Content-Type': 'application/json' } : {})
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+  } catch (error) {
+    if (isNewOrder) throw fail(502, 'Could not reach Razorpay while creating a course order.', 'Could not reach Razorpay to prepare checkout. Check the connection and try again; no payment was started.');
+    throw error;
+  }
   const data = await result.json().catch(() => ({}));
-  if (!result.ok) throw fail(502, data.error?.description || 'Razorpay could not complete this request.');
+  if (!result.ok) {
+    if (isNewOrder) throw fail(502, 'Razorpay rejected course order creation with HTTP ' + result.status + '.',
+      'Razorpay rejected the checkout order (HTTP ' + result.status + '). Check that the Key ID and Secret are a matching pair for this deploy mode and that your Razorpay account and UPI payment method are enabled. No payment was started.');
+    throw fail(502, data.error?.description || 'Razorpay could not complete this request.');
+  }
   return data;
 }
 
@@ -1027,7 +1025,11 @@ async function handle(event) {
       if (enrollment.status !== 'pending_payment' || enrollment.paymentStatus === 'under_review') throw fail(409, 'This course is not waiting for a Razorpay payment. Refresh your dashboard.');
       const amountPaise = Math.round(Number(enrollment.amountPaise || 0));
       if (amountPaise <= 0) throw fail(400, 'A confirmed course fee is required before payment.');
-      if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) throw fail(503, 'Razorpay course checkout is not configured for this deployment.');
+      if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+        const missing = [!process.env.RAZORPAY_KEY_ID && 'RAZORPAY_KEY_ID', !process.env.RAZORPAY_KEY_SECRET && 'RAZORPAY_KEY_SECRET'].filter(Boolean);
+        throw fail(503, 'Razorpay course checkout is not configured for this deployment.',
+          'Razorpay checkout is not configured for this deploy. Add ' + missing.join(' and ') + ' to this Netlify deploy context, then redeploy.');
+      }
 
       const prior = await col('payments').where('enrollmentId', '==', enrollmentId).limit(20).get();
       const pendingReview = prior.docs.find(doc => doc.data().status === 'under_review');
@@ -2182,7 +2184,7 @@ async function handle(event) {
   } catch (error) {
     const status = Number(error.statusCode || 500);
     if (status >= 500) console.error('LMS API failure:', error && error.message);
-    return response(event, status, { ok: false, error: status < 500 ? error.message : 'The LMS request could not be completed.' });
+    return response(event, status, { ok: false, error: error.publicMessage || (status < 500 ? error.message : 'The LMS request could not be completed.') });
   }
 }
 

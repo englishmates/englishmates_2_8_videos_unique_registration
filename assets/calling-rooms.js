@@ -2,10 +2,11 @@
   'use strict';
   const cfg = { apiKey: 'AIzaSyCFuF2PBq09cKOHBuoLDoypEgrI1gSmm4c', authDomain: 'englishmates-ratangarh-933f1.firebaseapp.com', projectId: 'englishmates-ratangarh-933f1', storageBucket: 'englishmates-ratangarh-933f1.firebasestorage.app', messagingSenderId: '501474121790', appId: '1:501474121790:web:5097a43a6be4e7bc07996f6' };
   const $ = id => document.getElementById(id);
-  let auth, data = null, timer = null, countdownTimer = null, working = false;
+  let auth, data = null, timer = null, countdownTimer = null, quizPollTimer = null, quizPollRoomId = '', quizPollWorking = false, working = false;
   let rtcClient = null, microphone = null, remoteTracks = new Map(), muted = false, joinedRoomId = null, roomQuestionTimer = null, promptRoomId = '', promptIndex = 0;
   const apiUrl = Englishmates.api('calling-rooms');
   const inviteRoomId = new URLSearchParams(window.location.search).get('room') || '';
+  const MIN_CUSTOM_QUIZ_QUESTIONS = 3;
 
   const ROOM_TOPIC_QUESTIONS = {
     "Daily conversation": ["What is one thing that made you smile this week?", "How do you usually spend a relaxing evening?", "What is a food you enjoy sharing with others?", "What small daily habit would you like to improve?"],
@@ -64,12 +65,157 @@
     if (text !== undefined && text !== null) node.textContent = text;
     return node;
   }
+  function setText(id, value) {
+    const node = $(id);
+    const text = String(value ?? '');
+    if (node && node.textContent !== text) node.textContent = text;
+  }
   function button(label, className, handler, disabled) {
     const node = make('button', 'btn ' + className, label);
     node.type = 'button';
     node.disabled = !!disabled;
     node.addEventListener('click', handler);
     return node;
+  }
+  function renderQuizLeaderboard(quiz) {
+    const target = $('roomQuizLeaderboard');
+    const key = JSON.stringify(quiz.leaderboard || []);
+    if (target.dataset.renderKey === key) return;
+    target.dataset.renderKey = key;
+    target.replaceChildren();
+    (quiz.leaderboard || []).forEach((entry, index) => {
+      const item = make('li', 'flex items-center justify-between gap-3 rounded-xl border ' + (index === 0 ? 'border-amber-300/25 bg-amber-300/[.07]' : 'border-white/10 bg-slate-900/60') + ' px-3 py-2');
+      const identity = make('div', 'min-w-0 flex items-center gap-2');
+      identity.append(make('span', 'w-6 shrink-0 text-center text-xs font-black ' + (index === 0 ? 'text-amber-200' : 'text-slate-400'), String(index + 1)));
+      identity.append(make('span', 'truncate text-sm font-bold text-white', entry.alias + (entry.isYou ? ' (you)' : '')));
+      item.append(identity, make('span', 'shrink-0 text-right text-xs font-black text-cyan-100', String(entry.score) + ' pts · ' + String(entry.correctCount) + ' correct'));
+      target.append(item);
+    });
+    if (!(quiz.leaderboard || []).length) target.append(make('li', 'muted text-sm', 'Scores appear when the quiz starts.'));
+  }
+  function updateQuizClock() {
+    const quiz = data?.myRoom?.quiz;
+    if (!quiz || quiz.status !== 'active') return;
+    const seconds = Math.max(0, Math.ceil((Date.parse(quiz.questionEndsAt || '') - Date.now()) / 1000));
+    setText('roomQuizTimer', seconds + 's');
+    $('roomQuizTimer').classList.toggle('text-rose-100', seconds <= 5);
+    $('roomQuizTimer').classList.toggle('text-amber-100', seconds > 5);
+    const progress = $('roomQuizProgressFill');
+    if (progress) progress.style.width = (Math.min(10, Number(quiz.questionIndex || 0) + 1) / Math.max(1, Number(quiz.questionCount || 10)) * 100) + '%';
+    const bar = progress?.parentElement;
+    if (bar) {
+      bar.setAttribute('aria-valuemax', String(Math.max(1, Number(quiz.questionCount || 10))));
+      bar.setAttribute('aria-valuenow', String(Math.min(Number(quiz.questionCount || 10), Number(quiz.questionIndex || 0) + 1)));
+    }
+  }
+  async function submitRoomQuizAnswer(quiz, choiceIndex) {
+    const room = data?.myRoom;
+    if (!room || !quiz || quiz.status !== 'active' || quiz.hasAnswered) return;
+    $('roomQuizOptions').querySelectorAll('button').forEach(option => { option.disabled = true; });
+    $('roomQuizFeedback').textContent = 'Locking in your answer…';
+    try {
+      const result = await call('POST', { action: 'submit-room-quiz-answer', roomId: room.id, questionIndex: quiz.questionIndex, choiceIndex });
+      note(result.message || 'Your answer is locked in.');
+      await refreshAfterAction();
+    } catch (error) {
+      $('roomQuizFeedback').textContent = error.message;
+      await refreshAfterAction();
+    }
+  }
+  function renderRoomQuiz(room) {
+    const setup = $('roomQuizSetup'), play = $('roomQuizPlay');
+    if (!setup || !play || !room) return;
+    const quiz = room.quiz || null;
+    const me = (room.members || []).find(member => member.isYou);
+    const isHost = me?.role === 'Host';
+    setup.classList.toggle('hidden', Boolean(quiz));
+    play.classList.toggle('hidden', !quiz);
+    $('roomQuizCustomDetails').classList.toggle('hidden', !isHost || Boolean(quiz));
+    $('startRoomQuiz').classList.toggle('hidden', !isHost || Boolean(quiz));
+    $('startRoomQuiz').disabled = !isHost || room.memberCount < 2;
+    $('startCustomRoomQuiz').disabled = !isHost || room.memberCount < 2;
+    $('roomQuizSetupNote').textContent = isHost
+      ? room.memberCount < 2 ? 'Invite at least one learner to the room before starting a quiz.' : 'Start a curated English quiz, or write your own questions below.'
+      : 'The host can start a quick English quiz once another learner joins.';
+    if (!quiz) return;
+    setText('roomQuizBadge', quiz.status === 'active' ? 'LIVE · ' + quiz.questionCount + ' questions' : 'QUIZ COMPLETE');
+    renderQuizLeaderboard(quiz);
+    const reveal = $('roomQuizReveal');
+    if (quiz.lastResult) {
+      reveal.classList.remove('hidden');
+      setText('roomQuizRevealTitle', 'Question ' + quiz.lastResult.questionNumber + ' · Correct answer: ' + quiz.lastResult.correctAnswer);
+      const learnerResult = quiz.lastResult.youWereCorrect === true ? 'Your answer was correct.' : quiz.lastResult.youWereCorrect === false ? 'Your answer was not correct.' : quiz.lastResult.yourChoiceIndex === null ? 'You did not submit an answer.' : '';
+      setText('roomQuizRevealText', [learnerResult, quiz.lastResult.explanation, quiz.lastResult.answeredCount + ' learner' + (quiz.lastResult.answeredCount === 1 ? '' : 's') + ' answered.'].filter(Boolean).join(' '));
+    } else reveal.classList.add('hidden');
+    if (quiz.status !== 'active' || !quiz.currentQuestion) {
+      setText('roomQuizQuestionNumber', 'Final results · ' + quiz.questionCount + ' questions');
+      setText('roomQuizQuestion', 'Quiz complete — great practice, everyone!');
+      setText('roomQuizTimer', 'DONE');
+      if ($('roomQuizOptions').dataset.renderKey !== 'complete') { $('roomQuizOptions').dataset.renderKey = 'complete'; $('roomQuizOptions').replaceChildren(); }
+      setText('roomQuizFeedback', 'The room leaderboard shows the final scores for this session.');
+      setText('roomQuizAnswerCount', '');
+      $('advanceRoomQuiz').classList.add('hidden');
+      const bar = $('roomQuizProgressFill')?.parentElement;
+      if (bar) bar.setAttribute('aria-valuenow', String(quiz.questionCount));
+      if (bar) bar.setAttribute('aria-valuemax', String(quiz.questionCount));
+      if ($('roomQuizProgressFill')) $('roomQuizProgressFill').style.width = '100%';
+      return;
+    }
+    const question = quiz.currentQuestion;
+    const index = Number(quiz.questionIndex || 0);
+    setText('roomQuizQuestionNumber', 'Question ' + (index + 1) + ' of ' + quiz.questionCount + (quiz.type === 'custom' ? ' · Host-created' : ' · English quick quiz'));
+    setText('roomQuizQuestion', question.prompt);
+    const options = $('roomQuizOptions');
+    const optionRenderKey = JSON.stringify([quiz.status, index, question.prompt, question.options, quiz.hasAnswered, quiz.yourChoiceIndex]);
+    if (options.dataset.renderKey !== optionRenderKey) {
+      options.dataset.renderKey = optionRenderKey;
+      options.replaceChildren();
+      const tones = ['border-sky-300/25 bg-sky-400/[.06] hover:bg-sky-400/[.14]', 'border-violet-300/25 bg-violet-400/[.06] hover:bg-violet-400/[.14]', 'border-fuchsia-300/25 bg-fuchsia-400/[.06] hover:bg-fuchsia-400/[.14]', 'border-cyan-300/25 bg-cyan-400/[.06] hover:bg-cyan-400/[.14]'];
+      question.options.forEach((option, choiceIndex) => {
+        const answerButton = button('', 'min-h-12 rounded-xl border px-3 py-3 text-left text-sm font-semibold text-white transition ' + tones[choiceIndex], () => submitRoomQuizAnswer(quiz, choiceIndex), quiz.hasAnswered);
+        const label = make('span', 'inline-flex w-6 h-6 items-center justify-center rounded-full border border-white/15 text-[11px] font-black mr-2', String.fromCharCode(65 + choiceIndex));
+        const text = make('span', '', option);
+        answerButton.append(label, text);
+        answerButton.setAttribute('aria-pressed', String(quiz.hasAnswered && quiz.yourChoiceIndex === choiceIndex));
+        if (quiz.hasAnswered && quiz.yourChoiceIndex === choiceIndex) answerButton.classList.add('ring-2', 'ring-cyan-300/70');
+        options.append(answerButton);
+      });
+    }
+    const allAnswered = Number(quiz.answeredCount || 0) >= Number(quiz.participantCount || 0);
+    const seconds = Math.max(0, Math.ceil((Date.parse(quiz.questionEndsAt || '') - Date.now()) / 1000));
+    const expired = seconds <= 0;
+    setText('roomQuizFeedback', quiz.hasAnswered ? 'Your answer is locked in. Wait for the host to reveal the answer.' : expired ? 'Time is up. Wait for the host to reveal the answer.' : 'Choose one answer before the timer ends. The correct choice is revealed after the round.');
+    setText('roomQuizAnswerCount', String(quiz.answeredCount || 0) + '/' + String(quiz.participantCount || 0) + ' answered' + (allAnswered ? ' · ready to reveal' : expired ? ' · timer ended' : ''));
+    const advance = $('advanceRoomQuiz');
+    advance.classList.toggle('hidden', !isHost);
+    advance.disabled = !isHost || (!allAnswered && !expired);
+    advance.textContent = index + 1 >= quiz.questionCount ? 'Reveal answer & show results' : 'Reveal answer & next';
+    updateQuizClock();
+  }
+  function syncQuizPolling(room) {
+    const quiz = room?.quiz;
+    if (!room || quiz?.status !== 'active') {
+      clearInterval(quizPollTimer); quizPollTimer = null; quizPollRoomId = ''; quizPollWorking = false;
+      return;
+    }
+    if (quizPollTimer && quizPollRoomId === room.id) return;
+    clearInterval(quizPollTimer);
+    quizPollRoomId = room.id;
+    quizPollTimer = setInterval(async () => {
+      if (document.hidden || quizPollWorking || data?.myRoom?.id !== quizPollRoomId) return;
+      quizPollWorking = true;
+      try {
+        const response = await fetch(apiUrl + '?quizRoom=' + encodeURIComponent(quizPollRoomId), { headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, cache: 'no-store' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) { if (response.status === 403 || response.status === 410) { clearInterval(quizPollTimer); quizPollTimer = null; } return; }
+        if (result.myRoom?.id === quizPollRoomId && data?.myRoom?.id === quizPollRoomId) {
+          data.myRoom = result.myRoom;
+          renderRoomQuiz(result.myRoom);
+          syncQuizPolling(result.myRoom);
+        }
+      } catch (_) {}
+      finally { quizPollWorking = false; }
+    }, 3000);
   }
   async function call(method, payload) {
     const response = await fetch(apiUrl, {
@@ -98,6 +244,7 @@
       titleWrap.append(make('h4', 'font-bold mt-1 break-words', room.title || room.topic || 'Speaking room'));
       top.append(titleWrap, make('span', 'tag text-xs', String(room.seatsLeft) + ' seat' + (room.seatsLeft === 1 ? '' : 's') + ' left'));
       card.append(top);
+      if (room.quizActive) card.append(make('span', 'inline-flex rounded-full border border-fuchsia-300/25 bg-fuchsia-400/[.08] px-2.5 py-1 text-[11px] font-bold text-fuchsia-100 mt-2', '⚡ Live quiz in progress'));
       card.append(make('p', 'muted text-xs mt-2', 'Hosted by ' + (room.hostAlias || 'English learner') + ' · ' + (room.level || 'All levels') + ' · ' + room.durationMinutes + ' min'));
       if (room.prompt) card.append(make('p', 'text-sm text-slate-200 mt-3', room.prompt));
       card.append(make('p', 'muted text-xs mt-2', String(room.memberCount) + '/' + String(room.capacity) + ' people · audio only'));
@@ -152,11 +299,15 @@
       renderMembers(room);
       setRoomControls(room);
       startRoomQuestionRotation(room);
+      renderRoomQuiz(room);
+      syncQuizPolling(room);
       updateCountdown(room);
     } else {
       $('activeRoomPrompt').textContent = '';
       if (joinedRoomId) disconnectAudio();
       $('roomCountdown').textContent = '';
+      renderRoomQuiz(null);
+      syncQuizPolling(null);
     }
     renderRooms(data.rooms || []);
   }
@@ -322,11 +473,98 @@
     const details = prompt('Optional details. Do not include contact information.') || '';
     await runAction({ action: 'report-room', roomId: data?.myRoom?.id, memberId: memberId || '', reason, details });
   }
+  function renumberCustomQuizQuestions() {
+    const rows = Array.from($('roomQuizQuestionList').querySelectorAll('[data-custom-quiz-question]'));
+    rows.forEach((row, index) => {
+      row.querySelector('[data-custom-quiz-title]').textContent = 'Question ' + (index + 1);
+      const remove = row.querySelector('[data-remove-custom-question]');
+      remove.classList.toggle('hidden', rows.length <= MIN_CUSTOM_QUIZ_QUESTIONS);
+      remove.setAttribute('aria-label', 'Remove question ' + (index + 1));
+    });
+  }
+  function addCustomQuizQuestion() {
+    const target = $('roomQuizQuestionList');
+    if (target.children.length >= 10) { $('roomQuizBuildMessage').textContent = 'A custom quiz can have up to 10 questions.'; return; }
+    const row = make('article', 'rounded-xl border border-slate-700 bg-slate-950/50 p-3');
+    row.dataset.customQuizQuestion = 'true';
+    const top = make('div', 'flex items-center justify-between gap-2');
+    top.append(make('h6', 'text-sm font-black text-cyan-100', 'Question ' + (target.children.length + 1)));
+    const remove = button('Remove', 'rounded-lg border border-rose-300/25 px-2 py-1 text-xs text-rose-100', () => { row.remove(); renumberCustomQuizQuestions(); });
+    remove.dataset.removeCustomQuestion = 'true';
+    remove.setAttribute('aria-label', 'Remove question ' + (target.children.length + 1));
+    top.append(remove);
+    const promptLabel = make('label', 'block text-xs font-bold text-slate-300 mt-3', 'Question text');
+    const prompt = document.createElement('textarea');
+    prompt.className = 'field w-full rounded-lg px-3 py-2 mt-1'; prompt.rows = 2; prompt.maxLength = 220; prompt.required = true; prompt.placeholder = 'Example: Choose the correct sentence.'; prompt.dataset.quizPrompt = 'true';
+    promptLabel.append(prompt);
+    const options = make('div', 'grid sm:grid-cols-2 gap-2 mt-2');
+    ['A', 'B', 'C', 'D'].forEach((letter, index) => {
+      const label = make('label', 'block text-xs font-bold text-slate-400', 'Option ' + letter);
+      const input = document.createElement('input');
+      input.className = 'field w-full rounded-lg px-3 py-2 mt-1'; input.type = 'text'; input.maxLength = 100; input.required = true; input.placeholder = 'Answer choice ' + letter; input.dataset.quizOption = String(index);
+      label.append(input); options.append(label);
+    });
+    const correctLabel = make('label', 'block text-xs font-bold text-slate-300 mt-3', 'Correct answer');
+    const correct = document.createElement('select');
+    correct.className = 'field rounded-lg px-3 py-2 mt-1'; correct.dataset.quizCorrect = 'true';
+    ['A', 'B', 'C', 'D'].forEach((letter, index) => { const option = document.createElement('option'); option.value = String(index); option.textContent = 'Option ' + letter; correct.append(option); });
+    correctLabel.append(correct);
+    row.append(top, promptLabel, options, correctLabel);
+    target.append(row);
+    renumberCustomQuizQuestions();
+    $('roomQuizBuildMessage').textContent = '';
+    $('roomQuizBuildMessage').className = 'text-sm mt-3';
+  }
+  function readCustomQuizQuestions() {
+    const rows = Array.from($('roomQuizQuestionList').querySelectorAll('[data-custom-quiz-question]'));
+    if (rows.length < MIN_CUSTOM_QUIZ_QUESTIONS || rows.length > 10) throw new Error('Add between 3 and 10 questions to your custom quiz.');
+    return rows.map((row, index) => {
+      const prompt = row.querySelector('[data-quiz-prompt]').value.trim();
+      const options = Array.from(row.querySelectorAll('[data-quiz-option]')).sort((a, b) => Number(a.dataset.quizOption) - Number(b.dataset.quizOption)).map(input => input.value.trim());
+      const correctIndex = Number(row.querySelector('[data-quiz-correct]').value);
+      if (prompt.length < 5 || options.some(option => !option) || new Set(options.map(option => option.toLowerCase())).size !== 4) throw new Error('Question ' + (index + 1) + ' needs a prompt and four different, non-empty choices.');
+      return { prompt, options, correctIndex };
+    });
+  }
+  async function startRoomQuiz(custom) {
+    const room = data?.myRoom;
+    if (!room) return;
+    const payload = { action: 'start-room-quiz', roomId: room.id };
+    try {
+      if (custom) payload.customQuestions = readCustomQuizQuestions();
+      $('startRoomQuiz').disabled = true;
+      $('startCustomRoomQuiz').disabled = true;
+      $('roomQuizBuildMessage').textContent = custom ? 'Starting your custom quiz…' : '';
+      const result = await call('POST', payload);
+      note(result.message || 'The room quiz has started.');
+      $('roomQuizBuildMessage').textContent = '';
+      $('roomQuizBuildMessage').className = 'text-sm mt-3';
+      await refreshAfterAction();
+    } catch (error) {
+      note(error.message, true);
+      $('roomQuizBuildMessage').textContent = error.message;
+      $('roomQuizBuildMessage').className = 'text-sm mt-3 text-rose-300';
+      $('startRoomQuiz').disabled = false;
+      $('startCustomRoomQuiz').disabled = false;
+    }
+  }
+  async function advanceRoomQuiz() {
+    const room = data?.myRoom;
+    const quiz = room?.quiz;
+    if (!room || !quiz || quiz.status !== 'active' || working) return;
+    $('advanceRoomQuiz').disabled = true;
+    await runAction({ action: 'advance-room-quiz', roomId: room.id });
+  }
   function bind() {
     $('roomCreateForm').addEventListener('submit', createRoom);
     $('refreshRooms').addEventListener('click', refresh);
     $('connectRoomAudio').addEventListener('click', connectAudio);
     $('nextRoomQuestion').addEventListener('click', nextRoomQuestion);
+    for (let index = 0; index < MIN_CUSTOM_QUIZ_QUESTIONS; index++) addCustomQuizQuestion();
+    $('addRoomQuizQuestion').addEventListener('click', addCustomQuizQuestion);
+    $('startRoomQuiz').addEventListener('click', () => startRoomQuiz(false));
+    $('startCustomRoomQuiz').addEventListener('click', () => startRoomQuiz(true));
+    $('advanceRoomQuiz').addEventListener('click', advanceRoomQuiz);
     $('copyRoomInvite').addEventListener('click', async () => {
       if (!data?.myRoom) return;
       const link = new URL('./community-profile.html', location.href);
@@ -356,7 +594,7 @@
     });
     $('reportRoomButton').addEventListener('click', () => reportRoom(''));
     auth.onAuthStateChanged(async user => {
-      clearInterval(timer); clearInterval(countdownTimer); timer = null; countdownTimer = null;
+      clearInterval(timer); clearInterval(countdownTimer); clearInterval(quizPollTimer); timer = null; countdownTimer = null; quizPollTimer = null; quizPollRoomId = ''; quizPollWorking = false;
       if (!user || !user.emailVerified) { data = null; render({ rooms: [], myRoom: null }); return; }
       await refresh();
       timer = setInterval(async () => {
@@ -365,7 +603,7 @@
         }
         await refresh();
       }, 12000);
-      countdownTimer = setInterval(() => { if (data?.myRoom) updateCountdown(data.myRoom); }, 1000);
+      countdownTimer = setInterval(() => { if (data?.myRoom) updateCountdown(data.myRoom); updateQuizClock(); }, 1000);
     });
   }
   window.addEventListener('calling-speech-blocked', async event => { if (event.detail?.contextType !== 'room' || event.detail?.contextId !== joinedRoomId) return; await disconnectAudio(); note(event.detail?.message || 'Audio access was suspended after repeated Hindi speech detection.', true); });

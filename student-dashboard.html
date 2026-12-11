@@ -20,7 +20,7 @@
   <script src="assets/pwa.js" defer></script>
 </head>
 <body>
-<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex gap-4 text-sm"><a href="./courses.html" class="text-violet-300">Browse courses</a><a href="./calling-community.html" class="text-slate-300">Calling community</a></div></nav></header>
+<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex flex-wrap gap-x-4 gap-y-2 text-sm"><a href="#purchasedCourses" class="text-violet-300 font-bold">Purchased courses</a><a href="./courses.html" class="text-slate-300">Browse courses</a><a href="./calling-community.html" class="text-slate-300">Calling community</a></div></nav></header>
 <main class="max-w-6xl mx-auto px-4 py-8 md:py-12">
   <div class="max-w-3xl"><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Your learning space</p><h1 class="text-3xl md:text-4xl font-black mt-2" data-site-copy="home.pages.studentDashboard.title">Student dashboard</h1><p class="muted mt-3" data-site-copy="home.pages.studentDashboard.description">Sign in to view your courses, payment reviews and learning progress.</p></div>
   <section class="panel rounded-2xl p-5 mt-6">
@@ -28,9 +28,19 @@
     <div id="authMessage" class="text-sm mt-2" role="status"></div>
     <div class="grid md:grid-cols-2 gap-3 mt-4"><input id="authEmail" type="email" autocomplete="email" placeholder="Email address" class="field rounded-xl px-3 py-3"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" class="field rounded-xl px-3 py-3"></div>
     <div class="flex flex-wrap gap-2 mt-3"><button id="signInBtn" class="rounded-xl border border-white/10 px-4 py-2">Sign in</button><button id="signUpBtn" class="rounded-xl border border-white/10 px-4 py-2">Create account</button><button id="googleBtn" class="rounded-xl border border-white/10 px-4 py-2">Continue with Google</button><button id="resendVerification" class="rounded-xl border border-white/10 px-4 py-2">Resend verification</button></div>
-    <p class="muted text-xs mt-3">Creating an account does not enroll you or unlock paid course files. Paid access begins after Razorpay confirms payment or an admin records your cash payment.</p>
+    <p class="muted text-xs mt-3">Your account stays signed in on this device until you sign out. Creating an account does not enroll you or unlock paid course files. Paid access begins after Razorpay confirms payment or an admin records your cash payment.</p>
   </section>
+  <p id="pageMessage" class="text-sm mt-3 min-h-5" role="status" aria-live="polite"></p>
   <section id="dashboard" class="hidden">
+    <section id="purchasedCourses" class="panel rounded-2xl p-5 mt-6 scroll-mt-24" aria-labelledby="purchasedCoursesTitle">
+      <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Your learning library</p><h2 id="purchasedCoursesTitle" class="text-2xl font-black mt-2">Purchased courses</h2><p class="muted text-sm mt-1">Your paid or admin-approved courses appear here. Select a course to continue learning.</p></div><button id="refreshBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh</button></div>
+      <div class="flex flex-wrap gap-2 mt-4" role="group" aria-label="Filter your courses">
+        <button type="button" data-enrollment-filter="purchased" aria-pressed="true" class="rounded-full border border-cyan-300/40 bg-cyan-400/10 px-4 py-2 text-sm font-bold text-cyan-100">Purchased <span id="purchasedCount" class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">0</span></button>
+        <button type="button" data-enrollment-filter="pending" aria-pressed="false" class="rounded-full border border-white/10 px-4 py-2 text-sm font-bold text-slate-300">Awaiting payment <span id="pendingCount" class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">0</span></button>
+        <button type="button" data-enrollment-filter="all" aria-pressed="false" class="rounded-full border border-white/10 px-4 py-2 text-sm font-bold text-slate-300">All activity <span id="allCoursesCount" class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">0</span></button>
+      </div>
+      <div id="enrollments" class="grid lg:grid-cols-2 gap-5 mt-4"><div class="em-skeleton"></div><div class="em-skeleton"></div></div>
+    </section>
     <div class="panel rounded-2xl p-6 mt-6"><div class="flex flex-wrap items-start justify-between gap-4"><div class="flex items-center gap-3"><img id="studentAvatar" class="hidden w-14 h-14 rounded-full object-cover" alt="Student profile"><div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Student profile</p><h2 class="text-xl font-black mt-2">Complete your details</h2><p id="studentId" class="muted text-sm mt-1"></p></div></div><p id="profileMessage" class="text-sm"></p></div>
       <form id="enrollForm" class="grid md:grid-cols-3 gap-3 mt-5">
         <input name="name" required maxlength="100" placeholder="Full name" class="field rounded-xl px-3 py-3">
@@ -49,11 +59,8 @@
       <div class="h-2 overflow-hidden rounded-full bg-slate-700 mt-4" role="progressbar" aria-label="Verified referral milestone progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><div id="referralProgressFill" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"></div></div>
       <div class="flex flex-wrap items-center justify-between gap-3 mt-4"><p id="referralReward" class="text-sm text-cyan-100">Milestone: Englishmates Ambassador badge</p><p id="referralStats" class="muted text-xs" role="status" aria-live="polite">Loading referral progress…</p></div><p class="muted text-xs mt-2">Progress counts once per new learner after a paid course is activated. It does not promise cash or a discount.</p>
     </section>
-    <div class="flex flex-wrap items-end justify-between gap-3 mt-8"><div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">My learning</p><h2 class="text-2xl font-black mt-2">My courses</h2></div><button id="refreshBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Refresh</button></div>
-    <div id="enrollments" class="grid lg:grid-cols-2 gap-5 mt-4"><div class="em-skeleton"></div><div class="em-skeleton"></div></div>
     <section class="grid lg:grid-cols-3 gap-5 mt-7"><div class="panel rounded-2xl p-5"><div class="flex justify-between items-center gap-3"><h2 class="text-xl font-black">Notifications</h2><button id="markNotificationsRead" class="text-xs text-violet-300 underline">Mark all read</button></div><div id="notifications" class="space-y-3 mt-4"></div></div><div class="panel rounded-2xl p-5"><h2 class="text-xl font-black">My payments</h2><div id="payments" class="space-y-3 mt-4"></div></div><div class="panel rounded-2xl p-5"><h2 class="text-xl font-black">Help &amp; support</h2><p class="muted text-sm mt-2">Need help with enrollment or a lesson?</p><a class="inline-flex btn rounded-xl px-4 py-3 font-bold mt-4" href="https://wa.me/919351031200?text=I%20need%20help%20with%20my%20Englishmates%20course" target="_blank" rel="noopener">Chat with Englishmates</a></div></section>
   </section>
-  <p id="pageMessage" class="text-sm mt-5" role="status"></p>
 </main>
 <button id="retryRazorpayVerification" type="button" class="hidden btn rounded-xl px-4 py-2 mt-3" aria-live="polite">Retry payment verification</button>
 <script>
@@ -65,6 +72,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const coursesById = Object.create(null);
   const playPrices = Object.create(null);
   let currentEnrollments = [];
+  let enrollmentFilter = 'purchased';
   let restoreAttemptedFor = '';
   let pendingRazorpayVerification = null;
   async function loadReferralCenter() {
@@ -115,12 +123,37 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!eligible.length) $('pageMessage').textContent = 'No course with a confirmed fee is available for LMS enrollment yet. Contact Englishmates or check back later.';
     else if (playMode && !selectable.length) $('pageMessage').textContent = 'No course is enabled for Google Play purchase yet. Contact Englishmates or check back later.';
   }
+  function showPageMessage(message, isError) {
+    const target = $('pageMessage');
+    target.textContent = message || '';
+    target.className = 'text-sm mt-3 min-h-5 ' + (isError ? 'text-rose-300' : 'text-cyan-100');
+    if (isError) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function applyEnrollmentFilter(filter) {
+    enrollmentFilter = filter;
+    document.querySelectorAll('[data-enrollment-filter]').forEach(tab => {
+      const selected = tab.dataset.enrollmentFilter === filter;
+      tab.setAttribute('aria-pressed', String(selected));
+      tab.classList.toggle('border-cyan-300/40', selected);
+      tab.classList.toggle('bg-cyan-400/10', selected);
+      tab.classList.toggle('text-cyan-100', selected);
+      tab.classList.toggle('border-white/10', !selected);
+      tab.classList.toggle('text-slate-300', !selected);
+    });
+  }
   async function refreshEnrollments() {
     $('pageMessage').textContent = 'Loading your courses…';
     const result = await LMS.api('my-enrollments');
     $('studentId').textContent = result.profile ? 'Student ID: ' + result.profile.studentId : '';
     currentEnrollments = result.enrollments || [];
-    $('enrollments').innerHTML = result.enrollments.length ? result.enrollments.map(e => {
+    const isPurchased = e => e.paymentStatus === 'paid' || e.status === 'active' || e.status === 'expired';
+    const purchased = currentEnrollments.filter(isPurchased);
+    const pending = currentEnrollments.filter(e => ['pending_payment', 'pending_review'].includes(e.status));
+    $('purchasedCount').textContent = String(purchased.length);
+    $('pendingCount').textContent = String(pending.length);
+    $('allCoursesCount').textContent = String(currentEnrollments.length);
+    const visibleEnrollments = enrollmentFilter === 'purchased' ? purchased : enrollmentFilter === 'pending' ? pending : currentEnrollments;
+    $('enrollments').innerHTML = visibleEnrollments.length ? visibleEnrollments.map(e => {
       const status = e.progressPercent === 100 && e.totalLessons ? 'completed' : e.status.replace(/_/g, ' ');
       let action = '';
       if (e.status === 'active' && !(e.totalLessons > 0 && e.completedLessons >= e.totalLessons)) action = '<a class="btn rounded-xl inline-flex justify-center px-4 py-3 font-bold mt-4 w-full" href="./learning-room.html?courseId=' + encodeURIComponent(e.courseId) + '">Continue learning</a>';
@@ -142,7 +175,11 @@ document.addEventListener('DOMContentLoaded', function () {
       const courseSku = e.googlePlayProductId || coursesById[e.courseId]?.googlePlayProductId;
       const displayPrice = playMode && courseSku ? (playPrices[courseSku] || 'Price unavailable in app') : playMode ? 'Not available in app' : LMS.formatMoney(e.amountPaise || 0);
       return '<article class="panel rounded-2xl p-5"><div class="flex justify-between gap-3"><div><p class="text-xs text-violet-300 font-bold">' + LMS.escape(e.courseName) + '</p><h3 class="text-xl font-black mt-2">' + LMS.escape(status) + '</h3><p class="muted text-sm mt-2">' + LMS.escape(e.studentId || '') + '</p></div><div class="text-right"><p class="text-xs muted">Course fee</p><p class="font-bold mt-1">' + LMS.escape(displayPrice) + '</p></div></div>' + (dateInfo ? '<p class="muted text-xs mt-3">' + LMS.escape(dateInfo) + '</p>' : '') + progress + action + '</article>';
-    }).join('') : '<div class="panel rounded-2xl p-8 lg:col-span-2 text-center"><h3 class="font-bold text-lg">No course enrollments yet</h3><p class="muted mt-2">Choose a course above or browse the course catalog.</p><a href="./courses.html" class="text-violet-300 inline-block mt-4">Browse courses →</a></div>';
+    }).join('') : enrollmentFilter === 'purchased'
+      ? '<div class="rounded-2xl border border-white/10 p-6 text-center lg:col-span-2"><h3 class="font-bold text-lg">No purchased courses yet</h3><p class="muted mt-2">After Razorpay confirms payment or an admin approves your cash payment, your course will appear here.</p><a href="./courses.html" class="text-violet-300 inline-block mt-4">Browse courses →</a></div>'
+      : enrollmentFilter === 'pending'
+        ? '<div class="rounded-2xl border border-white/10 p-6 text-center lg:col-span-2"><h3 class="font-bold text-lg">No payment is awaiting action</h3><p class="muted mt-2">Unfinished course payments will appear here.</p><a href="./courses.html" class="text-violet-300 inline-block mt-4">Browse courses →</a></div>'
+        : '<div class="rounded-2xl border border-white/10 p-6 text-center lg:col-span-2"><h3 class="font-bold text-lg">No course activity yet</h3><p class="muted mt-2">Choose a course to get started.</p><a href="./courses.html" class="text-violet-300 inline-block mt-4">Browse courses →</a></div>';
     $('notifications').innerHTML = (result.notifications || []).length ? result.notifications.map(n => '<article class="rounded-xl bg-white/[.03] p-3"><p class="font-bold text-sm">' + LMS.escape(n.title) + (n.read ? '' : ' · <span class="text-violet-300">New</span>') + '</p><p class="muted text-xs mt-1">' + LMS.escape(n.message) + '</p></article>').join('') : '<p class="muted text-sm">No new notifications.</p>';
      $('payments').innerHTML = (result.payments || []).length ? result.payments.map(p => '<article class="rounded-xl bg-white/[.03] p-3 flex justify-between gap-3"><div><p class="font-semibold text-sm">' + LMS.escape(p.courseName) + '</p><p class="muted text-xs mt-1">' + LMS.escape(p.method === 'google_play' ? 'Google Play' : p.method === 'manual_cash' || p.method === 'cash' ? 'Cash payment' : p.method === 'manual_upi' ? 'Previous UPI payment' : 'Razorpay') + (p.razorpayPaymentId ? ' · ' + LMS.escape(p.razorpayPaymentId) : p.orderId ? ' · order ' + LMS.escape(p.orderId) : p.googlePlayOrderId ? ' · ' + LMS.escape(p.googlePlayOrderId) : p.utr ? ' · ' + LMS.escape(p.utr) : '') + '</p>' + (p.method === 'razorpay' && ['created','authorized','abandoned'].includes(p.status) ? '<button type="button" data-check-order="' + LMS.escape(p.orderId || p.id) + '" class="text-violet-200 text-xs underline mt-2">Check payment status</button>' : '') + '</div><div class="text-right"><p class="font-bold text-sm">' + LMS.formatMoney(p.amountPaise) + '</p><p class="muted text-xs mt-1">' + LMS.escape(String(p.status).replace(/_/g,' ')) + '</p></div></article>').join('') : '<p class="muted text-sm">Payment records will appear here.</p>';
     $('pageMessage').textContent = '';
@@ -162,6 +199,10 @@ document.addEventListener('DOMContentLoaded', function () {
       catch (error) { $('pageMessage').textContent = error.message; button.disabled = false; button.textContent = label; }
     }));
   }
+  document.querySelectorAll('[data-enrollment-filter]').forEach(button => button.addEventListener('click', () => {
+    applyEnrollmentFilter(button.dataset.enrollmentFilter);
+    refreshEnrollments().catch(error => { $('pageMessage').textContent = error.message; });
+  }));
   function loadRazorpay() {
     if (window.Razorpay) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -175,15 +216,16 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   async function verifyRazorpayPayment() {
     if (!pendingRazorpayVerification) return;
-    $('pageMessage').textContent = 'Verifying your Razorpay payment securely…';
+    showPageMessage('Verifying your Razorpay payment securely…', false);
     try {
       const result = await LMS.api('verify-razorpay-payment', pendingRazorpayVerification);
       pendingRazorpayVerification = null;
       $('retryRazorpayVerification').classList.add('hidden');
-      $('pageMessage').textContent = result.message || 'Payment confirmed. Your course access is active.';
+      applyEnrollmentFilter('purchased');
       await refreshEnrollments();
+      showPageMessage(result.message || 'Payment confirmed. Your course is now in Purchased courses.', false);
     } catch (error) {
-      $('pageMessage').textContent = 'Checkout returned a payment response, but verification is not complete. Do not pay again; retry verification below. ' + error.message;
+      showPageMessage('Checkout returned a payment response, but verification is not complete. Do not pay again; retry verification below. ' + error.message, true);
       $('retryRazorpayVerification').classList.remove('hidden');
     }
   }
@@ -192,6 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const originalText = button.textContent;
     button.disabled = true;
     button.textContent = playMode ? 'Opening Google Play…' : 'Preparing secure checkout…';
+    showPageMessage(playMode ? 'Opening Google Play checkout…' : 'Connecting to secure Razorpay checkout…', false);
     try {
       if (playMode) {
         const enrollment = currentEnrollments.find(item => item.id === enrollmentId);
@@ -205,8 +248,8 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
       }
       const result = await LMS.api('create-razorpay-order', { enrollmentId });
-      if (result.alreadyPaid) { await refreshEnrollments(); return; }
-      if (result.pendingReview) { $('pageMessage').textContent = result.message || 'A previous payment is waiting for admin review.'; await refreshEnrollments(); return; }
+      if (result.alreadyPaid) { applyEnrollmentFilter('purchased'); await refreshEnrollments(); showPageMessage('Payment is already confirmed. Your course is in Purchased courses.', false); return; }
+      if (result.pendingReview) { await refreshEnrollments(); showPageMessage(result.message || 'A previous payment is waiting for admin review.', false); return; }
       await loadRazorpay();
       if (!result.keyId || !result.orderId) throw new Error('Razorpay did not return a complete secure order. No payment was started.');
       const checkout = new window.Razorpay({
@@ -222,18 +265,19 @@ document.addEventListener('DOMContentLoaded', function () {
           button.disabled = true; button.textContent = 'Checking payment…';
           try {
             const status = await LMS.api('abandon-razorpay-order', { orderId: result.orderId });
-            if (status.paid) { await refreshEnrollments(); $('pageMessage').textContent = 'Razorpay confirmed payment. Course access is active.'; }
-            else { $('pageMessage').textContent = status.authorized ? 'Razorpay is confirming payment. Check My payments shortly.' : 'Checkout closed. Your course remains locked until payment is confirmed.'; await refreshEnrollments(); }
-          } catch (error) { $('pageMessage').textContent = error.message; }
+            if (status.paid) { applyEnrollmentFilter('purchased'); await refreshEnrollments(); showPageMessage('Razorpay confirmed payment. Your course is now in Purchased courses.', false); }
+            else { await refreshEnrollments(); showPageMessage(status.authorized ? 'Razorpay is confirming payment. Check My payments shortly.' : 'Checkout closed. Your course remains locked until payment is confirmed.', false); }
+          } catch (error) { showPageMessage(error.message, true); }
           finally { button.disabled = false; button.textContent = originalText; }
         } }
       });
       checkout.on('payment.failed', response => {
-      $('pageMessage').textContent = response.error?.description || 'Payment did not complete. Your course remains locked until Razorpay confirms payment.';
+      showPageMessage((response.error?.description || 'Payment did not complete. Your course remains locked until Razorpay confirms payment.') + ' Check My payments before retrying.', true);
       LMS.api('abandon-razorpay-order', { orderId: result.orderId }).catch(() => {});
       });
+      showPageMessage('Razorpay checkout is ready. Complete payment in the secure checkout window.', false);
       checkout.open();
-    } catch (e) { $('pageMessage').textContent = e.message; button.disabled = false; button.textContent = originalText; }
+    } catch (e) { showPageMessage(e.message, true); button.disabled = false; button.textContent = originalText; }
   }
   $('retryRazorpayVerification').addEventListener('click', verifyRazorpayPayment);
   $('saveProfileBtn').addEventListener('click', async () => { const user = LMS.auth.currentUser; if (!user || !user.emailVerified) { LMS.setMessage('authMessage', 'Sign in and verify your email first.', true); return; } const f = $('enrollForm').elements; try { const result = await LMS.api('save-profile', { profile: { name: f.name.value, phone: f.phone.value, qualification: f.qualification.value, city: f.city.value, state: f.state.value } }); $('studentId').textContent = 'Student ID: ' + result.profile.studentId; LMS.setMessage('profileMessage', 'Profile saved.', false); } catch (e) { LMS.setMessage('profileMessage', e.message, true); } });
@@ -255,10 +299,19 @@ document.addEventListener('DOMContentLoaded', function () {
       if (result.referralApplied) window.EMReferral?.clear();
       LMS.setMessage('profileMessage', result.existing ? 'This course is already on your account.' : 'Enrollment saved.', false);
       if (window.EMUI) window.EMUI.toast(result.existing ? 'Already enrolled in this course' : 'Enrollment saved ✓');
+      const enrollment = result.enrollment;
+      if (!enrollment || !enrollment.id) throw new Error('Enrollment was saved, but its payment details could not be loaded. Refresh your dashboard before trying again.');
+      applyEnrollmentFilter(enrollment.status === 'pending_payment' ? 'pending' : 'purchased');
       await refreshEnrollments();
-      const payButton = Array.from($('enrollments').querySelectorAll('[data-pay]')).find(item => item.dataset.pay === enrollment.id);
-      if (payButton) await startPayment(enrollment.id, payButton);
-      else await startPayment(enrollment.id, button);
+      if (enrollment.status === 'pending_payment') {
+        const payButton = Array.from($('enrollments').querySelectorAll('[data-pay]')).find(item => item.dataset.pay === enrollment.id);
+        if (!payButton) throw new Error('Your enrollment is waiting for payment. Open the Awaiting payment tab and select Pay securely with Razorpay.');
+        await startPayment(enrollment.id, payButton);
+      } else if (enrollment.status === 'pending_review') {
+        showPageMessage('Your payment is waiting for admin review. Course access starts after approval.', false);
+      } else {
+        showPageMessage('This course is already active. Find it in Purchased courses.', false);
+      }
     } catch (e) { LMS.setMessage('profileMessage', e.message, true); if (window.EMUI) window.EMUI.toast(e.message, 'error'); }
     finally { done(); }
   });
@@ -294,13 +347,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const user = event.detail.user;
     $('dashboard').classList.toggle('hidden', !user || !event.detail.verified);
     if (!user || !event.detail.verified) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('checkout') === '1') applyEnrollmentFilter('pending');
     if (user.photoURL) { $('studentAvatar').src = user.photoURL; $('studentAvatar').classList.remove('hidden'); }
     await loadCatalog().catch(e => $('pageMessage').textContent = e.message);
     try { const saved = await LMS.api('save-profile', { profile: { name: user.displayName || user.email.split('@')[0] } }); $('studentId').textContent = 'Student ID: ' + saved.profile.studentId; document.querySelector('[name="name"]').value = saved.profile.name || ''; document.querySelector('[name="phone"]').value = saved.profile.phone || ''; document.querySelector('[name="qualification"]').value = saved.profile.qualification || ''; document.querySelector('[name="city"]').value = saved.profile.city || ''; document.querySelector('[name="state"]').value = saved.profile.state || ''; } catch (e) { $('pageMessage').textContent = e.message; }
     if (user.email && !$('authEmail').value) $('authEmail').value = user.email;
     await refreshEnrollments().catch(e => $('pageMessage').textContent = e.message);
+    if (location.hash === '#purchasedCourses') $('purchasedCourses').scrollIntoView({ behavior: 'smooth', block: 'start' });
     await loadReferralCenter();
-    const params = new URLSearchParams(location.search);
     if (params.get('checkout') === '1') {
       const courseId = params.get('courseId');
       const pending = currentEnrollments.find(item => item.courseId === courseId && item.status === 'pending_payment');

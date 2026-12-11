@@ -121,7 +121,7 @@
         </form>
       </div>
 
-      <div id="communityPanelPractice" data-community-panel="practice" role="tabpanel" aria-labelledby="communityTabPractice" class="hidden"><section id="matchingPanel" class="hidden panel rounded-3xl p-6 md:p-8 mt-6"><div class="flex flex-wrap justify-between gap-4"><div><p class="text-emerald-300 text-xs uppercase tracking-[.2em] font-black">Active community member</p><h2 class="talk-heading mt-2">📞 Talk with a stranger</h2><p class="muted text-sm mt-2">Join the live queue. When you match, both learners accept before audio starts.</p><p id="onlineCount" class="muted text-sm mt-2"></p></div><div class="flex gap-3"><button id="joinQueue" class="btn talk-action" type="button">📞 Talk with a stranger</button><button id="leaveQueue" class="hidden btn red" type="button">Stop matching</button></div></div><div id="queueStatus" class="hidden rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4 mt-5 text-sm"></div>
+      <div id="communityPanelPractice" data-community-panel="practice" role="tabpanel" aria-labelledby="communityTabPractice" class="hidden"><section id="matchingPanel" class="hidden panel rounded-3xl p-6 md:p-8 mt-6"><div class="flex flex-wrap justify-between gap-4"><div><p class="text-emerald-300 text-xs uppercase tracking-[.2em] font-black">Active community member</p><h2 class="talk-heading mt-2">📞 Talk with a stranger</h2><p class="muted text-sm mt-2">Choose a one-to-one English conversation or match directly for a timed English Battle. Both learners accept the match before it starts.</p><p id="onlineCount" class="muted text-sm mt-2"></p></div><button id="leaveQueue" class="hidden btn red shrink-0" type="button">Stop matching</button></div><div class="grid sm:grid-cols-2 gap-3 mt-5"><button id="joinQueue" class="btn talk-action min-h-24 flex flex-col items-center justify-center gap-1" type="button"><span class="text-lg">📞 Talk with a stranger</span><span class="text-xs font-medium opacity-80">Match for an audio conversation</span></button><button id="joinBattleQueue" class="min-h-24 rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-fuchsia-500/20 via-violet-500/20 to-cyan-500/20 px-5 py-3 text-white shadow-lg shadow-violet-950/30 transition hover:border-fuchsia-200/60 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-200" type="button"><span class="block text-lg font-black">⚔️ English Battle</span><span class="block text-xs font-medium text-fuchsia-100/80 mt-1">Find an opponent · 10 questions · 15 seconds each</span></button></div><div id="queueStatus" class="hidden rounded-2xl border border-violet-400/20 bg-violet-500/10 p-4 mt-4 text-sm" role="status" aria-live="polite"></div>
         <div id="callCard" class="hidden rounded-2xl border border-blue-400/20 bg-blue-500/10 p-5 mt-5">
           <div id="partnerIdentity" class="flex items-center gap-3"><div id="partnerAvatar" class="grid h-12 w-12 place-items-center rounded-full bg-violet-500/20 text-lg font-black text-violet-100"></div><p id="partnerDetails" class="font-bold text-white"></p></div>
           <p id="callTitle" class="font-bold text-lg mt-4"></p><p id="callTiming" class="text-sm mt-3"></p>
@@ -132,6 +132,17 @@
               <p class="font-bold text-amber-100">English practice and respectful conduct</p>
               <p class="text-sm text-amber-100/80 leading-6 mt-2">Please keep speaking in English throughout the call. Abusive or insulting language is strictly prohibited. You can report or block a learner; reports may lead to a block or account suspension. With your consent, short audio segments are transcribed live for language moderation; full call audio and English transcripts are not stored.</p>
             </aside>
+            <section id="quizBattleCard" class="hidden rounded-3xl border border-fuchsia-300/25 bg-gradient-to-br from-slate-950 via-violet-950/60 to-cyan-950/50 p-4 md:p-6 mt-4 shadow-xl shadow-violet-950/30" aria-labelledby="quizBattleTitle" aria-live="polite">
+              <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[11px] uppercase tracking-[.2em] font-black text-fuchsia-200">One-to-one live challenge</p><h3 id="quizBattleTitle" class="text-xl md:text-2xl font-black text-white mt-1">⚔️ English Battle</h3><p class="text-sm text-violet-100/80 mt-2">Answer 10 questions. Each round is timed; correct, faster answers earn more points.</p></div><span id="quizBattleBadge" class="rounded-full border border-fuchsia-200/30 bg-fuchsia-300/10 px-3 py-1.5 text-xs font-black text-fuchsia-100">10 QUESTIONS</span></div>
+              <div id="quizBattleScores" class="grid sm:grid-cols-2 gap-2 mt-4" aria-live="polite"></div>
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3 mt-4"><p id="quizBattleQuestionNumber" class="text-sm font-black text-cyan-100" role="status" aria-live="polite"></p><p id="quizBattleTimer" class="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-sm font-black tabular-nums text-amber-100" role="timer" aria-live="off">15s</p></div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-3" role="progressbar" aria-label="English Battle progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div id="quizBattleProgress" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all"></div></div>
+              <h4 id="quizBattleQuestion" class="text-lg md:text-xl font-black leading-7 text-white mt-4" aria-live="polite"></h4>
+              <div id="quizBattleOptions" class="grid sm:grid-cols-2 gap-2 mt-4" role="group" aria-label="English Battle answer choices"></div>
+              <p id="quizBattleFeedback" class="min-h-5 text-sm mt-3" role="status" aria-live="polite"></p>
+              <div id="quizBattleResult" class="hidden rounded-2xl border border-emerald-300/25 bg-emerald-400/[.08] p-4 mt-4" aria-live="polite"><h4 id="quizBattleResultTitle" class="text-lg font-black text-emerald-100"></h4><p id="quizBattleResultText" class="text-sm text-emerald-50/90 mt-1"></p><button id="quizBattleRematch" class="btn primary mt-3" type="button">⚔️ Find another opponent</button></div>
+              <p class="text-[11px] text-slate-400 mt-3">Scores are saved in your quiz history. Your opponent must also choose English Battle to be matched with you.</p>
+            </section>
             <section id="callTopicCard" class="hidden rounded-2xl border border-violet-300/25 bg-violet-500/[.08] p-4 mt-4" aria-live="polite" aria-atomic="true">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 flex-1"><p class="text-xs uppercase tracking-[.16em] font-black text-violet-200">Conversation question</p><p id="callTopicQuestion" class="text-lg font-bold leading-7 text-white mt-2"></p><p id="callTopicCounter" class="text-xs text-slate-400 mt-2">A new question appears about every 2 minutes.</p></div>
@@ -188,15 +199,15 @@
           <section class="rounded-2xl border border-slate-700 p-4 md:p-5 mt-5"><h3 class="text-lg font-bold">My connections</h3><div id="partnerConnections" class="grid sm:grid-cols-2 gap-3 mt-4"><p class="muted text-sm">Your accepted partners will appear here.</p></div></section>
         </section>
       </div>
-      <section id="communityPanelHistory" data-community-panel="history" role="tabpanel" aria-labelledby="communityTabHistory" class="hidden panel rounded-3xl p-5 md:p-7 mt-6"><h2 class="text-xl font-black">Call history</h2><p class="muted text-sm mt-1">Your completed partner practice calls.</p><div id="callHistory" class="space-y-3 mt-4"><p class="muted text-sm">Completed calls of at least one minute appear here.</p></div></section>
+      <section id="communityPanelHistory" data-community-panel="history" role="tabpanel" aria-labelledby="communityTabHistory" class="hidden panel rounded-3xl p-5 md:p-7 mt-6"><h2 class="text-xl font-black">Call history</h2><p class="muted text-sm mt-1">Your completed partner practice calls.</p><div id="callHistory" class="space-y-3 mt-4"><p class="muted text-sm">Completed calls of at least one minute appear here.</p></div><section class="rounded-2xl border border-fuchsia-300/20 bg-gradient-to-br from-violet-950/30 to-cyan-950/20 p-4 md:p-5 mt-6" aria-labelledby="quizBattleHistoryTitle"><h3 id="quizBattleHistoryTitle" class="text-lg font-black text-white">⚔️ English Battle history</h3><p class="muted text-sm mt-1">Your latest one-to-one quiz results.</p><div id="quizBattleHistory" class="grid md:grid-cols-2 gap-3 mt-4"><p class="muted text-sm">Completed quiz battles will appear here.</p></div></section></section>
       <div id="communityPanelRooms" data-community-panel="rooms" role="tabpanel" aria-labelledby="communityTabRooms" class="hidden"><section id="topicRooms" class="panel rounded-3xl p-5 md:p-7 mt-6">
           <div class="flex flex-wrap justify-between items-start gap-4">
-            <div><p class="text-cyan-300 text-xs uppercase tracking-[.2em] font-black">Live speaking rooms</p><h2 class="text-2xl font-black mt-2">Practice together by topic</h2><p class="muted text-sm leading-6 mt-2 max-w-2xl">Create a small audio room or join a learner-hosted conversation. Choose a topic, meet in English, and leave whenever you like.</p></div>
+            <div><p class="text-cyan-300 text-xs uppercase tracking-[.2em] font-black">Live speaking rooms</p><h2 class="text-2xl font-black mt-2">Practice together by topic</h2><p class="muted text-sm leading-6 mt-2 max-w-2xl">Create a small audio room or join a learner-hosted conversation. Hosts can start a live 10-question English quiz with timed answers and a room leaderboard.</p></div>
             <span class="tag text-cyan-100">Audio only · No recording</span>
           </div>
           <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.9fr)] gap-5 mt-6">
             <form id="roomCreateForm" class="rounded-2xl border border-slate-700 bg-slate-950/30 p-4 md:p-5 space-y-3">
-              <h3 class="text-lg font-bold">Host a conversation</h3>
+              <h3 class="text-lg font-bold">Host a room</h3>
               <label class="block text-sm font-semibold">Topic<select id="roomTopic" class="field mt-2" required><option value="">Choose a topic</option><option>Daily conversation</option><option>Travel stories</option><option>Job interviews</option><option>Public speaking</option><option>Debate club</option><option>Everyday English</option><option>Study and careers</option><option>Custom topic</option></select></label>
               <label class="block text-sm font-semibold">Room title<input id="roomTitle" class="field mt-2" maxlength="80" minlength="3" required placeholder="Example: Tell us about your favourite place"></label>
               <label class="block text-sm font-semibold">Opening prompt (optional)<textarea id="roomPrompt" class="field mt-2" rows="2" maxlength="280" placeholder="A question to help everyone start talking"></textarea></label>
@@ -205,7 +216,7 @@
                 <label class="block text-sm font-semibold">Duration<select id="roomDuration" class="field mt-2"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></label>
                 <label class="block text-sm font-semibold">People total<select id="roomCapacity" class="field mt-2"><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option><option value="8">8 people</option></select></label>
               </div>
-              <p class="muted text-xs leading-5">People total includes you as the host. Avoid sharing contact details. Rooms are not recorded. Please keep the discussion respectful and on topic.</p>
+              <p class="muted text-xs leading-5">People total includes you as the host. After another learner joins, you can run a 10-question quiz or keep the room open for conversation. Avoid sharing contact details. Rooms are not recorded.</p>
               <button id="createRoomButton" class="btn primary w-full" type="submit">Create room and open it</button>
             </form>
             <section class="rounded-2xl border border-slate-700 bg-slate-950/30 p-4 md:p-5">
@@ -225,6 +236,39 @@
                 <div class="min-w-0 flex-1"><p class="text-xs uppercase tracking-[.16em] font-black text-violet-200">Room conversation question</p><p id="roomQuestion" class="text-lg font-bold leading-7 text-white mt-2"></p><p class="text-xs text-slate-400 mt-2">A new question appears about every 2 minutes while audio is connected.</p></div>
                 <button id="nextRoomQuestion" class="btn border border-violet-300/30 text-violet-100 text-sm" type="button" aria-label="Show another room conversation question">Next question</button>
               </div>
+            </section>
+            <section id="roomQuizPanel" class="rounded-2xl border border-fuchsia-300/25 bg-gradient-to-br from-slate-950/80 via-violet-950/30 to-cyan-950/30 p-4 md:p-5 mt-4" aria-labelledby="roomQuizTitle">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div><p class="text-[11px] uppercase tracking-[.18em] font-black text-fuchsia-200">Live room game</p><h4 id="roomQuizTitle" class="text-xl font-black text-white mt-1">⚡ English Room Quiz</h4><p class="muted text-xs leading-5 mt-2 max-w-2xl">Play 10 quick multiple-choice questions together. Each question has 15 seconds; correct quick answers earn more points. Only the room host can start and advance the quiz.</p></div>
+                <span id="roomQuizBadge" class="rounded-full border border-fuchsia-300/25 bg-fuchsia-300/10 px-3 py-1.5 text-xs font-bold text-fuchsia-100">10 questions · 15 sec</span>
+              </div>
+              <div id="roomQuizSetup" class="mt-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/40 p-3">
+                  <p id="roomQuizSetupNote" class="muted text-sm">The host can start a curated English quick quiz when at least one learner has joined.</p>
+                  <button id="startRoomQuiz" class="btn rounded-xl px-4 py-2.5 font-black" type="button">Start English Quick Quiz</button>
+                </div>
+                <details id="roomQuizCustomDetails" class="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-500/[.04] p-3">
+                  <summary class="cursor-pointer select-none font-bold text-sm text-cyan-100">Build a custom room quiz</summary>
+                  <p class="muted text-xs leading-5 mt-2">Write 3–10 questions, add four different choices, and mark the correct choice. The same 15-second timer and live scoring apply.</p>
+                  <div id="roomQuizQuestionList" class="grid gap-3 mt-3"></div>
+                  <div class="flex flex-wrap gap-2 mt-3"><button id="addRoomQuizQuestion" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm font-bold text-cyan-100" type="button">+ Add question</button><button id="startCustomRoomQuiz" class="btn rounded-lg px-4 py-2 text-sm font-black" type="button">Start custom quiz</button></div>
+                  <p id="roomQuizBuildMessage" class="text-sm mt-3" role="status" aria-live="polite"></p>
+                </details>
+              </div>
+              <div id="roomQuizPlay" class="hidden mt-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-300/20 bg-violet-500/[.08] p-3">
+                  <p id="roomQuizQuestionNumber" class="text-sm font-black text-violet-100" role="status" aria-live="polite">Question 1 of 10</p>
+                  <p id="roomQuizTimer" class="rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1 text-sm font-black tabular-nums text-amber-100" role="timer" aria-live="off">15s</p>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-3" role="progressbar" aria-label="Room quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div id="roomQuizProgressFill" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-400 transition-all"></div></div>
+                <h5 id="roomQuizQuestion" class="text-lg md:text-xl font-black leading-7 text-white mt-4" aria-live="polite"></h5>
+                <div id="roomQuizOptions" class="grid sm:grid-cols-2 gap-2 mt-4" role="group" aria-label="Quiz answer options"></div>
+                <p id="roomQuizFeedback" class="min-h-5 text-sm mt-3" role="status" aria-live="polite"></p>
+                <div id="roomQuizReveal" class="hidden rounded-xl border border-emerald-300/25 bg-emerald-400/[.08] p-3 mt-3" aria-live="polite"><p id="roomQuizRevealTitle" class="font-black text-emerald-100"></p><p id="roomQuizRevealText" class="text-sm text-emerald-50/90 mt-1"></p></div>
+                <div class="flex flex-wrap justify-between items-center gap-3 mt-4"><p id="roomQuizAnswerCount" class="muted text-xs"></p><button id="advanceRoomQuiz" class="btn rounded-xl px-4 py-2.5 font-black" type="button">Reveal answer &amp; next</button></div>
+                <div class="rounded-xl border border-white/10 bg-slate-950/40 p-3 mt-4"><div class="flex flex-wrap items-center justify-between gap-2"><h5 class="font-black text-white">🏆 Room leaderboard</h5><span class="text-[11px] uppercase tracking-wider text-cyan-200 font-bold">live score</span></div><ol id="roomQuizLeaderboard" class="grid sm:grid-cols-2 gap-2 mt-3" aria-live="polite"></ol></div>
+              </div>
+              <p class="muted text-[11px] leading-5 mt-3">Quiz answers and scores are used only during this active room. Room audio is not recorded.</p>
             </section>
             <p class="muted text-xs leading-5 mt-3">English practice only: please keep speaking in English. Abusive or insulting language is strictly prohibited; reports may lead to a block or suspension. Do not share phone numbers or email addresses. You can mute or leave at any time. Room audio is not recorded. Short microphone segments are transcribed live for language moderation under your consent; only Hindi-flagged text excerpts may be retained for up to 30 days.</p>
           </section>

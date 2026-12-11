@@ -177,6 +177,7 @@ exports.handler=async event=>{
     tutors.push({
      id,
      name:clean(t.name||t.fullName||t.displayName,90)||'Englishmates Tutor',
+     photoUrl:clean(t.photoUrl,1600),
      sessionFeePaise,
      classSeriesCounts:seriesCounts,
      subjects:clean(t.subjects||t.expertise||t.specialization,180),

@@ -12,11 +12,11 @@
       },
       trust: { value1: '5+ Years', label1: 'Teaching experience', value2: 'Sunday', label2: 'AI workshops', value3: 'Practical', label3: 'Speaking activities', value4: 'Ratangarh', label4: 'Pooja Market' },
       tutor: {
-        eyebrow: 'Learn with the right guide', title: 'Meet your Tutor.',
-        description: 'Browse approved tutors, watch protected introduction videos, review teaching experience and request an open 30-minute session.',
-        studentTitle: 'Student Experience', studentDescription: 'Review each approved tutor’s experience and subjects, watch a protected introduction, and request an open class slot.',
+        eyebrow: 'Meet the team · Find your fit', title: 'Meet your tutor. Book your demo.',
+        description: 'Compare approved tutors, view their introductions and real availability, then reserve a 30-minute demo at the tutor’s listed price.',
+        studentTitle: 'Student Experience', studentDescription: 'Compare approved tutors, check their current 30-minute slots and tutor-specific fees, then reserve a demo session.',
         tutorTitle: 'Tutor Experience', tutorDescription: 'Approved teachers can sign in to set their weekly teaching hours and block dates when they are unavailable.',
-        bookingEyebrow: '30-minute sessions', bookingTitle: 'Find an available tutor', bookingDescription: 'Choose an approved tutor and request a convenient 30-minute slot.'
+        bookingEyebrow: 'Real tutors · protected introductions', bookingTitle: 'Meet your tutor. Book a demo.', bookingDescription: 'Browse approved tutors, check their real availability and price, then reserve a 30-minute demo session.'
       },
       hub: {
         eyebrow: 'Englishmates Learning Hub', title: 'Your next step starts here.', description: 'Courses, speaking practice and tutor support—connected in one place. Choose what you want to do and jump straight in.',

@@ -10,8 +10,44 @@ const TOPICS = ['Daily conversation', 'Travel stories', 'Job interviews', 'Publi
 const LEVELS = ['Beginner', 'Elementary', 'Intermediate', 'Upper Intermediate', 'Advanced', 'All levels'];
 const DURATIONS = [15, 30, 45];
 const CAPACITIES = [3, 4, 5, 6, 8];
+const QUIZ_SECONDS_PER_QUESTION = 15;
+const QUIZ_QUESTION_COUNT = 10;
+const MIN_CUSTOM_QUIZ_QUESTIONS = 3;
 const STALE_MEMBER_MS = 180000;
 const STALE_HOST_MS = 300000;
+
+const CURATED_QUIZ_BANK = [
+  { prompt: 'She ___ to work by bus every morning.', options: ['go', 'goes', 'going', 'gone'], correctIndex: 1, explanation: 'Use “goes” with he, she, or it in the simple present.' },
+  { prompt: 'Choose the correct sentence.', options: ['He don’t like tea.', 'He doesn’t likes tea.', 'He doesn’t like tea.', 'He not like tea.'], correctIndex: 2, explanation: 'After “doesn’t”, use the base verb “like”.' },
+  { prompt: 'I have lived here ___ 2020.', options: ['for', 'since', 'during', 'from'], correctIndex: 1, explanation: 'Use “since” with a starting point in time.' },
+  { prompt: 'If I ___ more time, I would practise every day.', options: ['have', 'had', 'will have', 'am having'], correctIndex: 1, explanation: 'The second conditional uses “if + past simple”.' },
+  { prompt: 'The meeting was cancelled ___ the heavy rain.', options: ['because', 'because of', 'although', 'despite of'], correctIndex: 1, explanation: 'Use “because of” before a noun phrase.' },
+  { prompt: 'Please ___ the lights before you leave.', options: ['turn off', 'turn out', 'turn down', 'turn up'], correctIndex: 0, explanation: '“Turn off” means to switch something off.' },
+  { prompt: 'What does “reliable” mean?', options: ['Easy to replace', 'Can be trusted', 'Very expensive', 'Hard to notice'], correctIndex: 1, explanation: 'A reliable person or thing can be trusted to work well.' },
+  { prompt: 'She gave me ___ useful advice.', options: ['a', 'an', 'the', 'no article'], correctIndex: 3, explanation: '“Advice” is uncountable, so no article is needed here.' },
+  { prompt: 'By next week, we ___ the project.', options: ['finish', 'finished', 'will have finished', 'have finish'], correctIndex: 2, explanation: 'Use the future perfect for an action completed before a future time.' },
+  { prompt: 'I am looking forward ___ you.', options: ['to meet', 'meeting', 'to meeting', 'meet'], correctIndex: 2, explanation: 'In “look forward to”, “to” is a preposition, so use a gerund.' },
+  { prompt: 'Could you tell me where ___?', options: ['is the station', 'the station is', 'was station', 'does the station'], correctIndex: 1, explanation: 'Indirect questions use statement word order: subject before verb.' },
+  { prompt: 'Choose the best ending: “Although she was tired, …”', options: ['but she finished her work.', 'she finished her work.', 'because she finished her work.', 'so she was tired.'], correctIndex: 1, explanation: '“Although” already shows contrast; do not add “but”.' },
+  { prompt: 'What is closest in meaning to “accurate”?', options: ['Correct and exact', 'Quick and loud', 'Old and familiar', 'Simple to carry'], correctIndex: 0, explanation: '“Accurate” means correct and free from mistakes.' },
+  { prompt: 'If you “put off” a meeting, you …', options: ['cancel it forever', 'move it to a later time', 'attend it early', 'forget its location'], correctIndex: 1, explanation: '“Put off” means postpone or delay.' },
+  { prompt: 'Which is the most polite request?', options: ['Give me your notes.', 'You give me the notes.', 'Could you share your notes, please?', 'Share notes now.'], correctIndex: 2, explanation: '“Could you …, please?” is a polite way to make a request.' },
+  { prompt: 'Neither the coach nor the players ___ ready.', options: ['is', 'are', 'was', 'be'], correctIndex: 1, explanation: 'With “neither … nor”, the verb commonly agrees with the nearer subject: “players”.' },
+  { prompt: 'The report ___ yesterday.', options: ['sent', 'was sent', 'is sending', 'has send'], correctIndex: 1, explanation: 'Use “was + past participle” for the past simple passive.' },
+  { prompt: 'Which phrase is correct?', options: ['less people', 'fewer people', 'fewest people than', 'little people'], correctIndex: 1, explanation: 'Use “fewer” with countable plural nouns such as “people”.' },
+  { prompt: 'If you need help, don’t hesitate ___ me.', options: ['ask', 'asking', 'to ask', 'asked'], correctIndex: 2, explanation: '“Hesitate” is followed by the infinitive: “to ask”.' },
+  { prompt: 'The idiom “break the ice” means to …', options: ['start a friendly conversation', 'end a friendship', 'make a serious mistake', 'avoid meeting people'], correctIndex: 0, explanation: '“Break the ice” means to make people feel more comfortable at the start of a conversation.' },
+  { prompt: 'Which sentence is in the present perfect?', options: ['I finish my work yesterday.', 'I have finished my work.', 'I am finish my work.', 'I will finished my work.'], correctIndex: 1, explanation: 'The present perfect uses “have/has + past participle”.' },
+  { prompt: 'Choose the correct word: “This is the ___ route to the station.”', options: ['more short', 'shortest', 'most short', 'shorterest'], correctIndex: 1, explanation: 'Use “the shortest” for the superlative form of a short adjective.' },
+  { prompt: 'What does “once in a blue moon” mean?', options: ['Very often', 'At night', 'Very rarely', 'At the right time'], correctIndex: 2, explanation: '“Once in a blue moon” means very rarely.' },
+  { prompt: 'Choose the correct sentence.', options: ['I wish I was more confident.', 'I wish I were more confident.', 'I wish I am more confident.', 'I wish I will be more confident.'], correctIndex: 1, explanation: '“I wish I were …” is a standard form for an unreal present situation.' },
+  { prompt: 'Which sentence uses “used to” correctly?', options: ['I used to live near the school.', 'I use to lived near the school.', 'I used living near the school.', 'I am used to live near the school.'], correctIndex: 0, explanation: 'Use “used to + base verb” for a past habit or situation.' },
+  { prompt: 'Choose the correct connector: “I studied hard, ___ I passed the exam.”', options: ['because', 'so', 'although', 'unless'], correctIndex: 1, explanation: '“So” introduces the result.' },
+  { prompt: 'What is a “colleague”?', options: ['A person you work with', 'A person who lives next door', 'A person who sells a house', 'A person who teaches music'], correctIndex: 0, explanation: 'A colleague is someone you work with.' },
+  { prompt: 'Which is the correct indirect question?', options: ['Do you know what time is it?', 'Do you know what time it is?', 'Do you know what is time?', 'Do you know what time does it?'], correctIndex: 1, explanation: 'Indirect questions use statement word order: “what time it is”.' },
+  { prompt: '“I would rather ___ at home tonight.”', options: ['stay', 'to stay', 'staying', 'stayed'], correctIndex: 0, explanation: '“Would rather” is followed by the base verb.' },
+  { prompt: 'What does “take responsibility” mean?', options: ['Accept that something is your duty', 'Avoid making a choice', 'Ask someone else to decide', 'Finish a task quickly'], correctIndex: 0, explanation: 'To take responsibility is to accept ownership of a duty or action.' }
+];
 
 function now() { return Date.now(); }
 function stampMs(value) {
@@ -41,8 +77,60 @@ function publicRoom(id, room, viewerUid) {
     hostAlias: host?.alias || room.hostAlias || 'Room host',
     members: members.map(member => ({ memberId: member.memberId, alias: member.alias || 'English learner', level: member.level || 'Beginner', role: member.role === 'host' ? 'Host' : 'Learner', isYou: member.uid === viewerUid })),
     isMember: members.some(member => member.uid === viewerUid),
-    seatsLeft: Math.max(0, Number(room.capacity || 0) - members.length)
+    seatsLeft: Math.max(0, Number(room.capacity || 0) - members.length),
+    quizActive: room.quiz?.status === 'active',
+    ...(viewerUid && members.some(member => member.uid === viewerUid) && room.quiz ? { quiz: publicQuiz(room.quiz, members, viewerUid) } : {})
   };
+}
+function publicQuiz(quiz, members, viewerUid) {
+  const index = Math.max(0, Number(quiz.currentQuestionIndex || 0));
+  const answers = quiz.answersByUid && typeof quiz.answersByUid === 'object' ? quiz.answersByUid : {};
+  const ownAnswer = answers[viewerUid] && Number(answers[viewerUid].questionIndex) === index ? answers[viewerUid] : null;
+  const currentQuestion = quiz.status === 'active' ? quiz.questions?.[index] : null;
+  const last = quiz.lastResult || null;
+  const ownLastAnswer = last?.answersByUid?.[viewerUid] || null;
+  const memberUids = new Set(members.map(member => member.uid));
+  const scores = Object.entries(quiz.scoresByUid || {}).filter(([uid]) => memberUids.has(uid)).map(([uid, entry]) => ({
+    alias: clean(entry.alias, 32) || 'English learner',
+    score: Math.max(0, Number(entry.score || 0)),
+    correctCount: Math.max(0, Number(entry.correctCount || 0)),
+    isYou: uid === viewerUid
+  })).sort((a, b) => b.score - a.score || b.correctCount - a.correctCount || a.alias.localeCompare(b.alias));
+  return {
+    status: quiz.status,
+    type: quiz.type === 'custom' ? 'custom' : 'curated',
+    questionIndex: index,
+    questionCount: Array.isArray(quiz.questions) ? quiz.questions.length : QUIZ_QUESTION_COUNT,
+    questionEndsAt: stampMs(quiz.questionEndsAt) ? new Date(stampMs(quiz.questionEndsAt)).toISOString() : null,
+    participantCount: members.length,
+    answeredCount: members.filter(member => Number(answers[member.uid]?.questionIndex) === index).length,
+    hasAnswered: Boolean(ownAnswer),
+    yourChoiceIndex: ownAnswer ? Number(ownAnswer.choiceIndex) : null,
+    currentQuestion: currentQuestion ? { prompt: currentQuestion.prompt, options: currentQuestion.options } : null,
+    lastResult: last ? {
+      questionNumber: Number(last.questionIndex || 0) + 1,
+      correctAnswer: clean(last.correctAnswer, 120),
+      explanation: clean(last.explanation, 240),
+      answeredCount: Number(last.answeredCount || 0),
+      yourChoiceIndex: Number.isInteger(Number(ownLastAnswer?.choiceIndex)) ? Number(ownLastAnswer.choiceIndex) : null,
+      youWereCorrect: ownLastAnswer ? ownLastAnswer.correct === true : null
+    } : null,
+    leaderboard: scores
+  };
+}
+function customQuizQuestions(raw) {
+  if (!Array.isArray(raw) || raw.length < MIN_CUSTOM_QUIZ_QUESTIONS || raw.length > QUIZ_QUESTION_COUNT) {
+    throw httpError(400, 'Write between 3 and 10 multiple-choice questions for a custom room quiz.');
+  }
+  return raw.map((item, index) => {
+    const prompt = clean(item?.prompt, 220);
+    const options = Array.isArray(item?.options) && item.options.length === 4 ? item.options.map(option => clean(option, 100)) : [];
+    const correctIndex = Number(item?.correctIndex);
+    if (prompt.length < 5 || containsContactDetails(prompt) || options.length !== 4 || options.some(option => !option || containsContactDetails(option)) || new Set(options.map(option => option.toLowerCase())).size !== 4 || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) {
+      throw httpError(400, 'Question ' + (index + 1) + ' needs a clear prompt, four different options, and one correct answer. Do not include contact details.');
+    }
+    return { prompt, options, correctIndex, explanation: 'Review the correct option and practise using it in a sentence.' };
+  });
 }
 function inputRoom(body) {
   const topic = clean(body.topic, 80);
@@ -71,7 +159,7 @@ async function finishRoom(db, roomRef, reason, actorUid, adminActor) {
     const refs = members.map(member => db.collection(COLLECTIONS.profiles).doc(member.uid));
     const profiles = await Promise.all(refs.map(ref => tx.get(ref)));
     const endedAt = admin.firestore.Timestamp.now();
-    tx.update(roomRef, { status: 'ended', endReason: reason, endedAt, endedBy: actorUid || null, members: [], memberCount: 0, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+    tx.update(roomRef, { status: 'ended', endReason: reason, endedAt, endedBy: actorUid || null, members: [], memberCount: 0, quiz: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     members.forEach((member, index) => {
       if (profiles[index].exists && profiles[index].data().activeRoomId === roomRef.id) {
         const data = profiles[index].data();
@@ -123,7 +211,7 @@ async function cleanupRoom(db, roomRef) {
     const profiles = await Promise.all(refs.map(ref => tx.get(ref)));
     const keep = members.filter((_, index) => !removedIndexes.includes(index));
     if (ended) {
-      tx.update(roomRef, { status: 'ended', endReason: expired ? 'time-limit' : 'host-unavailable', endedAt: admin.firestore.Timestamp.now(), endedBy: null, members: [], memberCount: 0, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      tx.update(roomRef, { status: 'ended', endReason: expired ? 'time-limit' : 'host-unavailable', endedAt: admin.firestore.Timestamp.now(), endedBy: null, members: [], memberCount: 0, quiz: admin.firestore.FieldValue.delete(), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     } else {
       tx.update(roomRef, { members: keep, memberCount: keep.length, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
     }
@@ -204,6 +292,15 @@ exports.handler = async event => {
     const own = await ownProfile(db, user);
     requireEligible(own.data);
     if (event.httpMethod === 'GET') {
+      const quizRoomId = clean(event.queryStringParameters?.quizRoom, 160);
+      if (quizRoomId) {
+        if (quizRoomId.includes('/')) throw httpError(400, 'Choose a valid topic room.');
+        const quizRoomRef = db.collection(COLLECTIONS.rooms).doc(quizRoomId);
+        const quizRoomSnap = await quizRoomRef.get();
+        if (!quizRoomSnap.exists || quizRoomSnap.data().status !== 'live' || stampMs(quizRoomSnap.data().expiresAt) <= now()) throw httpError(410, 'This topic room has ended.');
+        if (!(quizRoomSnap.data().members || []).some(member => member.uid === user.uid)) throw httpError(403, 'Join this topic room to view its quiz.');
+        return reply(200, { ok: true, myRoom: publicRoom(quizRoomSnap.id, quizRoomSnap.data(), user.uid) });
+      }
       const rooms = await listRooms(db, user.uid);
       const current = await roomForMember(db, user, own);
       return reply(200, { ok: true, profileLevel: own.data.level || 'Beginner', rooms, myRoom: current ? publicRoom(current.id, current.data, user.uid) : null });
@@ -257,6 +354,121 @@ exports.handler = async event => {
     const roomId = clean(body.roomId, 160);
     if (!roomId || roomId.includes('/')) throw httpError(400, 'Choose a valid topic room.');
     const roomRef = db.collection(COLLECTIONS.rooms).doc(roomId);
+
+    if (action === 'start-room-quiz') {
+      await cleanupRoom(db, roomRef);
+      const quizRef = roomRef;
+      let questionCount = QUIZ_QUESTION_COUNT;
+      let isCustom = Array.isArray(body.customQuestions);
+      let questions;
+      if (isCustom) questions = customQuizQuestions(body.customQuestions);
+      else {
+        const pool = [...CURATED_QUIZ_BANK];
+        for (let index = pool.length - 1; index > 0; index--) {
+          const otherIndex = crypto.randomInt(index + 1);
+          [pool[index], pool[otherIndex]] = [pool[otherIndex], pool[index]];
+        }
+        questions = pool.slice(0, QUIZ_QUESTION_COUNT);
+      }
+      questionCount = questions.length;
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(quizRef);
+        if (!snap.exists || snap.data().status !== 'live' || stampMs(snap.data().expiresAt) <= now()) throw httpError(410, 'This topic room has ended.');
+        const room = snap.data();
+        const members = Array.isArray(room.members) ? room.members : [];
+        if (room.hostUid !== user.uid) throw httpError(403, 'Only the room host can start a quiz.');
+        if (members.length < 2) throw httpError(409, 'Invite at least one learner before starting the room quiz.');
+        if (room.quiz) throw httpError(409, 'This room has already used its quiz. Start a new room for another quiz.');
+        const scoresByUid = Object.fromEntries(members.map(member => [member.uid, { alias: clean(member.alias, 32) || 'English learner', score: 0, correctCount: 0 }]));
+        const startedAt = admin.firestore.Timestamp.now();
+        tx.update(quizRef, {
+          quiz: {
+            status: 'active', type: isCustom ? 'custom' : 'curated', startedBy: user.uid, startedAt,
+            currentQuestionIndex: 0,
+            questionEndsAt: admin.firestore.Timestamp.fromMillis(now() + QUIZ_SECONDS_PER_QUESTION * 1000),
+            questions, answersByUid: {}, scoresByUid, lastResult: null
+          },
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      });
+      await audit(db, user, 'topic_room_quiz_started', roomId, { questionCount, custom: isCustom });
+      return reply(200, { ok: true, message: 'The room quiz has started. Answer each question before its 15-second timer ends.' });
+    }
+
+    if (action === 'submit-room-quiz-answer') {
+      const questionIndex = Number(body.questionIndex);
+      const choiceIndex = Number(body.choiceIndex);
+      let isCorrect = false;
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(roomRef);
+        if (!snap.exists || snap.data().status !== 'live' || stampMs(snap.data().expiresAt) <= now()) throw httpError(410, 'This topic room has ended.');
+        const room = snap.data();
+        const members = Array.isArray(room.members) ? room.members : [];
+        if (!members.some(member => member.uid === user.uid)) throw httpError(403, 'Join this room before answering its quiz.');
+        const quiz = room.quiz;
+        if (!quiz || quiz.status !== 'active') throw httpError(409, 'There is no active quiz question.');
+        const currentIndex = Number(quiz.currentQuestionIndex || 0);
+        if (!Number.isInteger(questionIndex) || questionIndex !== currentIndex) throw httpError(409, 'This question has changed. Refresh the room quiz.');
+        if (now() >= stampMs(quiz.questionEndsAt)) throw httpError(409, 'Time is up for this question. Wait for the host to reveal the answer.');
+        const question = quiz.questions?.[currentIndex];
+        if (!question || !Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= question.options.length) throw httpError(400, 'Choose one of the available answers.');
+        const answersByUid = { ...(quiz.answersByUid || {}) };
+        if (Number(answersByUid[user.uid]?.questionIndex) === currentIndex) throw httpError(409, 'Your answer is already locked in for this question.');
+        isCorrect = choiceIndex === question.correctIndex;
+        answersByUid[user.uid] = { questionIndex: currentIndex, choiceIndex, correct: isCorrect };
+        const scoresByUid = { ...(quiz.scoresByUid || {}) };
+        const member = members.find(item => item.uid === user.uid);
+        const priorScore = scoresByUid[user.uid] || { alias: clean(member?.alias, 32) || 'English learner', score: 0, correctCount: 0 };
+        const timeBonus = isCorrect ? Math.max(0, Math.ceil((stampMs(quiz.questionEndsAt) - now()) / 1000)) * 5 : 0;
+        scoresByUid[user.uid] = {
+          alias: clean(member?.alias, 32) || clean(priorScore.alias, 32) || 'English learner',
+          score: Math.max(0, Number(priorScore.score || 0)) + (isCorrect ? 100 + timeBonus : 0),
+          correctCount: Math.max(0, Number(priorScore.correctCount || 0)) + (isCorrect ? 1 : 0)
+        };
+        tx.update(roomRef, { quiz: { ...quiz, answersByUid, scoresByUid }, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+      });
+      return reply(200, { ok: true, message: isCorrect ? 'Answer locked in. Nice work!' : 'Answer locked in. Watch the reveal to learn the correct choice.' });
+    }
+
+    if (action === 'advance-room-quiz') {
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(roomRef);
+        if (!snap.exists || snap.data().status !== 'live' || stampMs(snap.data().expiresAt) <= now()) throw httpError(410, 'This topic room has ended.');
+        const room = snap.data();
+        const members = Array.isArray(room.members) ? room.members : [];
+        if (room.hostUid !== user.uid) throw httpError(403, 'Only the room host can reveal and advance the quiz.');
+        const quiz = room.quiz;
+        if (!quiz || quiz.status !== 'active') throw httpError(409, 'There is no active quiz question.');
+        const questionIndex = Number(quiz.currentQuestionIndex || 0);
+        const answersByUid = quiz.answersByUid || {};
+        const answeredCount = members.filter(member => Number(answersByUid[member.uid]?.questionIndex) === questionIndex).length;
+        const everyoneAnswered = members.length > 0 && answeredCount >= members.length;
+        if (!everyoneAnswered && now() < stampMs(quiz.questionEndsAt)) throw httpError(409, 'Wait until everyone answers or the 15-second timer ends.');
+        const question = quiz.questions?.[questionIndex];
+        if (!question) throw httpError(409, 'Quiz question data is unavailable.');
+        const lastResult = {
+          questionIndex,
+          correctAnswer: question.options[question.correctIndex],
+          explanation: question.explanation || '',
+          answeredCount,
+          answersByUid
+        };
+        const nextIndex = questionIndex + 1;
+        if (nextIndex >= quiz.questions.length) {
+          tx.update(roomRef, { quiz: { ...quiz, status: 'completed', lastResult, answersByUid: {}, completedAt: admin.firestore.Timestamp.now() }, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        } else {
+          tx.update(roomRef, {
+            quiz: {
+              ...quiz, currentQuestionIndex: nextIndex,
+              questionEndsAt: admin.firestore.Timestamp.fromMillis(now() + QUIZ_SECONDS_PER_QUESTION * 1000),
+              answersByUid: {}, lastResult
+            },
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+        }
+      });
+      return reply(200, { ok: true, message: 'Answer revealed. The quiz has moved forward.' });
+    }
 
     if (action === 'join-room') {
       await consumeLimit(db, user.uid, 'topic_room_join', 12, 60 * 60 * 1000);

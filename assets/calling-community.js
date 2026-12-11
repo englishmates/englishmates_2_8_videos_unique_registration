@@ -3,7 +3,7 @@
   const config = { apiKey: 'AIzaSyCFuF2PBq09cKOHBuoLDoypEgrI1gSmm4c', authDomain: 'englishmates-ratangarh-933f1.firebaseapp.com', projectId: 'englishmates-ratangarh-933f1', storageBucket: 'englishmates-ratangarh-933f1.firebasestorage.app', messagingSenderId: '501474121790', appId: '1:501474121790:web:5097a43a6be4e7bc07996f6' };
   const ADMIN_EMAIL = 'bddayma12@gmail.com';
   const $ = id => document.getElementById(id);
-  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, authModeRegister = true, communityTab = 'profile', communityProfileApproved = false, communityTabTouched = false, communityInitialTabSet = false, feedbackSessionId = '';
+  let auth, state = null, poll = null, agoraClient = null, microphone = null, remoteAudioTrack = null, muted = false, callPaused = false, joinedSessionId = null, lastChatKey = '', avatarPreviewUrl = null, callTopicTimer = null, callTopicSessionId = '', callTopicIndex = 0, battleTicker = null, battleRenderKey = '', battleHistoryKey = '', authModeRegister = true, communityTab = 'profile', communityProfileApproved = false, communityTabTouched = false, communityInitialTabSet = false, feedbackSessionId = '';
   const feedbackDismissedIds = new Set();
 
   function message(id, text, error = false) { const node = $(id); node.textContent = text || ''; node.className = `text-sm mt-3 ${error ? 'text-rose-300' : 'text-emerald-300'}`; if (text && window.EMUI && ['matchingMessage', 'profileMessage'].includes(id)) window.EMUI.toast(text, error ? 'error' : 'ok'); }
@@ -21,7 +21,7 @@
   }
   function maybeShowFeedback(data) {
     const recent = data?.recentSession;
-    if (data?.session || !recent?.id || recent.status !== 'ended' || recent.hadStarted !== true || feedbackWasDismissed(recent.id)) return;
+    if (data?.session || !recent?.id || recent.status !== 'ended' || recent.hadStarted !== true || recent.activityType === 'quiz-battle' || feedbackWasDismissed(recent.id)) return;
     const dialog = $('feedbackDialog');
     if (dialog.open) return;
     feedbackSessionId = recent.id;
@@ -113,7 +113,7 @@
     return await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('The picture could not be prepared.')); reader.readAsDataURL(blob); });
   }
   function statusCopy(status) { return { pending: 'Your profile is activating automatically. Refresh in a moment.', approved: 'Your profile is active. You can safely enter the partner-matching queue.', rejected: 'Community access is blocked. Contact Englishmates if you need help.', suspended: 'Community access is suspended. Please contact Englishmates if you need help.' }[status] || 'Complete your profile to start matching.'; }
-  let profileDirty = false, wasQueued = false, queueExpiresAt = 0, queueTicker = null;
+  let profileDirty = false, wasQueued = false, wasQueuedMode = 'talk', queueExpiresAt = 0, queueTicker = null;
   let profileWizardStep = 0, profileWizardTouched = false;
   const profileWizardSteps = [
     ['First, what should we call you?', 'Your email and phone stay private. Learners see the speaking name you choose.'],
@@ -164,7 +164,8 @@
   }
   function renderProfile(profile) {
     const status = profile?.status || 'new'; show('statusBox', true); $('statusBox').textContent = statusCopy(status); $('statusBox').className = `rounded-2xl p-4 mt-6 text-sm ${status === 'approved' ? 'bg-emerald-500/10 text-emerald-100' : status === 'suspended' || status === 'rejected' ? 'bg-rose-500/10 text-rose-100' : 'bg-amber-500/10 text-amber-100'}`;
-    show('matchingPanel', status === 'approved'); refreshCommunityTabs(status); if (!profile) return;
+    show('matchingPanel', status === 'approved'); refreshCommunityTabs(status); if (!profile) { renderBattleHistory([]); return; }
+    renderBattleHistory(profile.recentQuizBattles || []);
     if (profileDirty) return; // the learner is editing: a background refresh must not reset their choices
     const fields = { fullName: 'fullName', alias: 'alias', age: 'age', city: 'city', state: 'state', level: 'level', preferredLanguage: 'language', locationPreference: 'locationPreference', goals: 'goals', intro: 'intro' };
     Object.entries(fields).forEach(([key, id]) => { if (profile[key] !== undefined) $(id).value = profile[key] || ''; });
@@ -193,6 +194,112 @@
       target.append(bubble);
     }
     target.scrollTop = target.scrollHeight;
+  }
+  function renderBattleHistory(items) {
+    const target = $('quizBattleHistory');
+    if (!target) return;
+    const battles = Array.isArray(items) ? items.slice(0, 20) : [];
+    const key = JSON.stringify(battles);
+    if (key === battleHistoryKey) return;
+    battleHistoryKey = key;
+    target.replaceChildren();
+    if (!battles.length) { const empty = document.createElement('p'); empty.className = 'muted text-sm'; empty.textContent = 'Completed quiz battles will appear here.'; target.append(empty); return; }
+    for (const battle of battles) {
+      const card = document.createElement('article');
+      const outcome = ['win', 'loss', 'draw'].includes(battle.outcome) ? battle.outcome : 'draw';
+      card.className = `rounded-xl border p-4 ${outcome === 'win' ? 'border-emerald-300/25 bg-emerald-400/[.06]' : outcome === 'loss' ? 'border-rose-300/20 bg-rose-400/[.05]' : 'border-amber-300/20 bg-amber-400/[.05]'}`;
+      const heading = document.createElement('div'); heading.className = 'flex flex-wrap items-center justify-between gap-2';
+      const title = document.createElement('h4'); title.className = 'font-black text-white'; title.textContent = outcome === 'win' ? '🏆 Victory' : outcome === 'loss' ? 'Quiz complete' : '🤝 Draw';
+      const score = document.createElement('p'); score.className = 'text-lg font-black tabular-nums text-cyan-100'; score.textContent = `${Number(battle.score || 0)} – ${Number(battle.opponentScore || 0)}`;
+      heading.append(title, score);
+      const opponent = document.createElement('p'); opponent.className = 'text-sm text-slate-200 mt-2'; opponent.textContent = `Opponent: ${battle.partnerAlias || 'Learner'}`;
+      const date = document.createElement('p'); date.className = 'text-xs text-slate-400 mt-1';
+      const parsed = Date.parse(battle.completedAt || ''); date.textContent = Number.isNaN(parsed) ? '10-question English Battle' : new Date(parsed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      card.append(heading, opponent, date); target.append(card);
+    }
+  }
+  async function submitBattleAnswer(battle, choiceIndex) {
+    if (!state?.session || !battle || battle.status !== 'active' || battle.hasAnswered) return;
+    try {
+      $('quizBattleFeedback').textContent = 'Locking your answer…';
+      [...$('quizBattleOptions').querySelectorAll('button')].forEach(button => { button.disabled = true; });
+      await api('POST', { action: 'submit-battle-answer', questionIndex: battle.questionIndex, choiceIndex });
+      $('quizBattleFeedback').textContent = 'Answer locked in. Wait for your opponent or the 15-second timer.';
+      await refreshDashboard();
+    } catch (error) {
+      $('quizBattleFeedback').textContent = error.message;
+      await refreshDashboard();
+    }
+  }
+  function renderQuizBattle(battle) {
+    const card = $('quizBattleCard');
+    show('quizBattleCard', !!battle);
+    if (!battle) { clearInterval(battleTicker); battleTicker = null; battleRenderKey = ''; return; }
+    const question = battle.currentQuestion;
+    const reveal = ['revealing', 'completed'].includes(battle.status);
+    $('quizBattleQuestionNumber').textContent = battle.status === 'completed' ? 'Final score · 10 questions' : `Question ${Math.min(10, Number(battle.questionNumber || 1))} of ${Number(battle.questionCount || 10)}`;
+    const progress = card.querySelector('[role="progressbar"]');
+    if (progress) progress.setAttribute('aria-valuenow', String(battle.status === 'completed' ? 10 : Math.min(10, Number(battle.questionNumber || 1) - (reveal ? 0 : 1))));
+    $('quizBattleProgress').style.width = `${(battle.status === 'completed' ? 100 : Math.min(10, Number(battle.questionNumber || 1) - (reveal ? 0 : 1)) * 10)}%`;
+    $('quizBattleQuestion').textContent = question?.prompt || (battle.status === 'completed' ? 'The English Battle is complete.' : 'Loading the next question…');
+    const statusKey = JSON.stringify([state?.session?.id, battle.status, battle.questionIndex, battle.hasAnswered, battle.currentQuestion, battle.scores, battle.myChoiceIndex, battle.myPoints, battle.winnerIsMe, battle.isDraw]);
+    if (statusKey !== battleRenderKey) {
+      battleRenderKey = statusKey;
+      const scores = $('quizBattleScores'); scores.replaceChildren();
+      (battle.scores || []).forEach((entry, index) => {
+        const scoreCard = document.createElement('div');
+        scoreCard.className = `flex items-center justify-between gap-3 rounded-xl border p-3 ${entry.isMe ? 'border-cyan-300/30 bg-cyan-400/[.08]' : 'border-violet-300/25 bg-violet-400/[.08]'}`;
+        const name = document.createElement('span'); name.className = 'min-w-0 truncate text-sm font-bold text-white'; name.textContent = `${entry.isMe ? 'You' : (entry.alias || 'Opponent')}${entry.isMe ? '' : ' · opponent'}`;
+        const value = document.createElement('span'); value.className = 'text-xl font-black tabular-nums text-cyan-100'; value.textContent = String(Number(entry.score || 0));
+        scoreCard.append(name, value); scores.append(scoreCard);
+      });
+      const options = $('quizBattleOptions'); options.replaceChildren();
+      const tones = ['border-cyan-300/25 bg-cyan-400/[.08] hover:bg-cyan-400/20', 'border-violet-300/25 bg-violet-400/[.08] hover:bg-violet-400/20', 'border-amber-300/25 bg-amber-400/[.08] hover:bg-amber-400/20', 'border-fuchsia-300/25 bg-fuchsia-400/[.08] hover:bg-fuchsia-400/20'];
+      (question?.options || []).forEach((choice, index) => {
+        const answer = document.createElement('button');
+        answer.type = 'button';
+        answer.className = `min-h-14 rounded-xl border px-3 py-3 text-left text-sm font-bold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${tones[index]}`;
+        answer.textContent = `${String.fromCharCode(65 + index)}. ${choice}`;
+        answer.disabled = battle.status !== 'active' || battle.hasAnswered;
+        if (reveal) {
+          if (index === question?.correctIndex) answer.className += ' !border-emerald-300/60 !bg-emerald-400/20';
+          else if (index === battle.myChoiceIndex) answer.className += ' !border-rose-300/50 !bg-rose-400/15';
+          else answer.className += ' opacity-60';
+        } else if (battle.hasAnswered) answer.classList.add('opacity-60', 'cursor-not-allowed');
+        answer.setAttribute('aria-pressed', String(reveal && index === battle.myChoiceIndex));
+        answer.addEventListener('click', () => submitBattleAnswer(battle, index));
+        options.append(answer);
+      });
+      show('quizBattleResult', battle.status === 'completed');
+      if (battle.status === 'completed') {
+        $('quizBattleResultTitle').textContent = battle.isDraw ? '🤝 It’s a draw!' : battle.winnerIsMe ? '🏆 You won the English Battle!' : 'Quiz complete — your opponent won this round.';
+        const scoreText = (battle.scores || []).map(entry => `${entry.isMe ? 'You' : (entry.alias || 'Opponent')}: ${Number(entry.score || 0)} points`).join(' · ');
+        $('quizBattleResultText').textContent = `${scoreText}. Your result is saved in History.`;
+        show('quizBattleRematch', true);
+      } else show('quizBattleResult', false);
+      if (battle.status === 'revealing') {
+        const correct = question?.options?.[question?.correctIndex] || 'the correct option';
+        const answered = Number.isInteger(battle.myChoiceIndex);
+        const correctForMe = answered && battle.myChoiceIndex === question?.correctIndex;
+        const resultText = !answered ? 'Time expired — no answer was submitted.' : correctForMe ? `Correct! +${battle.myPoints || 0} points.` : 'Not quite — 0 points this round.';
+        $('quizBattleFeedback').textContent = `${resultText} Correct answer: ${correct}. ${question?.explanation || ''}`;
+      } else if (battle.status === 'active' && battle.hasAnswered) {
+        $('quizBattleFeedback').textContent = 'Your answer is locked in. Waiting for your opponent or the timer.';
+      } else if (battle.status === 'active') {
+        $('quizBattleFeedback').textContent = 'Choose one answer before the 15-second timer ends.';
+      } else if (battle.status === 'completed') $('quizBattleFeedback').textContent = '';
+    }
+    const paintTimer = () => {
+      if (battle.status === 'active') {
+        const remaining = Math.max(0, Math.ceil((Date.parse(battle.questionEndsAt || '') - Date.now()) / 1000));
+        $('quizBattleTimer').textContent = `${remaining}s`;
+        $('quizBattleTimer').classList.toggle('text-rose-200', remaining <= 5);
+      } else if (battle.status === 'revealing') $('quizBattleTimer').textContent = 'REVEAL';
+      else $('quizBattleTimer').textContent = battle.status === 'completed' ? 'DONE' : 'READY';
+    };
+    clearInterval(battleTicker);
+    paintTimer();
+    if (battle.status === 'active') battleTicker = setInterval(paintTimer, 250);
   }
   const CALL_TOPIC_QUESTIONS = [
     "What small habit makes your day better?",
@@ -235,7 +342,7 @@
     show('callTopicCard', false);
   }
   function startCallTopicRotation(session) {
-    const connected = !!session && session.status === 'active' && joinedSessionId === session.id && !!agoraClient;
+    const connected = !!session && session.activityType !== 'quiz-battle' && session.status === 'active' && joinedSessionId === session.id && !!agoraClient;
     if (!connected) { show('callTopicCard', false); return; }
     if (callTopicSessionId !== session.id) {
       clearInterval(callTopicTimer);
@@ -266,30 +373,35 @@
     startCallTopicRotation(session);
   }
   function renderMatching(data) {
-    $('onlineCount').textContent = `${data.onlineLearners || 0} learner${data.onlineLearners === 1 ? '' : 's'} currently waiting for a partner.`;
+    $('onlineCount').textContent = `${data.onlineLearners || 0} learner${data.onlineLearners === 1 ? '' : 's'} currently waiting to match. Conversation and Quiz Battle matching stay separate.`;
     const queue = data.queue, session = data.session;
     show('leaveQueue', !!queue);
     $('joinQueue').disabled = !!queue || !!session;
     $('joinQueue').classList.toggle('opacity-60', !!queue || !!session);
-    $('joinQueue').textContent = queue ? 'Searching…' : '📞 Talk with a stranger';
+    $('joinBattleQueue').disabled = !!queue || !!session;
+    $('joinBattleQueue').classList.toggle('opacity-60', !!queue || !!session);
+    $('joinQueue').querySelector('span').textContent = queue?.mode === 'talk' ? 'Searching for a talk partner…' : '📞 Talk with a stranger';
+    $('joinBattleQueue').querySelector('span').textContent = queue?.mode === 'quiz-battle' ? 'Searching for an opponent…' : '⚔️ English Battle';
     show('queueStatus', !!queue);
     clearInterval(queueTicker);
     if (queue) {
-      wasQueued = true; queueExpiresAt = Date.parse(queue.expiresAt) || (Date.now() + 300000);
+      wasQueued = true; wasQueuedMode = queue.mode || 'talk'; queueExpiresAt = Date.parse(queue.expiresAt) || (Date.now() + 300000);
       const tick = () => {
         const left = Math.min(300, Math.max(0, Math.round((queueExpiresAt - Date.now()) / 1000)));
-        $('queueStatus').innerHTML = '<span class="em-spinner"></span> Looking for a partner who is online right now… <b>' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</b> left. Keep this page open — you will see the invitation here.';
+        const activity = queue.mode === 'quiz-battle' ? 'Looking for another learner who chose English Battle…' : 'Looking for a partner who is online right now…';
+        $('queueStatus').innerHTML = '<span class="em-spinner"></span> ' + activity + ' <b>' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '</b> left. Keep this page open — your match will appear here.';
       };
       tick(); queueTicker = setInterval(tick, 1000);
     } else if (wasQueued) {
       wasQueued = false;
-      if (!session) message('matchingMessage', 'No compatible learner was online this time. Try again in a minute, or invite one of your connections.', true);
+      if (!session) message('matchingMessage', wasQueuedMode === 'quiz-battle' ? 'No quiz opponent was available this time. Try again in a minute.' : 'No compatible learner was online this time. Try again in a minute, or invite one of your connections.', true);
     }
     show('callCard', !!session);
     maybeShowFeedback(data);
     if (!session) {
       lastChatKey = '';
       $('chatMessages').replaceChildren();
+      renderQuizBattle(null);
       if (joinedSessionId) leaveAudio();
       return;
     }
@@ -303,12 +415,16 @@
     setAvatar('callAvatar', alias, partner.avatarURL);
     $('callPartnerName').textContent = alias;
     const accepted = !!session.acceptedByMe, active = session.status === 'active';
-    $('callTitle').textContent = active ? 'Your audio call is ready' : accepted ? 'Waiting for your partner to accept' : 'You have a practice invitation';
-    $('callTiming').textContent = active ? 'You can pause or end the call at any time.' : 'Both learners must accept within 90 seconds.';
+    const isBattle = session.activityType === 'quiz-battle';
+    $('callTitle').textContent = active ? (isBattle ? 'Your English Battle is live' : 'Your audio call is ready') : accepted ? (isBattle ? 'Waiting for your opponent to accept' : 'Waiting for your partner to accept') : (isBattle ? 'You have an English Battle invitation' : 'You have a practice invitation');
+    $('callTiming').textContent = active ? (isBattle ? '10 questions · 15 seconds each · correct quick answers earn bonus points. Optional audio is available.' : 'You can pause or end the call at any time.') : (isBattle ? 'Accept within 90 seconds. The battle starts once both learners accept.' : 'Both learners must accept within 90 seconds.');
+    $('acceptCall').textContent = isBattle ? 'Accept English Battle' : 'Accept call';
+    $('startAudio').textContent = isBattle ? 'Join optional audio' : 'Join audio call';
     show('partnerIdentity', !active);
     show('inviteActions', !active && ['invited', 'accepted'].includes(session.status) && !accepted);
     show('activeCallActions', active);
-    if (active) { syncCallControls(session); renderMessages(session); }
+    if (active) { syncCallControls(session); renderMessages(session); renderQuizBattle(isBattle ? session.quizBattle : null); }
+    else renderQuizBattle(null);
   }
   async function refreshDashboard() {
     if (!auth?.currentUser?.emailVerified) return;
@@ -324,6 +440,18 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
   async function sendVerification(user) { await user.sendEmailVerification({ url: `${location.origin}/community-profile.html`, handleCodeInApp: false }); }
   async function signOut() { try { if (state?.session) await api('POST', { action: 'end-call' }); else if (state?.queue) await api('POST', { action: 'leave-queue' }); } catch (_) {} await leaveAudio(); clearTimeout(poll); await auth.signOut(); }
   async function action(actionName, extra = {}) { const result = await api('POST', { action: actionName, ...extra }); if (actionName !== 'pause-call') message('matchingMessage', result.message); await refreshDashboard(); return result; }
+  async function rematchQuizBattle() {
+    const button = $('quizBattleRematch');
+    button.disabled = true; button.textContent = 'Finding an opponent…';
+    try {
+      await leaveAudio();
+      if (state?.session) await api('POST', { action: 'end-call' });
+      const result = await api('POST', { action: 'join-queue', mode: 'quiz-battle' });
+      message('matchingMessage', result.message || 'Searching for another English Battle opponent.');
+      await refreshDashboard();
+    } catch (error) { message('matchingMessage', error.message, true); }
+    finally { button.disabled = false; button.textContent = '⚔️ Find another opponent'; }
+  }
   async function loadAgora() { if (window.AgoraRTC) return window.AgoraRTC; await new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://download.agora.io/sdk/release/AgoraRTC_N-4.23.2.js'; script.onload = resolve; script.onerror = () => reject(new Error('The audio service could not load.')); document.head.appendChild(script); }); return window.AgoraRTC; }
   async function leaveAudio() { if (window.CallingSpeech) window.CallingSpeech.stop('session'); stopCallTopicRotation(); if (microphone) { microphone.stop(); microphone.close(); microphone = null; } if (agoraClient) { await agoraClient.leave().catch(() => {}); agoraClient = null; } remoteAudioTrack = null; joinedSessionId = null; muted = false; callPaused = false; show('startAudio', true); show('muteCall', false); show('pauseCall', false); $('startAudio').disabled = false; $('startAudio').textContent = 'Join audio call'; $('muteCall').textContent = 'Mute microphone'; $('pauseCall').textContent = 'Pause call'; }
   async function audioCredentials(sessionId) { const response = await fetch(Englishmates.api('calling-token'), { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) }); const data = await response.json(); if (!response.ok || !data.ok) throw new Error(data.error || 'Audio could not start.'); return data; }
@@ -435,7 +563,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
         saveButton.textContent = state?.profile ? 'Save profile changes' : 'Finish profile';
       }
     });
-    $('joinQueue').addEventListener('click', () => action('join-queue').catch(error => message('matchingMessage', error.message, true)));
+    $('joinQueue').addEventListener('click', () => action('join-queue', { mode: 'talk' }).catch(error => message('matchingMessage', error.message, true)));
+    $('joinBattleQueue').addEventListener('click', () => action('join-queue', { mode: 'quiz-battle' }).catch(error => message('matchingMessage', error.message, true)));
+    $('quizBattleRematch').addEventListener('click', rematchQuizBattle);
     $('leaveQueue').addEventListener('click', () => action('leave-queue').catch(error => message('matchingMessage', error.message, true)));
     $('acceptCall').addEventListener('click', () => action('accept-call').catch(error => message('matchingMessage', error.message, true)));
     $('declineCall').addEventListener('click', () => action('decline-call').catch(error => message('matchingMessage', error.message, true)));
