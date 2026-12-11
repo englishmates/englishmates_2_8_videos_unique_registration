@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script><script src="assets/lms.js" defer></script>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261211-cinematic-media" defer></script><script src="assets/lms.js" defer></script>
 <style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -140,12 +140,13 @@
 <p id="enrollmentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><input id="studentSearch" type="search" placeholder="Search student name, phone, email or course" class="field rounded-xl px-3 py-3 mt-4"><div id="enrollmentList" class="overflow-x-auto mt-4"></div>
 </section>
 <section id="adminPanelSite" data-admin-panel="site" role="tabpanel" aria-labelledby="adminTabSite" class="hidden panel rounded-2xl p-5 md:p-6">
-  <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">No-code content controls</p><h2 class="text-2xl font-black mt-2">Website Studio</h2><p class="muted text-sm mt-2 max-w-3xl">Update homepage wording, feature cards, gallery photos, section visibility and the site accent theme. Changes are isolated to the current Netlify context.</p></div><a href="./" target="_blank" rel="noopener" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Open this preview ↗</a></div>
+  <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">No-code content controls</p><h2 class="text-2xl font-black mt-2">Website Studio</h2><p class="muted text-sm mt-2 max-w-3xl">Update homepage wording, cinematic pre-signup photos and videos, feature cards, gallery photos, section visibility and the site accent theme. Changes are isolated to the current Netlify context.</p></div><a href="./" target="_blank" rel="noopener" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Open this preview ↗</a></div>
   <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(280px,.8fr)] gap-5 mt-5">
     <div>
       <nav class="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/70 p-2" role="tablist" aria-label="Website content sections" id="siteEditorTabs">
         <button type="button" role="tab" tabindex="0" data-site-group="look" aria-selected="true" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Look &amp; sections</button>
         <button type="button" role="tab" tabindex="-1" data-site-group="hero" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Homepage intro</button>
+        <button type="button" role="tab" tabindex="-1" data-site-group="cinematic" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Pre-signup media</button>
         <button type="button" role="tab" tabindex="-1" data-site-group="trust" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Highlights</button>
         <button type="button" role="tab" tabindex="-1" data-site-group="tutor" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Tutor section</button>
         <button type="button" role="tab" tabindex="-1" data-site-group="hub" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Feature cards</button>
@@ -153,11 +154,12 @@
         <button type="button" role="tab" tabindex="-1" data-site-group="cta" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Call to action</button>
         <button type="button" role="tab" tabindex="-1" data-site-group="other" aria-selected="false" aria-controls="siteEditorFields" class="admin-tab shrink-0 rounded-xl border border-white/10 px-3 py-2 text-xs">Other pages</button>
       </nav>
+      <p id="siteEditorHelp" class="muted text-xs mt-3" role="note"></p>
       <div id="siteEditorFields" class="grid sm:grid-cols-2 gap-3 mt-4"></div>
       <div class="flex flex-wrap gap-2 mt-5"><button id="saveSiteContent" type="button" class="btn rounded-xl px-5 py-3 font-black">Save website changes</button><button id="resetSiteContent" type="button" class="rounded-xl border border-white/10 px-5 py-3">Reset unsaved edits</button></div>
       <p id="siteContentMessage" class="text-sm mt-3" role="status" aria-live="polite"></p>
       <p id="siteContentUpdated" class="muted text-xs mt-1"></p>
-      <p class="muted text-xs mt-3">This editor changes page copy and visual presentation. Course prices, tutor fees, payment verification, student account identity and access rules remain in their dedicated protected managers.</p>
+      <p class="muted text-xs mt-3">This editor changes page copy and visual presentation. Photos and videos added here are public on the homepage. Course prices, tutor fees, payment verification, student account identity and access rules remain in their dedicated protected managers.</p>
     </div>
     <aside class="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-slate-950 via-slate-950 to-violet-950/50 p-4 sm:p-5" aria-label="Website content preview">
       <div class="flex items-center justify-between gap-2"><p class="text-[10px] uppercase tracking-widest font-black text-cyan-200">Live draft preview</p><span class="em-shine-pill rounded-full px-2 py-1 text-[10px] font-bold">Updates as you edit</span></div>
@@ -243,6 +245,16 @@ document.addEventListener('DOMContentLoaded', function () {
       {path:'home.hero.description',label:'Introduction',type:'area'},
       {path:'home.hero.proof1',label:'Short benefit 1'}, {path:'home.hero.proof2',label:'Short benefit 2'}, {path:'home.hero.proof3',label:'Short benefit 3'}
     ],
+    cinematic: [
+      {path:'home.media.launchCourseImage',label:'Courses · cover photo',type:'image'},
+      {path:'home.media.launchCourseVideo',label:'Courses · cinematic video',type:'video'},
+      {path:'home.media.launchTutorImage',label:'Tutor · cover photo',type:'image'},
+      {path:'home.media.launchTutorVideo',label:'Tutor · cinematic video',type:'video'},
+      {path:'home.media.launchTalkImage',label:'Calling Community · cover photo',type:'image'},
+      {path:'home.media.launchTalkVideo',label:'Calling Community · cinematic video',type:'video'},
+      {path:'home.media.launchQuizImage',label:'Quiz Challenge · cover photo',type:'image'},
+      {path:'home.media.launchQuizVideo',label:'Quiz Challenge · cinematic video',type:'video'}
+    ],
     trust: [
       {path:'home.trust.value1',label:'Highlight 1 · main text'}, {path:'home.trust.label1',label:'Highlight 1 · small text'},
       {path:'home.trust.value2',label:'Highlight 2 · main text'}, {path:'home.trust.label2',label:'Highlight 2 · small text'},
@@ -299,6 +311,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderSiteEditor(group) {
     activeSiteGroup=group;
     document.querySelectorAll('[data-site-group]').forEach(tab=>{const active=tab.dataset.siteGroup===group;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
+    $('siteEditorHelp').textContent=group==='cinematic'
+      ?'Add a cover photo, a video, or both for each feature. Video files upload directly to Firebase Storage with progress; the updated Storage rules in this branch must be published before the first upload. Photos and videos here are public homepage media.'
+      :'';
     const fields=siteGroups[group]||[];
     $('siteEditorFields').innerHTML=fields.map(field=>{
       const value=siteGet(field.path);
@@ -306,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if(field.type==='check')return '<label class="panel em-live-card rounded-xl p-4 flex items-center gap-3 text-sm"><input data-site-input="'+path+'" type="checkbox" class="h-5 w-5" '+(value===true?'checked':'')+'><span>'+label+'</span></label>';
       if(field.type==='select')return '<label class="muted text-sm">'+label+'<select data-site-input="'+path+'" class="field rounded-xl px-3 py-3 mt-1">'+field.options.map(([key,text])=>'<option value="'+LMS.escape(key)+'" '+(value===key?'selected':'')+'>'+LMS.escape(text)+'</option>').join('')+'</select></label>';
       if(field.type==='image')return '<div class="muted text-sm sm:col-span-2"><span>'+label+'</span><div class="grid sm:grid-cols-[1fr_auto] gap-2 mt-1"><input data-site-input="'+path+'" aria-label="'+label+' image URL" value="'+LMS.escape(value||'')+'" placeholder="HTTPS image URL or upload a JPEG, PNG or WebP" class="field rounded-xl px-3 py-3 min-w-0"><label class="rounded-xl border border-cyan-300/30 px-4 py-3 text-center text-cyan-100 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-cyan-300">Upload image · max 4 MB<input data-site-upload="'+path+'" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload '+label+' JPEG, PNG or WebP, 4 MB maximum" class="sr-only"></label></div><span class="muted block text-xs mt-1">Upload a photo up to 4 MB. The image stays in this preview until saved.</span></div>';
+      if(field.type==='video')return '<div class="muted text-sm sm:col-span-2 rounded-xl border border-white/10 bg-white/[.02] p-3"><span>'+label+'</span><div class="grid sm:grid-cols-[1fr_auto] gap-2 mt-1"><input data-site-input="'+path+'" type="url" aria-label="'+label+' direct video URL" value="'+LMS.escape(value||'')+'" placeholder="Optional direct HTTPS MP4, WebM or MOV URL" class="field rounded-xl px-3 py-3 min-w-0"><label class="rounded-xl border border-violet-300/30 px-4 py-3 text-center text-violet-100 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-violet-300">Choose video · max 50 MB<input data-site-upload="'+path+'" data-site-upload-kind="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" aria-label="Upload '+label+' MP4, WebM or MOV video up to 50 MB" class="sr-only"></label></div><progress data-site-progress="'+path+'" class="hidden w-full h-2 mt-3 accent-violet-400" max="100" value="0"></progress><span class="muted block text-xs mt-1">Optional direct video URL or upload a 50 MB max MP4, WebM or MOV. Add a cover photo above for the poster frame. Public on the homepage after you save.</span></div>';
       const control=field.type==='area'?'<textarea data-site-input="'+path+'" rows="3" class="field rounded-xl px-3 py-3 mt-1">'+LMS.escape(value||'')+'</textarea>':'<input data-site-input="'+path+'" value="'+LMS.escape(value||'')+'" class="field rounded-xl px-3 py-3 mt-1">';
       return '<label class="muted text-sm">'+label+control+'</label>';
     }).join('');
@@ -322,7 +338,17 @@ document.addEventListener('DOMContentLoaded', function () {
       let image=''; try {const url=new URL(imagePath,window.location.href);if(url.protocol==='https:'||url.origin===window.location.origin)image=url.href;}catch(_){}
       return '<article class="em-live-card relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-slate-950">'+(image?'<img src="'+LMS.escape(image)+'" alt="" class="absolute inset-0 h-full w-full object-cover">':'<div class="absolute inset-0 grid place-items-center text-cyan-100">Photo preview</div>')+'<span class="absolute inset-x-0 bottom-0 bg-black/70 px-2 py-1.5 text-[10px] font-bold text-white">'+LMS.escape(captionPath)+'</span></article>';
     };
-    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">Browse Courses</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">Explore Courses</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
+    const launchCard=(title,imagePath,videoPath)=>{
+      const safe=value=>{try{const url=new URL(String(value||''),window.location.href);return url.protocol==='https:'||url.origin===window.location.origin?url.href:'';}catch(_){return '';}};
+      const image=safe(imagePath),video=safe(videoPath);
+      const visual=video?'<video src="'+LMS.escape(video)+'"'+(image?' poster="'+LMS.escape(image)+'"':'')+' controls playsinline preload="metadata" class="absolute inset-0 h-full w-full bg-black object-contain" aria-label="'+LMS.escape(title)+' homepage video preview"></video>':image?'<img src="'+LMS.escape(image)+'" alt="'+LMS.escape(title)+' homepage preview" class="absolute inset-0 h-full w-full object-cover">':'<div class="absolute inset-0 grid place-items-center p-3 text-center text-[10px] text-slate-400">Choose a photo or video in Pre-signup media</div>';
+      return '<article class="em-live-card overflow-hidden rounded-xl border border-white/10 bg-slate-950"><div class="relative aspect-video overflow-hidden">'+visual+'<span class="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[10px] font-black text-white">'+LMS.escape(title)+'</span></div></article>';
+    };
+    const cinematicPreview='<div class="grid grid-cols-2 gap-2 mt-3">'+[
+      launchCard('Courses',h.media.launchCourseImage,h.media.launchCourseVideo),launchCard('Tutors',h.media.launchTutorImage,h.media.launchTutorVideo),
+      launchCard('Calling Community',h.media.launchTalkImage,h.media.launchTalkVideo),launchCard('Quiz Challenge',h.media.launchQuizImage,h.media.launchQuizVideo)
+    ].join('')+'</div>';
+    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">Browse Courses</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">Explore Courses</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><p class="muted text-[10px] mt-3">Pre-signup cinematic media</p>'+cinematicPreview+'<div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
   }
   async function loadSiteEditor() {
     const result=await LMS.api('admin-site-content');
@@ -360,15 +386,31 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('siteEditorFields').addEventListener('change',async event=>{
     const input=event.target.closest('[data-site-upload]'); if(!input||!input.files||!input.files[0])return;
-    const file=input.files[0], message=$('siteContentMessage'); input.disabled=true; message.textContent='Uploading '+file.name+'…'; message.className='text-sm mt-3 text-cyan-200';
+    const file=input.files[0], message=$('siteContentMessage'), isVideo=input.dataset.siteUploadKind==='video', progress=$('siteEditorFields').querySelector('[data-site-progress="'+CSS.escape(input.dataset.siteUpload)+'"]'); input.disabled=true; if(progress){progress.classList.remove('hidden');progress.value=0;} message.textContent='Uploading '+file.name+'…'; message.className='text-sm mt-3 text-cyan-200';
     try {
-      const base64=await LMS.fileBase64(file,4*1024*1024);
-      const result=await LMS.api('upload-site-image',{fileName:file.name,contentType:file.type,base64});
-      siteSet(input.dataset.siteUpload,result.url);
-      const urlInput=$('siteEditorFields').querySelector('[data-site-input="'+CSS.escape(input.dataset.siteUpload)+'"]'); if(urlInput)urlInput.value=result.url;
-      updateSitePreview(); message.textContent='Image uploaded to this preview. Save website changes to use it on the site.'; message.className='text-sm mt-3 text-emerald-300';
-    } catch(error) { message.textContent='Image upload failed: '+error.message; message.className='text-sm mt-3 text-rose-300'; }
-    finally { input.disabled=false; input.value=''; }
+      let uploadedUrl='';
+      if(isVideo){
+        const extension=String(file.name.split('.').pop()||'').toLowerCase(), contentType=({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'}[extension]||'');
+        if(!contentType||(file.type&&file.type!==contentType&&file.type!=='application/octet-stream'))throw new Error('Choose an MP4, WebM or MOV video.');
+        if(!file.size||file.size>50*1024*1024)throw new Error('Video must be 50 MB or smaller.');
+        await LMS.authReady;
+        const user=LMS.auth.currentUser;
+        if(!user||String(user.email||'').toLowerCase()!=='bddayma12@gmail.com'||!user.emailVerified)throw new Error('Sign in to Website Studio with the verified owner account before uploading video.');
+        const safeName=file.name.replace(/[^A-Za-z0-9._-]/g,'_').slice(-100)||'homepage-video.'+extension;
+        const unique=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+        const storageRef=LMS.storage.ref(LMS.storagePath('site-media',unique+'/'+safeName));
+        const task=storageRef.put(file,{contentType,cacheControl:'public, max-age=31536000, immutable'});
+        uploadedUrl=await new Promise((resolve,reject)=>task.on('state_changed',snapshot=>{const percent=snapshot.totalBytes?Math.round(snapshot.bytesTransferred/snapshot.totalBytes*100):0;if(progress)progress.value=percent;message.textContent='Uploading '+file.name+' · '+percent+'%';},reject,async()=>{try{resolve(await task.snapshot.ref.getDownloadURL());}catch(error){reject(error);}}));
+      }else{
+        const base64=await LMS.fileBase64(file,4*1024*1024);
+        const result=await LMS.api('upload-site-image',{fileName:file.name,contentType:file.type,base64});
+        uploadedUrl=result.url;
+      }
+      siteSet(input.dataset.siteUpload,uploadedUrl);
+      const urlInput=$('siteEditorFields').querySelector('[data-site-input="'+CSS.escape(input.dataset.siteUpload)+'"]'); if(urlInput)urlInput.value=uploadedUrl;
+      updateSitePreview(); message.textContent=(isVideo?'Video':'Image')+' uploaded to this preview. Save website changes to show it on the public homepage.'; message.className='text-sm mt-3 text-emerald-300';
+    } catch(error) { message.textContent=(isVideo?'Video':'Image')+' upload failed: '+error.message; message.className='text-sm mt-3 text-rose-300'; }
+    finally { input.disabled=false; input.value=''; if(progress)window.setTimeout(()=>progress.classList.add('hidden'),900); }
   });
   $('saveSiteContent').addEventListener('click',async()=>{
     const button=$('saveSiteContent'); button.disabled=true; button.textContent='Saving…';

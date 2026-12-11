@@ -171,7 +171,11 @@ const SITE_CONTENT_SCHEMA = {
       teacherDashboard: { title: 100, description: 280 },
       footerTagline: 180
     },
-    media: { founderImage: 'image', galleryImage1: 'image', galleryImage2: 'image', galleryImage3: 'image', galleryImage4: 'image', galleryImage5: 'image', galleryImage6: 'image', galleryImage7: 'image', galleryImage8: 'image' }
+    media: {
+      founderImage: 'image', galleryImage1: 'image', galleryImage2: 'image', galleryImage3: 'image', galleryImage4: 'image', galleryImage5: 'image', galleryImage6: 'image', galleryImage7: 'image', galleryImage8: 'image',
+      launchCourseImage: 'image', launchCourseVideo: 'video', launchTutorImage: 'image', launchTutorVideo: 'video',
+      launchTalkImage: 'image', launchTalkVideo: 'video', launchQuizImage: 'image', launchQuizVideo: 'video'
+    }
   }
 };
 
@@ -193,6 +197,11 @@ function sanitizeSiteContent(input) {
         if (typeof item !== 'string') throw fail(400, 'Image URLs must be text.');
         const url = clean(item, 1000);
         if (url && !url.startsWith('./') && !url.startsWith('/') && !/^https:\/\//i.test(url)) throw fail(400, 'Use an HTTPS image URL or a site-relative image path.');
+        output[key] = url;
+      } else if (rule === 'video') {
+        if (typeof item !== 'string') throw fail(400, 'Video URLs must be text.');
+        const url = clean(item, 1000);
+        if (url && !url.startsWith('./') && !url.startsWith('/') && !/^https:\/\//i.test(url)) throw fail(400, 'Use an HTTPS video URL or a site-relative video path.');
         output[key] = url;
       } else if (Array.isArray(rule)) {
         if (typeof item !== 'string' || !rule.includes(item)) throw fail(400, 'Choose a supported website theme.');

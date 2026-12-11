@@ -81,7 +81,7 @@
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
   <link rel="stylesheet" href="assets/site-dynamic.css">
-  <script src="assets/site-content.js" defer></script>
+  <script src="assets/site-content.js?v=20261211-cinematic-media" defer></script>
     <script src="assets/lms.js" defer></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -182,7 +182,7 @@
       <div class="max-w-7xl mx-auto rounded-[2rem] border border-white/10 bg-slate-950/55 p-5 sm:p-7 md:p-9 backdrop-blur-xl">
         <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[.2em] text-cyan-200">A peek inside Englishmates</p><h2 id="preSignupPreviewTitle" class="mt-2 text-2xl md:text-3xl font-black text-white">See what you can do before you join</h2></div><a href="./courses.html" class="text-sm font-bold text-violet-200 hover:text-white">Explore all features <span aria-hidden="true">→</span></a></div>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Browse real course and tutor previews, see how a one-to-one speaking round feels, and try the quiz challenge above—before creating an account.</p>
-        <div class="grid gap-4 mt-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-4 mt-6 sm:grid-cols-2 xl:grid-cols-4">
           <article class="pre-signup-feature-card rounded-2xl">
             <div id="preSignupCourseVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="text-center"><span class="inline-grid h-14 w-14 place-items-center rounded-2xl border border-cyan-200/15 bg-cyan-200/[.08] text-3xl">📚</span><p class="mt-3 text-xs font-bold text-slate-300">Loading a published course preview…</p></div></div>
             <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-cyan-200">Learn · at your pace</p><h3 class="mt-2 text-lg font-black text-white">Courses built for progress</h3><p class="mt-1 text-sm text-slate-400">Recorded lessons, live online learning and classroom courses.</p><a href="./courses.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Browse courses</a></div>
@@ -192,7 +192,7 @@
             <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-violet-200">Meet · learn · grow</p><h3 class="mt-2 text-lg font-black text-white">Find the right tutor</h3><p class="mt-1 text-sm text-slate-400">See approved tutor profiles, introductions, availability and demo details.</p><a href="#studentTutorBooking" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Meet the tutors</a></div>
           </article>
           <article class="pre-signup-feature-card rounded-2xl">
-            <div class="pre-signup-feature-visual grid place-items-center p-4">
+            <div id="preSignupTalkVisual" class="pre-signup-feature-visual grid place-items-center p-4">
               <div class="w-full max-w-sm rounded-2xl border border-emerald-200/15 bg-slate-950/75 p-4 shadow-2xl">
                 <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-emerald-200"><span>One-to-one · audio first</span><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-300 animate-pulse"></span>Sample</span></div>
                 <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mt-5"><div class="text-center"><span class="mx-auto grid h-14 w-14 place-items-center rounded-full border border-cyan-200/20 bg-gradient-to-br from-cyan-400/30 to-blue-600/30 text-2xl">🙂</span><p class="mt-2 text-xs font-bold text-white">Learner A</p></div><span class="text-cyan-200 text-xl" aria-hidden="true">⌁</span><div class="text-center"><span class="mx-auto grid h-14 w-14 place-items-center rounded-full border border-violet-200/20 bg-gradient-to-br from-fuchsia-400/30 to-violet-600/30 text-2xl">😊</span><p class="mt-2 text-xs font-bold text-white">Learner B</p></div></div>
@@ -201,6 +201,10 @@
               </div>
             </div>
             <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-emerald-200">Speak · connect · practise</p><h3 class="mt-2 text-lg font-black text-white">Talk with a learner</h3><p class="mt-1 text-sm text-slate-400">A friendly one-to-one prompt helps start the conversation in English.</p><a href="./calling-community.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">See Calling Community</a></div>
+          </article>
+          <article class="pre-signup-feature-card rounded-2xl">
+            <div id="preSignupQuizVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="w-full max-w-sm rounded-2xl border border-violet-200/15 bg-slate-950/80 p-4"><div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-200"><span>Quiz challenge</span><span>Live sample</span></div><p class="mt-4 text-sm font-bold text-white">Choose the natural reply</p><div class="mt-3 grid gap-2"><span class="rounded-lg border border-emerald-200/35 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100">✓ That sounds exciting. Tell me more.</span><span class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400">I exciting tell.</span></div><p class="mt-3 text-[10px] text-slate-400">Play the interactive challenge above before you join.</p></div></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-amber-200">Play · learn · improve</p><h3 class="mt-2 text-lg font-black text-white">Quiz challenge</h3><p class="mt-1 text-sm text-slate-400">Try quick English questions, learn from instant feedback and track your score.</p><a href="#launchQuizCard" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Try the quiz</a></div>
           </article>
         </div>
       </div>
@@ -896,7 +900,7 @@
         if(!r.ok||!data.ok)throw new Error(data.error||'Could not load tutors.');
         publicTutors=data.tutors||[];
         const tutorFeature=$('#preSignupTutorVisual');
-        if(tutorFeature){
+        if(tutorFeature&&!window.EMSiteContent?.hasPreviewMedia('tutor')){
           const sampleTutor=publicTutors.find(item=>safeTutorPhoto(item.photoUrl))||publicTutors[0];
           if(sampleTutor){const photo=safeTutorPhoto(sampleTutor.photoUrl),name=sampleTutor.name||'Englishmates Tutor',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();tutorFeature.innerHTML='<div class="relative w-full h-full min-h-[190px]">'+(photo?'<img src="'+esc(photo)+'" alt="Approved Englishmates tutor '+esc(name)+'" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center">':'<div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-violet-600/40 via-cyan-500/20 to-slate-950"><span class="grid h-24 w-24 place-items-center rounded-full border border-white/20 bg-white/10 text-3xl font-black text-white">'+esc(initials)+'</span></div>')+'<div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent"></div><div class="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-widest text-violet-100">Approved tutor</p><p class="mt-1 text-lg font-black text-white">'+esc(name)+'</p><p class="text-xs text-slate-200">'+esc(sampleTutor.subjects||'English speaking practice')+'</p></div><span class="rounded-full border border-emerald-200/20 bg-emerald-200/10 px-3 py-1 text-[10px] font-bold text-emerald-100">View profile</span></div></div>';
           } else tutorFeature.innerHTML='<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-violet-600/25 via-cyan-500/10 to-slate-950 p-6 text-center"><div><span class="text-4xl">👩‍🏫</span><p class="mt-3 text-sm font-bold text-white">Tutor profiles are being prepared</p><p class="mt-1 text-xs text-slate-400">Come back soon to meet approved tutors.</p></div></div>';
@@ -1036,7 +1040,7 @@
       const result = await LMS.api('public-courses');
       courses = result.courses || [];
       const courseFeature = byId('preSignupCourseVisual');
-      if (courseFeature) {
+      if (courseFeature && !window.EMSiteContent?.hasPreviewMedia('course')) {
         const sampleCourse = courses.find(course => course.status === 'published' && course.thumbnailUrl) || courses.find(course => course.status === 'published');
         if (sampleCourse) {
           const fit = sampleCourse.thumbnailFit === 'cover' ? 'cover' : 'contain';

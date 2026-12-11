@@ -6,6 +6,14 @@ service firebase.storage {
       && request.auth.token.email == 'bddayma12@gmail.com'
       && request.auth.token.email_verified == true;
   }
+  function isWebsiteMediaFile() {
+    return request.resource != null && (
+      (request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)'))
+      || (request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType.matches('video/(mp4|webm|quicktime)'))
+    );
+  }
 
   match /b/{bucket}/o {
     // Course artwork is public; only the verified owner account can upload it.
@@ -21,6 +29,18 @@ service firebase.storage {
       allow create, update: if isLmsAdmin()
                             && request.resource.size <= 5 * 1024 * 1024
                             && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isLmsAdmin();
+    }
+
+    // Public pre-signup marketing media; only the verified site owner can upload it.
+    match /site-media/{mediaId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isLmsAdmin() && isWebsiteMediaFile();
+      allow delete: if isLmsAdmin();
+    }
+    match /site-media-preview/{mediaId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isLmsAdmin() && isWebsiteMediaFile();
       allow delete: if isLmsAdmin();
     }
 

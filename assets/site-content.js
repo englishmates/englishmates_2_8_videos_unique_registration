@@ -51,7 +51,9 @@
       media: {
         founderImage: './bhagirath-dayma-profile.png', galleryImage1: './activity-public-speaking-ai.png', galleryImage2: './activity-classroom-01.jpg',
         galleryImage3: './activity-group-discussion.jpg', galleryImage4: './activity-classroom-02.jpg', galleryImage5: './activity-batch-july-2025.jpg',
-        galleryImage6: './activity-classroom-03.jpg', galleryImage7: './activity-batch-community.jpg', galleryImage8: './activity-student-session.jpg'
+        galleryImage6: './activity-classroom-03.jpg', galleryImage7: './activity-batch-community.jpg', galleryImage8: './activity-student-session.jpg',
+        launchCourseImage: '', launchCourseVideo: '', launchTutorImage: '', launchTutorVideo: '',
+        launchTalkImage: '', launchTalkVideo: '', launchQuizImage: '', launchQuizVideo: ''
       }
     }
   };
@@ -77,9 +79,58 @@
     } catch (_) {}
     return '';
   }
+  const launchMedia = {
+    course: { id: 'preSignupCourseVisual', image: 'launchCourseImage', video: 'launchCourseVideo', alt: 'Englishmates course preview' },
+    tutor: { id: 'preSignupTutorVisual', image: 'launchTutorImage', video: 'launchTutorVideo', alt: 'Englishmates tutor preview' },
+    talk: { id: 'preSignupTalkVisual', image: 'launchTalkImage', video: 'launchTalkVideo', alt: 'Englishmates Calling Community preview' },
+    quiz: { id: 'preSignupQuizVisual', image: 'launchQuizImage', video: 'launchQuizVideo', alt: 'Englishmates quiz challenge preview' }
+  };
+  function safeVideoUrl(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    try {
+      const url = new URL(text, document.baseURI);
+      return url.protocol === 'https:' || url.origin === window.location.origin ? url.href : '';
+    } catch (_) { return ''; }
+  }
+  function applyLaunchMedia(settings, root) {
+    const target = root || document;
+    Object.keys(launchMedia).forEach(key => {
+      const spec = launchMedia[key], node = target.getElementById ? target.getElementById(spec.id) : target.querySelector('#' + spec.id);
+      if (!node) return;
+      const image = safeImageUrl(getPath(settings, 'home.media.' + spec.image));
+      const video = safeVideoUrl(getPath(settings, 'home.media.' + spec.video));
+      if (!image && !video) return;
+      node.replaceChildren();
+      node.classList.remove('grid', 'place-items-center', 'p-4');
+      node.classList.add('p-0');
+      node.style.aspectRatio = '16 / 10';
+      node.style.minHeight = '190px';
+      if (video) {
+        const player = document.createElement('video');
+        player.src = video;
+        if (image) player.poster = image;
+        player.controls = true;
+        player.preload = 'metadata';
+        player.playsInline = true;
+        player.setAttribute('aria-label', spec.alt + ' cinematic video');
+        player.className = 'absolute inset-0 h-full w-full bg-black object-contain';
+        node.appendChild(player);
+      } else {
+        const photo = document.createElement('img');
+        photo.src = image;
+        photo.alt = spec.alt;
+        photo.loading = 'lazy';
+        photo.className = 'absolute inset-0 h-full w-full object-cover';
+        node.appendChild(photo);
+      }
+    });
+  }
+  let activeSettings = merge(defaults, {});
   function apply(content, root) {
     const target = root || document;
     const settings = merge(defaults, content || {});
+    activeSettings = settings;
     if (target === document) document.documentElement.dataset.emTheme = settings.theme;
     target.querySelectorAll('[data-site-copy]').forEach(node => {
       const value = getPath(settings, node.dataset.siteCopy);
@@ -89,6 +140,7 @@
       const src = safeImageUrl(getPath(settings, node.dataset.siteImage));
       if (src) node.src = src;
     });
+    applyLaunchMedia(settings, target);
     if (target === document) {
       const ids = { trust: 'siteTrustStrip', tutor: 'tutor-preview', hub: 'ai-lab', gallery: 'gallery', cta: 'enroll' };
       Object.keys(ids).forEach(key => {
@@ -98,7 +150,11 @@
     }
     return settings;
   }
-  const api = { defaults, merge, apply };
+  function hasPreviewMedia(key) {
+    const spec = launchMedia[String(key || '')];
+    return !!(spec && (safeImageUrl(getPath(activeSettings, 'home.media.' + spec.image)) || safeVideoUrl(getPath(activeSettings, 'home.media.' + spec.video))));
+  }
+  const api = { defaults, merge, apply, hasPreviewMedia };
   window.EMSiteContent = api;
 
   if (!document.body || document.body.hasAttribute('data-admin-auth')) return;
