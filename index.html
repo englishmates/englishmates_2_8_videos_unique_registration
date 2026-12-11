@@ -58,6 +58,17 @@
     .tutor-profile-card::before{content:"";position:absolute;z-index:2;top:0;left:-42%;width:34%;height:2px;background:linear-gradient(90deg,transparent,#fff,rgba(196,181,253,.95),transparent);box-shadow:0 0 14px rgba(167,139,250,.9);animation:tutor-card-light-run 5.2s ease-in-out infinite;pointer-events:none}
     .tutor-profile-card:hover{border-color:rgba(196,181,253,.55);box-shadow:0 18px 42px -22px rgba(139,92,246,.6);transform:translateY(-2px)}
     @keyframes tutor-card-light-run{0%,18%{left:-42%}58%,100%{left:112%}}
+    .pre-signup-feature-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(148,163,184,.2);background:linear-gradient(145deg,rgba(15,23,42,.94),rgba(7,12,25,.96));transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+    .pre-signup-feature-card::before{content:"";position:absolute;z-index:3;top:0;left:-42%;width:34%;height:2px;background:linear-gradient(90deg,transparent,#fff,rgba(34,211,238,.95),transparent);box-shadow:0 0 14px rgba(34,211,238,.75);animation:feature-light-run 5.4s ease-in-out infinite;pointer-events:none}
+    .pre-signup-feature-card:hover{transform:translateY(-3px);border-color:rgba(103,232,249,.48);box-shadow:0 18px 44px -26px rgba(34,211,238,.42)}
+    .pre-signup-feature-visual{position:relative;overflow:hidden;min-height:190px;background:radial-gradient(circle at 20% 20%,rgba(124,58,237,.32),transparent 45%),linear-gradient(145deg,#0d1830,#090e1c)}
+    .pre-signup-feature-visual::after{content:"";position:absolute;inset:-50% auto -50% -70%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);animation:feature-glint 8s ease-in-out infinite;pointer-events:none}
+    .launch-quiz-card{background:radial-gradient(circle at 90% 0%,rgba(124,58,237,.28),transparent 40%),linear-gradient(155deg,#111a32,#070b17 82%);box-shadow:0 25px 90px -48px rgba(139,92,246,.75)}
+    .launch-quiz-answer[aria-pressed="true"]{border-color:rgba(103,232,249,.72);background:rgba(34,211,238,.1)}
+    .launch-quiz-answer[data-correct="true"]{border-color:rgba(52,211,153,.65);background:rgba(16,185,129,.13);color:#d1fae5}
+    .launch-quiz-answer[data-wrong="true"]{border-color:rgba(251,113,133,.55);background:rgba(244,63,94,.1);color:#ffe4e6}
+    @keyframes feature-light-run{0%,18%{left:-42%}58%,100%{left:112%}}
+    @keyframes feature-glint{0%,40%{left:-70%}76%,100%{left:135%}}
     .tutor-profile-photo{width:5.5rem;height:5.5rem;object-fit:cover}
     .tutor-demo-cta{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#fbbf24,#fde68a 48%,#f59e0b);color:#111827;box-shadow:0 0 0 1px rgba(253,230,138,.5),0 12px 35px rgba(245,158,11,.22);transition:transform .2s ease,box-shadow .2s ease}
     .tutor-demo-cta::after{content:"";position:absolute;inset:-80% auto -80% -45%;width:35%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:tutor-cta-shine 4.8s ease-in-out infinite;pointer-events:none;z-index:-1}
@@ -65,7 +76,7 @@
     @keyframes tutor-cta-shine{0%,55%{left:-45%}82%,100%{left:125%}}
     @media(max-width:900px){.tutor-directory-track{grid-auto-columns:minmax(280px,48%)}}
     @media(max-width:640px){.tutor-directory-track{grid-auto-columns:minmax(0,86%)}.tutor-profile-photo{width:4.75rem;height:4.75rem}}
-    @media(prefers-reduced-motion:reduce){.tutor-profile-card,.tutor-demo-cta{transition:none}.tutor-profile-card:hover{transform:none}.tutor-profile-card::before,.tutor-demo-cta::after{animation:none}}
+    @media(prefers-reduced-motion:reduce){.tutor-profile-card,.tutor-demo-cta,.pre-signup-feature-card{transition:none}.tutor-profile-card:hover,.pre-signup-feature-card:hover{transform:none}.tutor-profile-card::before,.tutor-demo-cta::after,.pre-signup-feature-card::before,.pre-signup-feature-visual::after{animation:none}}
   </style>
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
@@ -146,15 +157,51 @@
           </div>
 
           <div class="lg:col-span-4 reveal">
-            <div class="relative rounded-[2rem] overflow-hidden border border-white/10 bg-slate-900 shadow-2xl">
-              <img src="bhagirath-dayma-profile.png" data-site-image="home.media.founderImage" alt="Bhagirath Dayma, Founder and Lead Trainer at Englishmates" class="w-full h-full min-h-[430px] object-cover object-center">
-              <div class="absolute inset-x-4 bottom-4 rounded-2xl bg-black/70 backdrop-blur-md border border-white/10 p-4">
-                <div class="text-xs uppercase tracking-[.18em] text-violet-300 font-bold">Founder & Lead Trainer</div>
-                <div class="text-xl font-extrabold text-white mt-1">Bhagirath Dayma</div>
-                <div class="text-xs text-slate-300 mt-1">Spoken English • Communication • AI</div>
+            <aside id="launchQuizCard" class="launch-quiz-card rounded-[2rem] overflow-hidden border border-violet-300/20 p-5 sm:p-6" aria-labelledby="launchQuizTitle">
+              <div class="flex items-center justify-between gap-3"><span class="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[.07] px-3 py-1.5 text-[10px] font-black uppercase tracking-[.16em] text-cyan-100"><span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>Free sample · no sign-up</span><span class="text-xs text-slate-400">⚡ Quiz challenge</span></div>
+              <h2 id="launchQuizTitle" class="mt-4 text-2xl font-black text-white">Try a quick English challenge</h2>
+              <p id="launchQuizProgress" class="mt-4 text-xs font-bold uppercase tracking-wider text-violet-200">Question 1 of 3 <span class="float-right normal-case tracking-normal text-slate-400">Score <span id="launchQuizScore">0</span>/3</span></p>
+              <div class="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden"><div id="launchQuizProgressBar" class="h-full w-1/3 rounded-full bg-gradient-to-r from-cyan-300 to-violet-400 transition-all duration-500"></div></div>
+              <p id="launchQuizPrompt" class="mt-5 text-sm sm:text-base font-semibold leading-6 text-white">Your speaking partner asks: “How was your weekend?”</p>
+              <div id="launchQuizAnswers" class="grid gap-2 mt-4" role="group" aria-label="Choose the most natural English reply">
+                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="0">It was relaxing—I visited my cousin.</button>
+                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="1">I weekend good.</button>
+                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="2">Give me your weekend.</button>
+              </div>
+              <p id="launchQuizFeedback" class="min-h-10 mt-3 text-xs leading-5 text-slate-400" role="status" aria-live="polite">Pick the reply that sounds natural. The answer and score appear right away.</p>
+              <button id="launchQuizNext" type="button" class="hidden w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 py-3 font-black text-white mt-1">Next question →</button>
+              <a href="./calling-community.html" class="inline-flex items-center gap-2 text-xs font-bold text-violet-200 mt-4 hover:text-white">Explore partner quiz challenges <span aria-hidden="true">↗</span></a>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRE-SIGNUP FEATURE PREVIEW -->
+    <section id="preSignupPreview" class="px-4 lg:px-8 pb-10 md:pb-14" aria-labelledby="preSignupPreviewTitle">
+      <div class="max-w-7xl mx-auto rounded-[2rem] border border-white/10 bg-slate-950/55 p-5 sm:p-7 md:p-9 backdrop-blur-xl">
+        <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[.2em] text-cyan-200">A peek inside Englishmates</p><h2 id="preSignupPreviewTitle" class="mt-2 text-2xl md:text-3xl font-black text-white">See what you can do before you join</h2></div><a href="./courses.html" class="text-sm font-bold text-violet-200 hover:text-white">Explore all features <span aria-hidden="true">→</span></a></div>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Browse real course and tutor previews, see how a one-to-one speaking round feels, and try the quiz challenge above—before creating an account.</p>
+        <div class="grid gap-4 mt-6 sm:grid-cols-2 xl:grid-cols-3">
+          <article class="pre-signup-feature-card rounded-2xl">
+            <div id="preSignupCourseVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="text-center"><span class="inline-grid h-14 w-14 place-items-center rounded-2xl border border-cyan-200/15 bg-cyan-200/[.08] text-3xl">📚</span><p class="mt-3 text-xs font-bold text-slate-300">Loading a published course preview…</p></div></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-cyan-200">Learn · at your pace</p><h3 class="mt-2 text-lg font-black text-white">Courses built for progress</h3><p class="mt-1 text-sm text-slate-400">Recorded lessons, live online learning and classroom courses.</p><a href="./courses.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Browse courses</a></div>
+          </article>
+          <article class="pre-signup-feature-card rounded-2xl">
+            <div id="preSignupTutorVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="text-center"><span class="inline-grid h-14 w-14 place-items-center rounded-full border border-violet-200/20 bg-violet-200/[.1] text-3xl">👩‍🏫</span><p class="mt-3 text-xs font-bold text-slate-300">Loading an approved tutor preview…</p></div></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-violet-200">Meet · learn · grow</p><h3 class="mt-2 text-lg font-black text-white">Find the right tutor</h3><p class="mt-1 text-sm text-slate-400">See approved tutor profiles, introductions, availability and demo details.</p><a href="#studentTutorBooking" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Meet the tutors</a></div>
+          </article>
+          <article class="pre-signup-feature-card rounded-2xl">
+            <div class="pre-signup-feature-visual grid place-items-center p-4">
+              <div class="w-full max-w-sm rounded-2xl border border-emerald-200/15 bg-slate-950/75 p-4 shadow-2xl">
+                <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-emerald-200"><span>One-to-one · audio first</span><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-300 animate-pulse"></span>Sample</span></div>
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mt-5"><div class="text-center"><span class="mx-auto grid h-14 w-14 place-items-center rounded-full border border-cyan-200/20 bg-gradient-to-br from-cyan-400/30 to-blue-600/30 text-2xl">🙂</span><p class="mt-2 text-xs font-bold text-white">Learner A</p></div><span class="text-cyan-200 text-xl" aria-hidden="true">⌁</span><div class="text-center"><span class="mx-auto grid h-14 w-14 place-items-center rounded-full border border-violet-200/20 bg-gradient-to-br from-fuchsia-400/30 to-violet-600/30 text-2xl">😊</span><p class="mt-2 text-xs font-bold text-white">Learner B</p></div></div>
+                <div class="mt-5 rounded-xl border border-white/10 bg-white/[.04] p-3"><p class="text-[10px] uppercase tracking-wider text-slate-400">Topic prompt</p><p class="mt-1 text-sm font-semibold text-white">What’s one place you would love to visit?</p></div>
+                <div class="flex items-center justify-center gap-3 mt-4"><span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-slate-300">English practice</span><span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-slate-300">Live topics</span></div>
               </div>
             </div>
-          </div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-emerald-200">Speak · connect · practise</p><h3 class="mt-2 text-lg font-black text-white">Talk with a learner</h3><p class="mt-1 text-sm text-slate-400">A friendly one-to-one prompt helps start the conversation in English.</p><a href="./calling-community.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">See Calling Community</a></div>
+          </article>
         </div>
       </div>
     </section>
@@ -848,6 +895,12 @@
         const r=await fetch(Englishmates.api('student-bookings'),{cache:'no-store'}),data=await r.json();
         if(!r.ok||!data.ok)throw new Error(data.error||'Could not load tutors.');
         publicTutors=data.tutors||[];
+        const tutorFeature=$('#preSignupTutorVisual');
+        if(tutorFeature){
+          const sampleTutor=publicTutors.find(item=>safeTutorPhoto(item.photoUrl))||publicTutors[0];
+          if(sampleTutor){const photo=safeTutorPhoto(sampleTutor.photoUrl),name=sampleTutor.name||'Englishmates Tutor',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();tutorFeature.innerHTML='<div class="relative w-full h-full min-h-[190px]">'+(photo?'<img src="'+esc(photo)+'" alt="Approved Englishmates tutor '+esc(name)+'" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center">':'<div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-violet-600/40 via-cyan-500/20 to-slate-950"><span class="grid h-24 w-24 place-items-center rounded-full border border-white/20 bg-white/10 text-3xl font-black text-white">'+esc(initials)+'</span></div>')+'<div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent"></div><div class="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-widest text-violet-100">Approved tutor</p><p class="mt-1 text-lg font-black text-white">'+esc(name)+'</p><p class="text-xs text-slate-200">'+esc(sampleTutor.subjects||'English speaking practice')+'</p></div><span class="rounded-full border border-emerald-200/20 bg-emerald-200/10 px-3 py-1 text-[10px] font-bold text-emerald-100">View profile</span></div></div>';
+          } else tutorFeature.innerHTML='<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-violet-600/25 via-cyan-500/10 to-slate-950 p-6 text-center"><div><span class="text-4xl">👩‍🏫</span><p class="mt-3 text-sm font-bold text-white">Tutor profiles are being prepared</p><p class="mt-1 text-xs text-slate-400">Come back soon to meet approved tutors.</p></div></div>';
+        }
         if(!publicTutors.length){tutorList.innerHTML='<p class="text-sm text-slate-400">No approved tutor profiles are available right now.</p>';return;}
         tutorList.innerHTML=publicTutors.map(t=>{
           const name=t.name||'Englishmates Tutor',photo=safeTutorPhoto(t.photoUrl),video=safeTutorPlayback(t.introVideoPlaybackUrl),temporaryVideo=t.introVideoPlaybackType==='storage'?safeTemporaryTutorPlayback(t.introVideoPlaybackUrl):'',introWidth=Number(t.introVideoWidth)||0,introHeight=Number(t.introVideoHeight)||0,slots=Array.isArray(t.slots)?t.slots:[];
@@ -982,6 +1035,16 @@
     try {
       const result = await LMS.api('public-courses');
       courses = result.courses || [];
+      const courseFeature = byId('preSignupCourseVisual');
+      if (courseFeature) {
+        const sampleCourse = courses.find(course => course.status === 'published' && course.thumbnailUrl) || courses.find(course => course.status === 'published');
+        if (sampleCourse) {
+          const fit = sampleCourse.thumbnailFit === 'cover' ? 'cover' : 'contain';
+          const focal = (sampleCourse.thumbnailFocalX ?? 50) + '% ' + (sampleCourse.thumbnailFocalY ?? 50) + '%';
+          const picture = sampleCourse.thumbnailUrl ? '<img src="' + LMS.escape(sampleCourse.thumbnailUrl) + '" alt="' + LMS.escape(sampleCourse.title + ' course preview') + '" loading="lazy" class="absolute inset-0 h-full w-full" style="object-fit:' + fit + ';object-position:' + focal + '">' : '<div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-blue-600/50 via-violet-600/30 to-cyan-500/20"><span class="text-7xl opacity-90">📚</span></div>';
+          courseFeature.innerHTML = '<a href="./course-details.html?id=' + encodeURIComponent(sampleCourse.id) + '" class="group relative block min-h-[190px] h-full">' + picture + '<div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/10 to-transparent"></div><div class="absolute inset-x-4 bottom-4"><span class="rounded-full border border-cyan-100/20 bg-slate-950/65 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-100">' + LMS.escape(sampleCourse.courseMode || 'course') + (sampleCourse.courseTier ? ' · ' + LMS.escape(sampleCourse.courseTier) : '') + '</span><p class="mt-2 text-lg font-black text-white">' + LMS.escape(sampleCourse.title || sampleCourse.name || 'Englishmates course') + '</p><p class="mt-1 line-clamp-2 text-xs text-slate-200">' + LMS.escape(sampleCourse.shortDescription || sampleCourse.description || 'Open the course to see its lessons and details.') + '</p></div></a>';
+        } else courseFeature.innerHTML = '<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-blue-600/35 via-violet-600/25 to-cyan-500/15 p-6 text-center"><div><span class="text-5xl">📚</span><p class="mt-3 text-sm font-bold text-white">Your next course starts here</p><p class="mt-1 text-xs text-slate-300">Published courses will appear in this preview.</p></div></div>';
+      }
       const categories = Array.from(new Set(courses.map(c => c.category).filter(Boolean))).sort();
       byId('lmsCourseCategory').innerHTML = '<option value="">All categories</option>' + categories.map(c => '<option value="' + LMS.escape(c) + '">' + LMS.escape(c) + '</option>').join('');
       render();
@@ -991,6 +1054,72 @@
     }
   });
 }());
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const questions = [
+    { prompt: 'Your speaking partner asks: “How was your weekend?”', options: ['It was relaxing—I visited my cousin.', 'I weekend good.', 'Give me your weekend.'], correct: 0, explanation: 'That sounds natural and gives your partner something to ask about.' },
+    { prompt: 'Your partner says: “I’ve started learning guitar.” What’s a good follow-up?', options: ['Why are you so bad at it?', 'That sounds fun. What kind of music do you like?', 'Ok.'], correct: 1, explanation: 'A warm response plus a follow-up question keeps the conversation going.' },
+    { prompt: 'You didn’t catch someone’s name. What could you say?', options: ['Name again fast.', 'I don’t listen.', 'Sorry, could you say your name once more?'], correct: 2, explanation: 'A polite request makes it easy to clarify and continue confidently.' }
+  ];
+  const prompt = document.getElementById('launchQuizPrompt');
+  const answers = document.getElementById('launchQuizAnswers');
+  const feedback = document.getElementById('launchQuizFeedback');
+  const progress = document.getElementById('launchQuizProgress');
+  const bar = document.getElementById('launchQuizProgressBar');
+  const next = document.getElementById('launchQuizNext');
+  if (!prompt || !answers || !next) return;
+  let questionIndex = 0;
+  let score = 0;
+  let answered = false;
+  let finished = false;
+  function renderQuestion() {
+    const question = questions[questionIndex];
+    answered = false;
+    finished = false;
+    prompt.textContent = question.prompt;
+    progress.innerHTML = 'Question ' + (questionIndex + 1) + ' of ' + questions.length + ' <span class="float-right normal-case tracking-normal text-slate-400">Score <span id="launchQuizScore">' + score + '</span>/' + questions.length + '</span>';
+    if (bar) bar.style.width = ((questionIndex + 1) / questions.length * 100) + '%';
+    answers.innerHTML = question.options.map((option, index) => '<button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="' + index + '" aria-pressed="false">' + option + '</button>').join('');
+    if (feedback) feedback.textContent = 'Pick the reply that sounds natural. The answer and score appear right away.';
+    next.classList.add('hidden');
+    next.textContent = questionIndex === questions.length - 1 ? 'See your result →' : 'Next question →';
+  }
+  answers.addEventListener('click', event => {
+    const button = event.target.closest('[data-quiz-choice]');
+    if (!button || answered || finished) return;
+    answered = true;
+    const choice = Number(button.dataset.quizChoice);
+    const question = questions[questionIndex];
+    const correct = choice === question.correct;
+    if (correct) score += 1;
+    answers.querySelectorAll('[data-quiz-choice]').forEach((item, index) => {
+      item.disabled = true;
+      item.setAttribute('aria-pressed', String(index === choice));
+      if (index === question.correct) item.dataset.correct = 'true';
+      else if (index === choice) item.dataset.wrong = 'true';
+    });
+    const updatedScore = document.getElementById('launchQuizScore');
+    if (updatedScore) updatedScore.textContent = String(score);
+    if (feedback) {
+      feedback.textContent = (correct ? 'Correct! ' : 'Good try. ') + question.explanation;
+      feedback.className = 'min-h-10 mt-3 text-xs leading-5 ' + (correct ? 'text-emerald-200' : 'text-amber-200');
+    }
+    next.classList.remove('hidden');
+  });
+  next.addEventListener('click', () => {
+    if (questionIndex < questions.length - 1) { questionIndex += 1; renderQuestion(); return; }
+    if (!finished) {
+      finished = true;
+      prompt.textContent = 'Nice work—you scored ' + score + ' out of ' + questions.length + '.';
+      answers.innerHTML = '<div class="rounded-xl border border-emerald-200/15 bg-emerald-300/[.06] p-4 text-sm text-emerald-100">You can try again, or explore live partner quiz challenges inside Englishmates.</div>';
+      if (feedback) { feedback.textContent = score === questions.length ? 'A perfect round. Keep the conversation flowing!' : 'Every round is a chance to practise and improve.'; feedback.className = 'min-h-10 mt-3 text-xs leading-5 text-slate-300'; }
+      next.textContent = 'Play again ↻';
+      return;
+    }
+    questionIndex = 0; score = 0; renderQuestion();
+  });
+});
 </script>
 </body>
 </html>
