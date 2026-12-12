@@ -6,9 +6,9 @@
     visibility: { trust: true, tutor: true, hub: true, gallery: true, cta: true },
     home: {
       hero: {
-        badge: 'COMMUNICATION + AI', titleLead: 'Speak with confidence.', titleAccent: 'Think with AI.',
-        description: 'Build fluent English, public-speaking confidence and practical AI skills — with a learning experience designed for real life, interviews and careers.',
-        proof1: 'Practical speaking', proof2: 'AI-integrated learning', proof3: 'Career-focused'
+        badge: 'WELCOME TO ENGLISHMATES', welcomeTitle: 'Learn English. Speak freely. Grow confidently.',
+        description: 'Explore practical courses, meet experienced tutors, practise with speaking partners and try interactive English challenges.',
+        proof1: 'Courses for every goal', proof2: 'Learn with tutors', proof3: 'Practise and play'
       },
       trust: { value1: '5+ Years', label1: 'Teaching experience', value2: 'Sunday', label2: 'AI workshops', value3: 'Practical', label3: 'Speaking activities', value4: 'Ratangarh', label4: 'Pooja Market' },
       tutor: {
@@ -42,8 +42,8 @@
           recordedEyebrow: 'Choose your level', recordedTitle: '30-day recorded English courses', recordedDescription: 'Choose the level that fits you. Course access validity and included benefits are shown on each course.',
           browseEyebrow: 'Explore more', browseTitle: 'Online, offline and other courses', browseDescription: 'Recorded tier courses appear above. Browse other published courses below.'
         },
-        community: { eyebrow: 'Englishmates Calling Community', titleLead: 'Practise English with a', titleAccent: 'real speaking partner.', description: 'A focused, audio-only space for adult learners in India to build speaking confidence through private one-to-one calls and messages.' },
-        communityProfile: { title: 'Build your English speaking profile.', description: 'This community is for adults in India. Sign in with Google or create an email/password account. Verify the email link, submit your profile, and you can start matching right away. No SMS OTP is used; admins can block or suspend access when needed.' },
+        community: { eyebrow: 'Englishmates Calling Community', titleLead: 'Practise English with a', titleAccent: 'real speaking partner.', description: 'Build speaking confidence with private one-to-one calls, live group topic rooms and friendly English quiz battles, in a safe audio-only community for adult learners in India.' },
+        communityProfile: { title: 'Build your English speaking profile.', description: 'This community is for adults in India. Sign in with Google or create an email/password account, verify your email, then answer the guided profile one step at a time. Access activates automatically when the required profile and consent are complete.' },
         studentDashboard: { title: 'Student dashboard', description: 'Sign in to view your courses, payment reviews and learning progress.' },
         teacherDashboard: { title: 'Teacher Dashboard', description: 'Manage your weekly teaching hours, block dates when you are unavailable, and review incoming class requests. All times use India Standard Time (IST).' },
         footerTagline: 'Englishmates · Master English. Unlock Your Future.'
@@ -52,8 +52,8 @@
         founderImage: './bhagirath-dayma-profile.png', galleryImage1: './activity-public-speaking-ai.png', galleryImage2: './activity-classroom-01.jpg',
         galleryImage3: './activity-group-discussion.jpg', galleryImage4: './activity-classroom-02.jpg', galleryImage5: './activity-batch-july-2025.jpg',
         galleryImage6: './activity-classroom-03.jpg', galleryImage7: './activity-batch-community.jpg', galleryImage8: './activity-student-session.jpg',
-        launchCourseImage: '', launchCourseVideo: '', launchTutorImage: '', launchTutorVideo: '',
-        launchTalkImage: '', launchTalkVideo: '', launchQuizImage: '', launchQuizVideo: ''
+        heroImage: '', heroVideo: '', launchCourseImage: '', launchCourseVideo: '', launchTutorImage: '', launchTutorVideo: '',
+        launchTalkImage: '', launchTalkVideo: '', launchRoomsImage: '', launchRoomsVideo: '', launchQuizImage: '', launchQuizVideo: ''
       }
     }
   };
@@ -126,7 +126,122 @@
       }
     });
   }
-  let activeSettings = merge(defaults, {});
+  function applyHomeHeroMedia(settings, root) {
+    const target = root || document;
+    const stage = target.getElementById ? target.getElementById('homeCinematicVisual') : target.querySelector('#homeCinematicVisual');
+    if (!stage) return;
+    const image = safeImageUrl(getPath(settings, 'home.media.heroImage'));
+    const video = safeVideoUrl(getPath(settings, 'home.media.heroVideo'));
+    const previous = stage.querySelector('#homeCinematicMedia');
+    if (previous instanceof HTMLVideoElement) { previous.pause(); previous.removeAttribute('src'); previous.load(); }
+    previous?.remove();
+    const fallback = stage.querySelector('[data-home-hero-fallback]');
+    if (fallback) fallback.classList.toggle('hidden', !!(image || video));
+    const toggle = target.getElementById ? target.getElementById('homeHeroVideoToggle') : target.querySelector('#homeHeroVideoToggle');
+    if (!image && !video) { if (toggle) toggle.hidden = true; return; }
+    let media;
+    if (video) {
+      media = document.createElement('video');
+      media.src = video;
+      if (image) media.poster = image;
+      media.muted = true;
+      media.loop = true;
+      media.playsInline = true;
+      media.preload = 'metadata';
+      media.setAttribute('muted', '');
+      media.setAttribute('playsinline', '');
+      media.setAttribute('aria-hidden', 'true');
+      media.className = 'absolute inset-0 h-full w-full object-cover';
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (toggle) {
+        toggle.hidden = false;
+        toggle.setAttribute('aria-pressed', String(!reduceMotion));
+        toggle.setAttribute('aria-label', reduceMotion ? 'Play welcome video' : 'Pause welcome video');
+        toggle.textContent = reduceMotion ? '▶ Play video' : 'Ⅱ Pause video';
+      }
+      if (!reduceMotion) media.play().catch(() => {
+        if (toggle) { toggle.setAttribute('aria-pressed', 'false'); toggle.setAttribute('aria-label', 'Play welcome video'); toggle.textContent = '▶ Play video'; }
+      });
+      media.addEventListener('error', () => {
+        media.remove();
+        if (fallback) fallback.classList.remove('hidden');
+        if (toggle) toggle.hidden = true;
+      }, { once: true });
+    } else {
+      media = document.createElement('img');
+      media.src = image;
+      media.alt = '';
+      media.loading = 'eager';
+      media.className = 'absolute inset-0 h-full w-full object-cover';
+      if (toggle) toggle.hidden = true;
+    }
+    media.id = 'homeCinematicMedia';
+    stage.insertBefore(media, stage.firstChild);
+    if (toggle && !toggle.dataset.bound) {
+      toggle.dataset.bound = 'true';
+      toggle.addEventListener('click', () => {
+        const player = stage.querySelector('#homeCinematicMedia');
+        if (!(player instanceof HTMLVideoElement)) return;
+        if (player.paused) player.play().then(() => {
+          toggle.setAttribute('aria-pressed', 'true'); toggle.setAttribute('aria-label', 'Pause welcome video'); toggle.textContent = 'Ⅱ Pause video';
+        }).catch(() => {});
+        else { player.pause(); toggle.setAttribute('aria-pressed', 'false'); toggle.setAttribute('aria-label', 'Play welcome video'); toggle.textContent = '▶ Play video'; }
+      });
+    }
+  }
+  const communityMedia = {
+    talk: { image: 'launchTalkImage', video: 'launchTalkVideo', alt: 'One-to-one English speaking call preview' },
+    rooms: { image: 'launchRoomsImage', video: 'launchRoomsVideo', alt: 'Englishmates group topic room preview' },
+    quiz: { image: 'launchQuizImage', video: 'launchQuizVideo', alt: 'Englishmates quiz challenge preview' }
+  };
+  let activeCommunityVisual = 'talk';
+  function applyCommunityVisuals(settings, root) {
+    const target = root || document;
+    const stage = target.getElementById ? target.getElementById('communityCinematicStage') : target.querySelector('#communityCinematicStage');
+    if (!stage) return;
+    const spec = communityMedia[activeCommunityVisual] || communityMedia.talk;
+    const image = safeImageUrl(getPath(settings, 'home.media.' + spec.image));
+    const video = safeVideoUrl(getPath(settings, 'home.media.' + spec.video));
+    const previousMedia = stage.querySelector('#communityVisualMedia');
+    if (previousMedia instanceof HTMLVideoElement) { previousMedia.pause(); previousMedia.removeAttribute('src'); previousMedia.load(); }
+    previousMedia?.remove();
+    const fallback = stage.querySelector('[data-community-visual-fallback]');
+    if (fallback) fallback.classList.toggle('hidden', !!(image || video));
+    if (!image && !video) return;
+    let media;
+    if (video) {
+      media = document.createElement('video');
+      media.src = video;
+      if (image) media.poster = image;
+      media.muted = true;
+      media.loop = true;
+      media.playsInline = true;
+      media.preload = 'metadata';
+      media.setAttribute('muted', '');
+      media.setAttribute('aria-label', spec.alt);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) media.controls = true;
+      else {
+        media.autoplay = true;
+        media.setAttribute('autoplay', '');
+        media.play().catch(() => {});
+      }
+      media.addEventListener('error', () => { media.remove(); if (fallback) fallback.classList.remove('hidden'); }, { once: true });
+    } else {
+      media = document.createElement('img');
+      media.src = image;
+      media.alt = spec.alt;
+      media.loading = 'lazy';
+    }
+    media.id = 'communityVisualMedia';
+    media.className = 'absolute inset-0 h-full w-full bg-black object-cover';
+    stage.insertBefore(media, stage.firstChild);
+  }
+  function selectCommunityVisual(key) {
+    if (!Object.prototype.hasOwnProperty.call(communityMedia, key)) return;
+    activeCommunityVisual = key;
+    applyCommunityVisuals(activeSettings, document);
+  }  let activeSettings = merge(defaults, {});
   function apply(content, root) {
     const target = root || document;
     const settings = merge(defaults, content || {});
@@ -140,7 +255,9 @@
       const src = safeImageUrl(getPath(settings, node.dataset.siteImage));
       if (src) node.src = src;
     });
+    applyHomeHeroMedia(settings, target);
     applyLaunchMedia(settings, target);
+    applyCommunityVisuals(settings, target);
     if (target === document) {
       const ids = { trust: 'siteTrustStrip', tutor: 'tutor-preview', hub: 'ai-lab', gallery: 'gallery', cta: 'enroll' };
       Object.keys(ids).forEach(key => {
@@ -154,7 +271,7 @@
     const spec = launchMedia[String(key || '')];
     return !!(spec && (safeImageUrl(getPath(activeSettings, 'home.media.' + spec.image)) || safeVideoUrl(getPath(activeSettings, 'home.media.' + spec.video))));
   }
-  const api = { defaults, merge, apply, hasPreviewMedia };
+  const api = { defaults, merge, apply, hasPreviewMedia, selectCommunityVisual };
   window.EMSiteContent = api;
 
   if (!document.body || document.body.hasAttribute('data-admin-auth')) return;

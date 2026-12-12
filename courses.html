@@ -56,15 +56,10 @@ body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.pa
     <button type="button" class="tier-card rounded-2xl p-4 text-left" data-course-mode="offline" aria-pressed="false"><span class="text-xs uppercase tracking-wider text-emerald-200 font-black">Offline</span><span class="block text-lg font-black mt-1">Learn together in person</span><span class="block muted text-sm mt-1">Check venue, batch dates and seats.</span><span id="offlineModeCount" class="inline-flex mt-3 rounded-full bg-emerald-300/10 px-3 py-1 text-xs font-bold text-emerald-100">— courses</span></button>
   </div><p class="muted text-xs mt-2">Course availability changes when Englishmates publishes or pauses a course.</p></section>
   <section id="recordedCourseSection" class="mt-9" aria-labelledby="recordedTiersTitle"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-[.2em] font-black text-cyan-200" data-site-copy="home.pages.courses.recordedEyebrow">Choose your level</p><h2 id="recordedTiersTitle" class="mt-2 text-2xl md:text-3xl font-black" data-site-copy="home.pages.courses.recordedTitle">30-day recorded English courses</h2></div><p class="muted max-w-xl text-sm" data-site-copy="home.pages.courses.recordedDescription">Choose the level that fits you. Course access validity and included benefits are shown on each course.</p></div><div id="recordedTierCards" class="grid gap-4 mt-5 md:grid-cols-3" aria-live="polite"></div></section>
-  <div class="flex flex-wrap items-end justify-between gap-3 mt-10"><div><p class="text-xs uppercase tracking-[.2em] font-black text-violet-200" data-site-copy="home.pages.courses.browseEyebrow">Explore courses</p><h2 id="browseTitle" class="mt-2 text-2xl font-black" data-site-copy="home.pages.courses.browseTitle">Browse all published courses</h2></div><p id="browseDescription" class="muted max-w-xl text-sm" data-site-copy="home.pages.courses.browseDescription">Compare the format, level, schedule and fee before enrolling.</p></div>
-  <div id="levelChips" class="flex flex-wrap gap-2 mt-8" role="group" aria-label="Filter by level"><button class="chip" data-level="" aria-pressed="true">All levels</button><button class="chip" data-level="beginner" aria-pressed="false">Beginner</button><button class="chip" data-level="intermediate" aria-pressed="false">Intermediate</button><button class="chip" data-level="advanced" aria-pressed="false">Advanced</button></div>
-  <section class="panel rounded-2xl p-4 mt-4 grid md:grid-cols-[1fr_230px_210px] gap-3">
-    <input id="search" class="field rounded-xl px-4 py-3" type="search" placeholder="Search courses, skills or instructor">
-    <select id="category" class="field rounded-xl px-4 py-3"><option value="">All categories</option></select>
-    <select id="sort" class="field rounded-xl px-4 py-3"><option value="recommended">Recommended</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="latest">Latest courses</option><option value="popular">Popularity</option></select>
+  <section id="publishedCourseResults" class="mt-9" aria-label="Published course cards">
+    <p id="status" class="muted text-sm" role="status">Loading courses…</p>
+    <section id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4"><div class="em-skeleton"></div><div class="em-skeleton"></div><div class="em-skeleton"></div></section>
   </section>
-  <p id="status" class="muted text-sm mt-5" role="status">Loading courses…</p>
-  <section id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4"><div class="em-skeleton"></div><div class="em-skeleton"></div><div class="em-skeleton"></div></section>
 </main>
 <footer class="border-t border-white/10 mt-16 py-8 text-center muted text-sm" data-site-copy="home.pages.footerTagline">Englishmates · Master English. Unlock Your Future.</footer>
 <script>
@@ -72,7 +67,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   const $ = id => document.getElementById(id);
   let courses = [];
   let sections = [];
-  let level = '';
   let selectedMode = 'all';
   let selectedProgramSection = 'all';
   const tierOrder = ['basic', 'intermediate', 'advanced'];
@@ -131,23 +125,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     }).join('');
   }
   function render() {
-    const term = $('search').value.trim().toLowerCase();
-    const category = $('category').value;
     const recordedSectionVisible = (selectedMode === 'all' || selectedMode === 'recorded') && (selectedProgramSection === 'all' || selectedProgramSection === 'spoken-english');
     $('recordedCourseSection').hidden = !recordedSectionVisible;
-    const selectedSection = sections.find(section => section.id === selectedProgramSection);
-    const sectionLabel = selectedSection ? selectedSection.title : '';
-    $('browseTitle').textContent = (sectionLabel ? sectionLabel + ' · ' : '') + (selectedMode === 'all' ? 'Browse published courses' : selectedMode.charAt(0).toUpperCase() + selectedMode.slice(1) + ' courses');
-    $('browseDescription').textContent = selectedMode === 'all' ? 'Compare the format, level, schedule and fee before enrolling.' : 'Only published ' + selectedMode + ' courses are shown. Open a course for full details and enrollment.';
-    let list = courses.filter(c => (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection) && (selectedMode === 'all' || modeOf(c) === selectedMode) && !(recordedSectionVisible && modeOf(c) === 'recorded' && tierOf(c)) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels') &&
-      (!term || [c.title,c.description,c.category,c.instructorName,c.level].join(' ').toLowerCase().includes(term)));
-    const mode = $('sort').value;
-    if (mode === 'price-low') list.sort((a,b) => (a.pricePaise || 0) - (b.pricePaise || 0));
-    if (mode === 'price-high') list.sort((a,b) => (b.pricePaise || 0) - (a.pricePaise || 0));
-    if (mode === 'latest') list.sort((a,b) => String(b.createdAt || b.startDate || '').localeCompare(String(a.createdAt || a.startDate || ''))); if (mode === 'popular') list.sort((a,b) => (b.popularity || 0) - (a.popularity || 0));
+    const list = courses.filter(c => (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection) && (selectedMode === 'all' || modeOf(c) === selectedMode) && !(recordedSectionVisible && modeOf(c) === 'recorded' && tierOf(c)));
     const levelColor = { beginner: 'from-emerald-500/40 to-teal-500/10 text-emerald-200', intermediate: 'from-amber-500/40 to-orange-500/10 text-amber-200', advanced: 'from-rose-500/40 to-fuchsia-500/10 text-rose-200' };
     const emptyTitle = selectedMode === 'all' ? 'No matching courses found' : 'No published ' + selectedMode + ' courses yet';
-    const emptyCopy = selectedMode === 'all' ? 'Try another search or level, or check back when the next course is published.' : 'Check back when Englishmates publishes the next ' + selectedMode + ' course.';
+    const emptyCopy = 'Check back when Englishmates publishes the next course.';
     $('grid').innerHTML = list.length ? list.map(c => {
       const key = String(c.level || '').toLowerCase();
       const tone = levelColor[key] || 'from-blue-500/40 to-violet-500/10 text-violet-200';
@@ -171,7 +154,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         (facts ? '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs muted mt-4">' + facts + '</div>' : '') +
         '<div class="flex flex-wrap items-end justify-between gap-3 mt-5"><div class="min-w-0"><p class="text-2xl font-black text-white break-words">' + price + '</p>' + (off ? '<p class="text-xs muted line-through">' + LMS.formatMoney(c.originalPricePaise) + '</p>' : '') + '</div><span class="btn rounded-xl px-4 py-2.5 font-bold text-sm">' + (c.previewCount ? 'Start free demo' : 'View course') + '</span></div></div></a></article>';
     }).join('') : '<div class="panel rounded-2xl p-8 sm:col-span-2 lg:col-span-3 text-center"><h2 class="font-bold text-xl">' + LMS.escape(emptyTitle) + '</h2><p class="muted mt-2">' + LMS.escape(emptyCopy) + '</p></div>';
-    const shownTierCourses = recordedSectionVisible ? courses.filter(c => c.status === 'published' && modeOf(c) === 'recorded' && tierOf(c) && (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection) && (!category || c.category === category) && (!level || String(c.level || '').toLowerCase() === level || String(c.level || '').toLowerCase() === 'all levels')).length : 0;
+    const shownTierCourses = recordedSectionVisible ? courses.filter(c => c.status === 'published' && modeOf(c) === 'recorded' && tierOf(c) && (selectedProgramSection === 'all' || programSectionOf(c) === selectedProgramSection)).length : 0;
     const totalShown = list.length + shownTierCourses;
     $('status').textContent = totalShown + (totalShown === 1 ? ' published course' : ' published courses');
     renderRecordedTiers();
@@ -186,16 +169,11 @@ document.addEventListener('DOMContentLoaded', async function () {
       if (node) node.textContent = count + (count === 1 ? ' course' : ' courses');
     });
   }
-  ['search','category','sort'].forEach(id => $(id).addEventListener('input', render));
   $('courseProgramSections').addEventListener('click', event => {
     const button = event.target.closest('[data-program-section]');
     if (!button) return;
     selectedProgramSection = button.dataset.programSection || 'all';
     selectedMode = 'all';
-    $('category').value = '';
-    $('search').value = '';
-    level = '';
-    document.querySelectorAll('[data-level]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.level === '')));
     document.querySelectorAll('[data-course-mode]').forEach(card => {
       const active = card.dataset.courseMode === 'all';
       card.setAttribute('aria-pressed', String(active));
@@ -209,9 +187,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
   document.querySelectorAll('[data-course-mode]').forEach(button => button.addEventListener('click', () => {
     selectedMode = button.dataset.courseMode || 'all';
-    $('category').value = '';
-    level = '';
-    document.querySelectorAll('[data-level]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.level === '')));
     document.querySelectorAll('[data-course-mode]').forEach(card => {
       const active = card === button;
       card.setAttribute('aria-pressed', String(active));
@@ -219,12 +194,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       card.classList.toggle('ring-violet-400', active);
     });
     render();
-    $('browseTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }));
-  document.querySelectorAll('[data-level]').forEach(chip => chip.addEventListener('click', () => {
-    level = chip.dataset.level;
-    document.querySelectorAll('[data-level]').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
-    render();
+    $('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   $('grid').innerHTML = Array.from({ length: 3 }, () => '<div class="skeleton rounded-2xl h-96"></div>').join('');
   try {
@@ -233,8 +203,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     sections = result.sections || [];
     renderProgramSections();
     renderModeCounts();
-    const cats = Array.from(new Set(courses.map(c => c.category).filter(Boolean))).sort();
-    $('category').innerHTML = '<option value="">All categories</option>' + cats.map(c => '<option>' + LMS.escape(c) + '</option>').join('');
     render();
   } catch (e) {
     $('status').textContent = e.message;

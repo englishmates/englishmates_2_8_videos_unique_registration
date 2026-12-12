@@ -81,7 +81,7 @@
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
   <link rel="stylesheet" href="assets/site-dynamic.css">
-  <script src="assets/site-content.js?v=20261211-cinematic-media" defer></script>
+  <script src="assets/site-content.js?v=20261211-cinematic-home" defer></script>
     <script src="assets/lms.js" defer></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -127,36 +127,41 @@
 
   <!-- HERO -->
   <main id="home">
-    <section class="relative overflow-hidden pt-32 md:pt-40 pb-16 section-pad">
+    <section class="relative overflow-hidden pt-28 md:pt-32 pb-10 section-pad">
       <div class="orb w-80 h-80 bg-violet-600/20 -top-10 right-0"></div>
       <div class="orb w-72 h-72 bg-blue-500/15 top-72 -left-24"></div>
       <div class="max-w-7xl mx-auto px-4 lg:px-8 relative">
-        <div class="grid lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-8 card rounded-[2rem] p-7 sm:p-10 lg:p-12 relative overflow-hidden reveal">
-            <div class="absolute right-0 top-0 w-72 h-72 bg-violet-500/10 rounded-full blur-3xl"></div>
-            <div class="relative">
-              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-violet-300 text-xs font-bold tracking-wide">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> <span data-site-copy="home.hero.badge">COMMUNICATION + AI</span>
-              </div>
-              <h1 class="hero-title mt-6 text-5xl md:text-6xl font-extrabold tracking-tight text-white">
-                <span data-site-copy="home.hero.titleLead">Speak with confidence.</span><br><span class="gradient-text" data-site-copy="home.hero.titleAccent">Think with AI.</span>
-              </h1>
-              <p class="serif text-slate-400 text-base md:text-lg leading-8 max-w-2xl mt-6" data-site-copy="home.hero.description">
-                Build fluent English, public-speaking confidence and practical AI skills — with a learning experience designed for real life, interviews and careers.
-              </p>
-              <div class="flex flex-col sm:flex-row gap-3 mt-8">
-                <a href="./courses.html" class="btn-primary transition-card text-white px-7 py-4 rounded-xl font-bold text-center inline-flex items-center justify-center gap-2">Browse Courses <i data-lucide="arrow-right" class="w-5 h-5"></i></a>
-                <a href="./courses.html" class="px-7 py-4 rounded-xl font-bold text-center border border-white/10 bg-white/5 hover:bg-white/10 transition">Explore Courses</a>
-              </div>
-              <div class="flex flex-wrap gap-x-6 gap-y-3 mt-8 text-sm text-slate-400">
-                <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> <span data-site-copy="home.hero.proof1">Practical speaking</span></span>
-                <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> <span data-site-copy="home.hero.proof2">AI-integrated learning</span></span>
-                <span class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> <span data-site-copy="home.hero.proof3">Career-focused</span></span>
+        <div class="grid gap-5 lg:grid-cols-12 lg:items-center">
+          <div class="reveal lg:col-span-8">
+          <section class="relative isolate min-h-[540px] overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl shadow-violet-950/30 md:min-h-[660px]" aria-labelledby="homeHeroTitle">
+            <div id="homeCinematicVisual" class="absolute inset-0 overflow-hidden" aria-hidden="true">
+              <div data-home-hero-fallback class="absolute inset-0 bg-[radial-gradient(circle_at_75%_28%,rgba(139,92,246,.36),transparent_28%),radial-gradient(circle_at_22%_78%,rgba(6,182,212,.24),transparent_32%),linear-gradient(120deg,#101a32,#070b17_72%)]"></div>
+              <div class="absolute inset-0 opacity-30" style="background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:48px 48px"></div>
+            </div>
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/20"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/20"></div>
+            <div class="relative z-10 flex min-h-[540px] flex-col justify-center p-6 sm:p-10 md:min-h-[660px] md:p-14 lg:p-16">
+              <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 rounded-full border border-cyan-200/25 bg-slate-950/45 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-cyan-100 backdrop-blur"><i data-lucide="sparkles" class="h-4 w-4"></i><span data-site-copy="home.hero.badge">WELCOME TO ENGLISHMATES</span></div>
+                <h1 id="homeHeroTitle" class="mt-6 max-w-3xl text-4xl font-black leading-[1.04] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl" data-site-copy="home.hero.welcomeTitle">Learn English. Speak freely. Grow confidently.</h1>
+                <p class="serif mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8" data-site-copy="home.hero.description">Explore practical courses, meet experienced tutors, practise with speaking partners and try interactive English challenges.</p>
+                <div class="mt-7 flex flex-wrap gap-3">
+                  <a href="./courses.html" class="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-extrabold text-white transition-card">Explore courses <i data-lucide="arrow-up-right" class="h-5 w-5"></i></a>
+                  <a href="./calling-community.html" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/15"><i data-lucide="mic-2" class="h-5 w-5"></i>Try speaking practice</a>
+                  <a href="#tutor-preview" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/35 px-5 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/10"><i data-lucide="users-round" class="h-5 w-5"></i>Meet tutors</a>
+                </div>
+                <div class="mt-8 flex flex-wrap gap-2 text-xs font-bold text-white sm:gap-3 sm:text-sm">
+                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof1">Courses for every goal</span></span>
+                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof2">Learn with tutors</span></span>
+                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof3">Practise and play</span></span>
+                </div>
               </div>
             </div>
+            <button id="homeHeroVideoToggle" type="button" hidden aria-pressed="true" aria-label="Pause welcome video" class="absolute bottom-4 right-4 z-20 rounded-full border border-white/20 bg-slate-950/70 px-3 py-2 text-xs font-bold text-white backdrop-blur hover:bg-slate-900">Ⅱ Pause video</button>
+            <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-300 via-violet-400 to-rose-300 opacity-80"></div>
+          </section>
           </div>
-
-          <div class="lg:col-span-4 reveal">
+          <div class="reveal lg:col-span-4">
             <aside id="launchQuizCard" class="launch-quiz-card rounded-[2rem] overflow-hidden border border-violet-300/20 p-5 sm:p-6" aria-labelledby="launchQuizTitle">
               <div class="flex items-center justify-between gap-3"><span class="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[.07] px-3 py-1.5 text-[10px] font-black uppercase tracking-[.16em] text-cyan-100"><span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>Free sample · no sign-up</span><span class="text-xs text-slate-400">⚡ Quiz challenge</span></div>
               <h2 id="launchQuizTitle" class="mt-4 text-2xl font-black text-white">Try a quick English challenge</h2>

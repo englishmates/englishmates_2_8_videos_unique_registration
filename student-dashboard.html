@@ -20,7 +20,7 @@
   <script src="assets/pwa.js" defer></script>
 </head>
 <body>
-<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex flex-wrap gap-x-4 gap-y-2 text-sm"><a href="#purchasedCourses" class="text-violet-300 font-bold">Purchased courses</a><a href="./courses.html" class="text-slate-300">Browse courses</a><a href="./calling-community.html" class="text-slate-300">Calling community</a></div></nav></header>
+<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><div class="flex flex-wrap gap-x-4 gap-y-2 text-sm"><a href="#purchasedCourses" class="text-violet-300 font-bold">Purchased courses</a><a href="#fluencyCoach" class="text-cyan-200 font-bold">Fluency Coach</a><a href="./courses.html" class="text-slate-300">Browse courses</a><a href="./calling-community.html" class="text-slate-300">Calling community</a></div></nav></header>
 <main class="max-w-6xl mx-auto px-4 py-8 md:py-12">
   <div class="max-w-3xl"><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Your learning space</p><h1 class="text-3xl md:text-4xl font-black mt-2" data-site-copy="home.pages.studentDashboard.title">Student dashboard</h1><p class="muted mt-3" data-site-copy="home.pages.studentDashboard.description">Sign in to view your courses, payment reviews and learning progress.</p></div>
   <section class="panel rounded-2xl p-5 mt-6">
@@ -40,6 +40,45 @@
         <button type="button" data-enrollment-filter="all" aria-pressed="false" class="rounded-full border border-white/10 px-4 py-2 text-sm font-bold text-slate-300">All activity <span id="allCoursesCount" class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">0</span></button>
       </div>
       <div id="enrollments" class="grid lg:grid-cols-2 gap-5 mt-4"><div class="em-skeleton"></div><div class="em-skeleton"></div></div>
+    </section>
+    <section id="fluencyCoach" class="panel relative isolate overflow-hidden rounded-3xl p-5 md:p-7 mt-6" aria-labelledby="fluencyCoachTitle">
+      <div class="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl" aria-hidden="true"></div>
+      <div class="relative">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.16em] text-violet-100"><span class="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_#67e8f9]" aria-hidden="true"></span>Gemini · Englishmates practice</p>
+            <h2 id="fluencyCoachTitle" class="mt-3 text-2xl font-black md:text-3xl">Your Fluency Coach</h2>
+            <p class="muted mt-2 max-w-2xl text-sm leading-6">Practise a real conversation around your course and goal. Get a gentle correction, a natural alternative and one useful next question.</p>
+          </div>
+          <span class="rounded-xl border border-cyan-300/15 bg-cyan-300/5 px-3 py-2 text-xs font-bold text-cyan-100">Up to 10 AI responses each day</span>
+        </div>
+        <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(250px,.8fr)_minmax(0,1.2fr)]">
+          <div class="rounded-2xl border border-white/10 bg-slate-950/45 p-4 md:p-5">
+            <label for="coachCourse" class="block text-sm font-bold">Practise with a course</label>
+            <select id="coachCourse" class="field mt-2 w-full rounded-xl px-3 py-3" disabled><option value="">Sign in and open an active course</option></select>
+            <label for="coachGoal" class="mt-4 block text-sm font-bold">Choose your goal</label>
+            <select id="coachGoal" class="field mt-2 w-full rounded-xl px-3 py-3">
+              <option>Everyday conversation</option><option>Job interview</option><option>Public speaking</option><option>Grammar in conversation</option><option>Vocabulary in context</option><option>Workplace English</option>
+            </select>
+            <div class="mt-4 rounded-xl border border-amber-200/15 bg-amber-200/[.06] p-3 text-xs leading-5 text-amber-50/90">
+              Your practice messages and selected course details are sent to Google Gemini for feedback. Don’t enter passwords, phone numbers or other private information. Englishmates keeps this conversation in this browser session; it is not saved to your course record.
+            </div>
+            <label class="mt-4 flex cursor-pointer items-start gap-3 text-xs leading-5 text-slate-300"><input id="coachConsent" type="checkbox" class="mt-1 h-4 w-4 accent-violet-500"><span>I understand and agree to send my practice messages and selected course details to Google Gemini for English feedback.</span></label>
+            <button id="coachStartBtn" type="button" class="btn mt-4 w-full rounded-xl px-4 py-3 font-black disabled:cursor-not-allowed disabled:opacity-50" disabled>Start a short practice</button>
+            <p id="coachUsage" class="muted mt-3 min-h-5 text-xs" role="status" aria-live="polite">An active course is required to start.</p>
+          </div>
+          <div class="rounded-2xl border border-violet-300/15 bg-gradient-to-br from-slate-950/70 to-violet-950/20 p-4 md:p-5">
+            <div class="flex items-center justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-[.16em] text-cyan-200">Practice room</p><p id="coachSessionLabel" class="mt-1 text-sm font-bold text-white">Choose a course and start when you’re ready.</p></div><button id="coachResetBtn" type="button" class="hidden rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5">End practice</button></div>
+            <div id="coachConversation" class="mt-4 hidden max-h-[430px] space-y-3 overflow-y-auto pr-1" aria-live="polite" aria-relevant="additions text"></div>
+            <div id="coachReplyBox" class="mt-4 hidden border-t border-white/10 pt-4">
+              <label for="coachReply" class="text-sm font-bold">Your reply</label>
+              <textarea id="coachReply" rows="3" maxlength="1000" class="field mt-2 w-full resize-y rounded-xl px-3 py-3" placeholder="Write your answer in English…"></textarea>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2"><p class="muted text-xs">Keep it short. One sentence is enough to begin.</p><button id="coachSendBtn" type="button" class="btn rounded-xl px-5 py-2.5 font-bold disabled:cursor-not-allowed disabled:opacity-50">Send answer</button></div>
+            </div>
+            <div id="coachEmptyState" class="mt-5 rounded-xl border border-dashed border-white/10 p-5 text-center"><span class="text-3xl" aria-hidden="true">✦</span><p class="mt-2 text-sm font-bold text-white">A little practice, one useful step at a time.</p><p class="muted mt-1 text-xs">Your coach will ask a question, review your written answer and help you make it clearer.</p></div>
+          </div>
+        </div>
+      </div>
     </section>
     <div class="panel rounded-2xl p-6 mt-6"><div class="flex flex-wrap items-start justify-between gap-4"><div class="flex items-center gap-3"><img id="studentAvatar" class="hidden w-14 h-14 rounded-full object-cover" alt="Student profile"><div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Student profile</p><h2 class="text-xl font-black mt-2">Complete your details</h2><p id="studentId" class="muted text-sm mt-1"></p></div></div><p id="profileMessage" class="text-sm"></p></div>
       <form id="enrollForm" class="grid md:grid-cols-3 gap-3 mt-5">
@@ -75,6 +114,10 @@ document.addEventListener('DOMContentLoaded', function () {
   let enrollmentFilter = 'purchased';
   let restoreAttemptedFor = '';
   let pendingRazorpayVerification = null;
+  let coachHistory = [];
+  let coachActive = false;
+  let coachBusy = false;
+  let coachRemaining = 10;
   async function loadReferralCenter() {
     try {
       const result = await LMS.api('referral-center');
@@ -129,6 +172,178 @@ document.addEventListener('DOMContentLoaded', function () {
     target.className = 'text-sm mt-3 min-h-5 ' + (isError ? 'text-rose-300' : 'text-cyan-100');
     if (isError) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+  function renderCoachCourses() {
+    const select = $('coachCourse');
+    if (!select) return;
+    const previous = select.value;
+    const activeCourses = currentEnrollments.filter(item => item.status === 'active' && !item.accessExpired && item.courseId);
+    select.innerHTML = activeCourses.length
+      ? '<option value="">Choose an active course</option>' + activeCourses.map(item => '<option value="' + LMS.escape(item.courseId) + '">' + LMS.escape(item.courseName || 'English course') + '</option>').join('')
+      : '<option value="">No active course available</option>';
+    if (activeCourses.some(item => item.courseId === previous)) select.value = previous;
+    select.disabled = activeCourses.length === 0 || coachBusy || coachActive;
+    if (!activeCourses.length) setCoachUsage('An active paid or admin-approved course is required to start.');
+    else if (!coachActive) setCoachUsage('Choose a course and goal. Up to 10 AI responses are available each day.');
+    updateCoachControls();
+  }
+  function setCoachUsage(message, isError) {
+    $('coachUsage').textContent = message;
+    $('coachUsage').className = (isError ? 'mt-3 min-h-5 text-xs text-rose-300' : 'muted mt-3 min-h-5 text-xs');
+  }
+  function updateCoachControls() {
+    const hasCourse = Boolean($('coachCourse')?.value);
+    const consent = Boolean($('coachConsent')?.checked);
+    $('coachStartBtn').disabled = coachBusy || coachActive || !hasCourse || !consent;
+    $('coachSendBtn').disabled = coachBusy || !coachActive || !consent || !$('coachReply').value.trim() || coachRemaining <= 0;
+  }
+  function addCoachBubble(role, text) {
+    const row = document.createElement('div');
+    row.className = role === 'learner' ? 'flex justify-end' : 'flex justify-start';
+    const bubble = document.createElement('div');
+    bubble.className = role === 'learner'
+      ? 'max-w-[88%] rounded-2xl rounded-br-sm border border-cyan-300/20 bg-cyan-300/10 px-4 py-3 text-sm leading-6 text-cyan-50'
+      : 'max-w-[94%] rounded-2xl rounded-bl-sm border border-violet-300/20 bg-violet-300/[.08] px-4 py-3 text-sm leading-6 text-slate-100';
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    $('coachConversation').appendChild(row);
+  }
+  function coachHistoryText(result) {
+    return [
+      result.correction && 'Correction: ' + result.correction,
+      result.why && 'Why: ' + result.why,
+      result.naturalAlternative && 'Natural alternative: ' + result.naturalAlternative,
+      result.encouragement,
+      'Next question: ' + result.coachReply
+    ].filter(Boolean).join('\n');
+  }
+  function addCoachResponse(result) {
+    const card = document.createElement('article');
+    card.className = 'rounded-2xl border border-violet-300/20 bg-slate-950/55 p-4 text-sm leading-6';
+    const coachLabel = document.createElement('p');
+    coachLabel.className = 'text-[10px] font-black uppercase tracking-[.15em] text-violet-200';
+    coachLabel.textContent = 'Fluency Coach';
+    card.appendChild(coachLabel);
+    if (result.correction) {
+      const correction = document.createElement('p');
+      correction.className = 'mt-3 font-bold text-amber-100';
+      correction.textContent = 'Try: ' + result.correction;
+      card.appendChild(correction);
+    }
+    if (result.why) {
+      const why = document.createElement('p');
+      why.className = 'mt-1 text-slate-300';
+      why.textContent = result.why;
+      card.appendChild(why);
+    }
+    if (result.naturalAlternative) {
+      const alternative = document.createElement('p');
+      alternative.className = 'mt-2 text-cyan-100';
+      alternative.textContent = 'A natural way to say it: ' + result.naturalAlternative;
+      card.appendChild(alternative);
+    }
+    if (result.encouragement) {
+      const encouragement = document.createElement('p');
+      encouragement.className = 'mt-2 text-emerald-200';
+      encouragement.textContent = result.encouragement;
+      card.appendChild(encouragement);
+    }
+    const question = document.createElement('p');
+    question.className = 'mt-3 border-t border-white/10 pt-3 font-bold text-white';
+    question.textContent = result.coachReply;
+    card.appendChild(question);
+    $('coachConversation').appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  async function callFluencyCoach(payload) {
+    const user = LMS.auth.currentUser;
+    if (!user || !user.emailVerified) throw new Error('Sign in with a verified email to use the Fluency Coach.');
+    const response = await fetch(Englishmates.api('fluency-coach'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+      body: JSON.stringify(Object.assign({}, payload, { acknowledged: $('coachConsent').checked })),
+      cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.error || 'The Fluency Coach could not complete this turn.');
+    return result;
+  }
+  function coachSetBusy(value) {
+    coachBusy = value;
+    $('coachCourse').disabled = value || coachActive || !currentEnrollments.some(item => item.status === 'active' && !item.accessExpired);
+    $('coachGoal').disabled = value || coachActive;
+    $('coachReply').disabled = value || !coachActive || coachRemaining <= 0;
+    $('coachResetBtn').disabled = value;
+    $('coachSendBtn').textContent = value ? 'Thinking…' : 'Send answer';
+    $('coachStartBtn').textContent = value && !coachActive ? 'Preparing practice…' : 'Start a short practice';
+    updateCoachControls();
+  }
+  function endCoachPractice(clearConsent) {
+    coachHistory = [];
+    coachActive = false;
+    coachRemaining = 10;
+    $('coachConversation').replaceChildren();
+    $('coachConversation').classList.add('hidden');
+    $('coachReplyBox').classList.add('hidden');
+    $('coachEmptyState').classList.remove('hidden');
+    $('coachResetBtn').classList.add('hidden');
+    $('coachSessionLabel').textContent = 'Choose a course and start when you’re ready.';
+    $('coachReply').value = '';
+    if (clearConsent) $('coachConsent').checked = false;
+    renderCoachCourses();
+  }
+  async function startCoachPractice() {
+    const courseId = $('coachCourse').value;
+    if (!courseId || !$('coachConsent').checked) { updateCoachControls(); return; }
+    coachSetBusy(true);
+    setCoachUsage('Your coach is preparing a short role-play…');
+    try {
+      const result = await callFluencyCoach({ mode: 'start', courseId, goal: $('coachGoal').value });
+      const output = result.result;
+      coachActive = true;
+      coachRemaining = Number(result.remaining ?? 9);
+      coachHistory = [{ role: 'model', text: coachHistoryText(output) }];
+      $('coachConversation').replaceChildren();
+      $('coachEmptyState').classList.add('hidden');
+      $('coachConversation').classList.remove('hidden');
+      $('coachReplyBox').classList.remove('hidden');
+      $('coachResetBtn').classList.remove('hidden');
+      const course = currentEnrollments.find(item => item.courseId === courseId);
+      $('coachSessionLabel').textContent = (course?.courseName || 'Your course') + ' · ' + $('coachGoal').value;
+      addCoachResponse(output);
+      $('coachReply').focus();
+      setCoachUsage(coachRemaining + ' AI ' + (coachRemaining === 1 ? 'response' : 'responses') + ' left today. Your chat stays in this browser session.');
+    } catch (error) {
+      setCoachUsage(error.message, true);
+    } finally {
+      coachSetBusy(false);
+    }
+  }
+  async function sendCoachReply() {
+    const message = $('coachReply').value.trim();
+    if (!message || !coachActive || !$('coachConsent').checked || coachRemaining <= 0) return;
+    const courseId = $('coachCourse').value;
+    const goal = $('coachGoal').value;
+    const history = coachHistory.slice(-8);
+    coachSetBusy(true);
+    setCoachUsage('Your coach is reviewing that answer…');
+    try {
+      const result = await callFluencyCoach({ mode: 'reply', courseId, goal, message, history });
+      const output = result.result;
+      addCoachBubble('learner', message);
+      addCoachResponse(output);
+      coachHistory.push({ role: 'user', text: message }, { role: 'model', text: coachHistoryText(output) });
+      coachHistory = coachHistory.slice(-8);
+      $('coachReply').value = '';
+      coachRemaining = Number(result.remaining ?? Math.max(0, coachRemaining - 1));
+      setCoachUsage(coachRemaining > 0
+        ? coachRemaining + ' AI ' + (coachRemaining === 1 ? 'response' : 'responses') + ' left today. Your chat stays in this browser session.'
+        : 'You have used today’s 10 Fluency Coach responses. Come back tomorrow or end this practice.');
+    } catch (error) {
+      setCoachUsage(error.message, true);
+    } finally {
+      coachSetBusy(false);
+    }
+  }
   function applyEnrollmentFilter(filter) {
     enrollmentFilter = filter;
     document.querySelectorAll('[data-enrollment-filter]').forEach(tab => {
@@ -146,6 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const result = await LMS.api('my-enrollments');
     $('studentId').textContent = result.profile ? 'Student ID: ' + result.profile.studentId : '';
     currentEnrollments = result.enrollments || [];
+    renderCoachCourses();
     const isPurchased = e => e.paymentStatus === 'paid' || e.status === 'active' || e.status === 'expired';
     const purchased = currentEnrollments.filter(isPurchased);
     const pending = currentEnrollments.filter(e => ['pending_payment', 'pending_review'].includes(e.status));
@@ -279,6 +495,18 @@ document.addEventListener('DOMContentLoaded', function () {
       checkout.open();
     } catch (e) { showPageMessage(e.message, true); button.disabled = false; button.textContent = originalText; }
   }
+  $('coachCourse').addEventListener('change', updateCoachControls);
+  $('coachConsent').addEventListener('change', updateCoachControls);
+  $('coachReply').addEventListener('input', updateCoachControls);
+  $('coachStartBtn').addEventListener('click', startCoachPractice);
+  $('coachSendBtn').addEventListener('click', sendCoachReply);
+  $('coachResetBtn').addEventListener('click', () => endCoachPractice(false));
+  $('coachReply').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      sendCoachReply();
+    }
+  });
   $('retryRazorpayVerification').addEventListener('click', verifyRazorpayPayment);
   $('saveProfileBtn').addEventListener('click', async () => { const user = LMS.auth.currentUser; if (!user || !user.emailVerified) { LMS.setMessage('authMessage', 'Sign in and verify your email first.', true); return; } const f = $('enrollForm').elements; try { const result = await LMS.api('save-profile', { profile: { name: f.name.value, phone: f.phone.value, qualification: f.qualification.value, city: f.city.value, state: f.state.value } }); $('studentId').textContent = 'Student ID: ' + result.profile.studentId; LMS.setMessage('profileMessage', 'Profile saved.', false); } catch (e) { LMS.setMessage('profileMessage', e.message, true); } });
   $('enrollForm').addEventListener('submit', async event => {
@@ -346,7 +574,12 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('lms-auth-changed', async event => {
     const user = event.detail.user;
     $('dashboard').classList.toggle('hidden', !user || !event.detail.verified);
-    if (!user || !event.detail.verified) return;
+    if (!user || !event.detail.verified) {
+      currentEnrollments = [];
+      endCoachPractice(true);
+      setCoachUsage('Sign in and open an active course to start.');
+      return;
+    }
     const params = new URLSearchParams(location.search);
     if (params.get('checkout') === '1') applyEnrollmentFilter('pending');
     if (user.photoURL) { $('studentAvatar').src = user.photoURL; $('studentAvatar').classList.remove('hidden'); }

@@ -153,7 +153,7 @@ const SITE_CONTENT_SCHEMA = {
   theme: ['aurora', 'cyan', 'emerald'],
   visibility: { trust: 'boolean', tutor: 'boolean', hub: 'boolean', gallery: 'boolean', cta: 'boolean' },
   home: {
-    hero: { badge: 80, titleLead: 90, titleAccent: 90, description: 360, primaryLabel: 50, secondaryLabel: 50, proof1: 60, proof2: 60, proof3: 60 },
+    hero: { badge: 80, titleLead: 90, titleAccent: 90, welcomeTitle: 110, description: 360, primaryLabel: 50, secondaryLabel: 50, proof1: 60, proof2: 60, proof3: 60 },
     trust: { value1: 40, label1: 60, value2: 40, label2: 60, value3: 40, label3: 60, value4: 40, label4: 60 },
     tutor: { eyebrow: 80, title: 100, description: 360, studentTitle: 80, studentDescription: 260, tutorTitle: 80, tutorDescription: 260, bookingEyebrow: 80, bookingTitle: 100, bookingDescription: 260 },
     hub: { eyebrow: 80, title: 100, description: 300, intro: 220, learnerCourseTitle: 80, learnerCourseDescription: 220, learnerCourseAction: 50, learnerCommunityTitle: 80, learnerCommunityDescription: 220, learnerCommunityAction: 50, learnerTutorTitle: 80, learnerTutorDescription: 220, learnerTutorAction: 50, learnerProgressTitle: 80, learnerProgressDescription: 220, learnerProgressAction: 50, tutorDashboardTitle: 80, tutorDashboardDescription: 220, tutorDashboardAction: 50, tutorApplyTitle: 80, tutorApplyDescription: 220, tutorApplyAction: 50, tutorListingTitle: 80, tutorListingDescription: 220, tutorListingAction: 50 },
@@ -173,8 +173,8 @@ const SITE_CONTENT_SCHEMA = {
     },
     media: {
       founderImage: 'image', galleryImage1: 'image', galleryImage2: 'image', galleryImage3: 'image', galleryImage4: 'image', galleryImage5: 'image', galleryImage6: 'image', galleryImage7: 'image', galleryImage8: 'image',
-      launchCourseImage: 'image', launchCourseVideo: 'video', launchTutorImage: 'image', launchTutorVideo: 'video',
-      launchTalkImage: 'image', launchTalkVideo: 'video', launchQuizImage: 'image', launchQuizVideo: 'video'
+      heroImage: 'image', heroVideo: 'video', launchCourseImage: 'image', launchCourseVideo: 'video', launchTutorImage: 'image', launchTutorVideo: 'video',
+      launchTalkImage: 'image', launchTalkVideo: 'video', launchRoomsImage: 'image', launchRoomsVideo: 'video', launchQuizImage: 'image', launchQuizVideo: 'video'
     }
   }
 };

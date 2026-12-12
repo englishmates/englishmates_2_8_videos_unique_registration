@@ -88,12 +88,21 @@
       });
     });
     refreshCommunityTabs('new');
+    const menuButton = $('communityMenuButton'), menu = $('communityMenu');
+    menuButton.addEventListener('click', () => { const open = menu.classList.contains('hidden'); show('communityMenu', open); menuButton.setAttribute('aria-expanded', String(open)); });
+    document.querySelectorAll('[data-community-menu-tab]').forEach(item => item.addEventListener('click', () => {
+      const tab = document.querySelector('[data-community-tab="' + item.dataset.communityMenuTab + '"]');
+      if (tab && !tab.disabled) tab.click();
+      else { $('communityTabMessage').textContent = 'Complete your speaking profile to open the community tabs.'; $('communityTabMessage').classList.remove('hidden'); }
+      show('communityMenu', false); menuButton.setAttribute('aria-expanded', 'false');
+    }));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !menu.classList.contains('hidden')) { show('communityMenu', false); menuButton.setAttribute('aria-expanded', 'false'); menuButton.focus(); } });
   }
   function setAuthMode(register) { authModeRegister = register; show('registerForm', register); show('loginForm', !register); show('speechConsentGoogleWrap', true); $('registerTab').className = register ? 'btn primary flex-1' : 'btn flex-1 text-slate-300'; $('loginTab').className = register ? 'btn flex-1 text-slate-300' : 'btn primary flex-1'; message('authMessage', ''); }
   async function token() { return auth.currentUser.getIdToken(); }
   async function api(method, body) { const response = await fetch(Englishmates.api('calling-community'), { method, headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); let data = {}; try { data = await response.json(); } catch (_) {} if (!response.ok || !data.ok) { const error = new Error(data.error || 'Request failed.'); error.status = response.status; throw error; } return data; }
   function isCommunityUser(user) { return !!(user && Array.isArray(user.providerData) && user.providerData.some(provider => ['google.com', 'password'].includes(provider.providerId))); }
-  function setViews(user) { const supported = isCommunityUser(user); show('signedOut', !supported); show('verifyEmail', supported && !user.emailVerified); show('communityApp', supported && !!user.emailVerified); if (user && !supported) message('authMessage', 'Use Google or email and password to sign in.', true); }
+  function setViews(user) { const supported = isCommunityUser(user); show('signedOut', !supported); show('verifyEmail', supported && !user.emailVerified); show('communityApp', supported && !!user.emailVerified); show('communityMenuButton', supported && !!user.emailVerified); if (!supported || !user?.emailVerified) { show('communityMenu', false); $('communityMenuButton').setAttribute('aria-expanded', 'false'); } if (user && !supported) message('authMessage', 'Use Google or email and password to sign in.', true); }
   function checkedInterests() { return [...document.querySelectorAll('#interests input:checked')].map(input => input.value); }
   async function compressAvatar() {
     const file = $('avatarInput').files[0];

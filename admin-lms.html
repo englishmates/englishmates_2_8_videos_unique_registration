@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261211-cinematic-media" defer></script><script src="assets/lms.js" defer></script>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261211-cinematic-home" defer></script><script src="assets/lms.js" defer></script>
 <style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -87,7 +87,7 @@
 <div class="grid md:grid-cols-2 gap-3 mt-4">
 <input name="courseId" placeholder="Course ID (leave blank for new)" class="field rounded-xl px-3 py-3">
 <input name="category" placeholder="Category, e.g. Spoken English" class="field rounded-xl px-3 py-3">
-<select name="level" class="field rounded-xl px-3 py-3"><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>All levels</option></select>
+<input name="level" type="hidden" value="All levels">
 <input name="language" placeholder="Language" value="English" class="field rounded-xl px-3 py-3">
 <input name="duration" placeholder="Duration, e.g. 12 weeks" class="field rounded-xl px-3 py-3">
 <input name="originalPrice" type="number" min="0" step="1" placeholder="Original price (₹)" class="field rounded-xl px-3 py-3">
@@ -241,17 +241,21 @@ document.addEventListener('DOMContentLoaded', function () {
       { path: 'home.media.founderImage', label: 'Founder photo', type: 'image' }
     ],
     hero: [
-      {path:'home.hero.badge',label:'Top badge'}, {path:'home.hero.titleLead',label:'Headline · first line'}, {path:'home.hero.titleAccent',label:'Headline · highlighted line'},
-      {path:'home.hero.description',label:'Introduction',type:'area'},
-      {path:'home.hero.proof1',label:'Short benefit 1'}, {path:'home.hero.proof2',label:'Short benefit 2'}, {path:'home.hero.proof3',label:'Short benefit 3'}
+      {path:'home.hero.badge',label:'Welcome badge'}, {path:'home.hero.welcomeTitle',label:'Welcome headline'},
+      {path:'home.hero.description',label:'Welcome message',type:'area'},
+      {path:'home.hero.proof1',label:'Feature highlight 1'}, {path:'home.hero.proof2',label:'Feature highlight 2'}, {path:'home.hero.proof3',label:'Feature highlight 3'}
     ],
     cinematic: [
+      {path:'home.media.heroImage',label:'Welcome hero · poster / cover photo',type:'image'},
+      {path:'home.media.heroVideo',label:'Welcome hero · cinematic video',type:'video'},
       {path:'home.media.launchCourseImage',label:'Courses · cover photo',type:'image'},
       {path:'home.media.launchCourseVideo',label:'Courses · cinematic video',type:'video'},
       {path:'home.media.launchTutorImage',label:'Tutor · cover photo',type:'image'},
       {path:'home.media.launchTutorVideo',label:'Tutor · cinematic video',type:'video'},
-      {path:'home.media.launchTalkImage',label:'Calling Community · cover photo',type:'image'},
-      {path:'home.media.launchTalkVideo',label:'Calling Community · cinematic video',type:'video'},
+      {path:'home.media.launchTalkImage',label:'One-to-one Talk · cover photo',type:'image'},
+      {path:'home.media.launchTalkVideo',label:'One-to-one Talk · cinematic video',type:'video'},
+      {path:'home.media.launchRoomsImage',label:'Topic Rooms · cover photo',type:'image'},
+      {path:'home.media.launchRoomsVideo',label:'Topic Rooms · cinematic video',type:'video'},
       {path:'home.media.launchQuizImage',label:'Quiz Challenge · cover photo',type:'image'},
       {path:'home.media.launchQuizVideo',label:'Quiz Challenge · cinematic video',type:'video'}
     ],
@@ -312,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function () {
     activeSiteGroup=group;
     document.querySelectorAll('[data-site-group]').forEach(tab=>{const active=tab.dataset.siteGroup===group;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
     $('siteEditorHelp').textContent=group==='cinematic'
-      ?'Add a cover photo, a video, or both for each feature. Video files upload directly to Firebase Storage with progress; the updated Storage rules in this branch must be published before the first upload. Photos and videos here are public homepage media.'
+      ?'Add a welcome hero video or poster, then optional photos/videos for the course, tutor and Calling Community previews. Video files upload directly to Firebase Storage with progress; photos and videos are public homepage media after saving.'
       :'';
     const fields=siteGroups[group]||[];
     $('siteEditorFields').innerHTML=fields.map(field=>{
@@ -345,10 +349,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return '<article class="em-live-card overflow-hidden rounded-xl border border-white/10 bg-slate-950"><div class="relative aspect-video overflow-hidden">'+visual+'<span class="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[10px] font-black text-white">'+LMS.escape(title)+'</span></div></article>';
     };
     const cinematicPreview='<div class="grid grid-cols-2 gap-2 mt-3">'+[
+      launchCard('Welcome hero',h.media.heroImage,h.media.heroVideo),
       launchCard('Courses',h.media.launchCourseImage,h.media.launchCourseVideo),launchCard('Tutors',h.media.launchTutorImage,h.media.launchTutorVideo),
-      launchCard('Calling Community',h.media.launchTalkImage,h.media.launchTalkVideo),launchCard('Quiz Challenge',h.media.launchQuizImage,h.media.launchQuizVideo)
+      launchCard('One-to-one Talk',h.media.launchTalkImage,h.media.launchTalkVideo),launchCard('Topic Rooms',h.media.launchRoomsImage,h.media.launchRoomsVideo),launchCard('Quiz Challenge',h.media.launchQuizImage,h.media.launchQuizVideo)
     ].join('')+'</div>';
-    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.titleLead)+' <span class="gradient-text">'+LMS.escape(h.hero.titleAccent)+'</span></h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="flex flex-wrap gap-2 mt-4"><span class="btn rounded-xl px-3 py-2 text-xs font-bold">Browse Courses</span><span class="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold">Explore Courses</span></div><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><p class="muted text-[10px] mt-3">Pre-signup cinematic media</p>'+cinematicPreview+'<div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
+    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.welcomeTitle||'Welcome to Englishmates')+'</h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><p class="muted text-[10px] mt-3">Welcome + feature cinematic media</p>'+cinematicPreview+'<div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
   }
   async function loadSiteEditor() {
     const result=await LMS.api('admin-site-content');
