@@ -148,6 +148,44 @@ html[data-em-color-scheme="light"] .em-stat-value {
   text-shadow: none;
 }
 
+/* Keep the cinematic home hero intentionally dark so its text stays readable in Light mode. */
+html[data-em-color-scheme="light"] .home-cinematic-hero {
+  color: #f8fafc !important;
+  background-color: #070b17 !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero .text-white,
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-slate-100"],
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-slate-200"] {
+  color: #f8fafc !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-slate-300"] {
+  color: #e2e8f0 !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-slate-400"],
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-slate-500"] {
+  color: #cbd5e1 !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-cyan-100"],
+html[data-em-color-scheme="light"] .home-cinematic-hero [class~="text-cyan-200"] {
+  color: #a5f3fc !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero [class*="bg-slate-950"] {
+  background-color: rgba(15, 23, 42, .78) !important;
+}
+
+html[data-em-color-scheme="light"] .home-cinematic-hero a[href="./calling-community.html"],
+html[data-em-color-scheme="light"] .home-cinematic-hero a[href="#tutor-preview"],
+html[data-em-color-scheme="light"] .home-cinematic-hero #homeHeroVideoToggle {
+  color: #f8fafc !important;
+  background-color: rgba(15, 23, 42, .72) !important;
+  border-color: rgba(226, 232, 240, .48) !important;
+}
+
 .em-appearance-picker {
   position: relative;
   z-index: 80;
