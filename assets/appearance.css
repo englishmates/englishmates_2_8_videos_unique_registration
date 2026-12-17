@@ -34,8 +34,37 @@ html[data-em-color-scheme="light"] .community-tabs,
 html[data-em-color-scheme="light"] .em-live-card {
   color: var(--em-ink);
   background-color: var(--em-surface) !important;
+  background-image: none !important;
   border-color: var(--em-line) !important;
   box-shadow: 0 14px 38px rgba(31, 48, 79, .08);
+}
+
+html[data-em-color-scheme="light"] .launch-quiz-card,
+html[data-em-color-scheme="light"] .pre-signup-feature-card,
+html[data-em-color-scheme="light"] .pre-signup-feature-visual,
+html[data-em-color-scheme="light"] .tutor-profile-card {
+  color: var(--em-ink) !important;
+  background: var(--em-surface) !important;
+  border-color: var(--em-line) !important;
+  box-shadow: 0 14px 38px rgba(31, 48, 79, .08);
+}
+
+html[data-em-color-scheme="light"] .launch-quiz-answer {
+  color: var(--em-ink) !important;
+  background: #fff !important;
+  border-color: var(--em-line) !important;
+}
+
+html[data-em-color-scheme="light"] .launch-quiz-answer[data-correct="true"] {
+  color: #065f46 !important;
+  background: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+}
+
+html[data-em-color-scheme="light"] .launch-quiz-answer[data-wrong="true"] {
+  color: #9f1239 !important;
+  background: #fff1f2 !important;
+  border-color: #fda4af !important;
 }
 
 html[data-em-color-scheme="light"] .glass {
@@ -72,6 +101,11 @@ html[data-em-color-scheme="light"] .muted,
 html[data-em-color-scheme="light"] [class~="text-slate-500"],
 html[data-em-color-scheme="light"] [class~="text-gray-500"] {
   color: var(--em-muted-ink) !important;
+}
+
+html[data-em-color-scheme="light"] .nav-link,
+html[data-em-color-scheme="light"] .nav-link:hover {
+  color: #334155 !important;
 }
 
 html[data-em-color-scheme="light"] a:not([class*="bg-gradient"]):not(.btn-coral):not(.btn-primary) {
