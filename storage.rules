@@ -14,6 +14,14 @@ service firebase.storage {
         && request.resource.contentType.matches('video/(mp4|webm|quicktime)'))
     );
   }
+  function isCourseMaterial(kind) {
+    return request.resource != null
+      && request.resource.size > 0
+      && request.resource.size <= 25 * 1024 * 1024
+      && ((kind == 'pdf' && request.resource.contentType == 'application/pdf')
+        || ((kind == 'workbook' || kind == 'vocabulary')
+          && request.resource.contentType.matches('application/(pdf|msword|vnd\\.ms-excel|vnd\\.ms-powerpoint|zip|x-zip-compressed|vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet|presentationml\\.presentation))|text/csv|application/csv')));
+  }
 
   match /b/{bucket}/o {
     // Course artwork is public; only the verified owner account can upload it.
@@ -68,13 +76,13 @@ service firebase.storage {
       allow read, delete: if isLmsAdmin();
       allow create, update: if isLmsAdmin()
                             && (kind == 'workbook' || kind == 'pdf' || kind == 'vocabulary')
-                            && request.resource.size <= 25 * 1024 * 1024;
+                            && isCourseMaterial(kind);
     }
     match /course-materials-preview/{courseId}/{kind}/{fileName} {
       allow read, delete: if isLmsAdmin();
       allow create, update: if isLmsAdmin()
                             && (kind == 'workbook' || kind == 'pdf' || kind == 'vocabulary')
-                            && request.resource.size <= 25 * 1024 * 1024;
+                            && isCourseMaterial(kind);
     }
 
     match /tutor-media/{userId}/{mediaType}/{fileName} {

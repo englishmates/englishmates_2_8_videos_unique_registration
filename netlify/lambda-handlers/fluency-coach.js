@@ -199,13 +199,24 @@ async function generateResponse(apiKey, contents) {
     throw fail(502, 'Could not reach Gemini. Check the connection and try again.');
   }
 
-  if (!upstream.ok) {
-    if (upstream.status === 401 || upstream.status === 403) throw fail(502, 'Gemini rejected the API key. Check the saved GEMINI_API_KEY and Gemini API access in Google AI Studio.');
-    if (upstream.status === 429) throw fail(503, 'Gemini is temporarily at its request limit. Please try again later.');
-    if (upstream.status === 404) throw fail(503, 'The configured Gemini model is unavailable for this API key.');
-    throw fail(502, 'Gemini could not complete this practice turn. Please try again.');
-  }
   const payload = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const providerError = payload && payload.error || {};
+    const code = clean(providerError.status || providerError.code || 'UNKNOWN', 48);
+    const reason = clean(providerError.details?.find(item => item && item.reason)?.reason || '', 64);
+    // Keep provider diagnostics useful without logging or returning the API key,
+    // learner prompt, request headers, or full provider response.
+    console.error('Gemini provider request failed:', JSON.stringify({ httpStatus: upstream.status, code, reason }));
+    const reference = reason ? ' (' + reason + ')' : '';
+    if (upstream.status === 401 || upstream.status === 403) {
+      throw fail(502, 'Google denied the Gemini request (' + upstream.status + ' ' + code + reference + '). Check the AI Studio project/key, Generative Language API access, and this model’s eligibility. No key was logged.');
+    }
+    if (upstream.status === 429) throw fail(503, 'Gemini rate limit or project quota reached (' + upstream.status + ' ' + code + reference + '). Check the AI Studio Rate limits and billing page, then retry later.');
+    if (upstream.status === 404) throw fail(503, 'Gemini could not find or enable the configured model (' + upstream.status + ' ' + code + reference + '). Check model access for this API key.');
+    if (upstream.status === 400) throw fail(502, 'Gemini rejected the request format (' + upstream.status + ' ' + code + reference + '). Ask the admin to check the Fluency Coach function logs.');
+    if (upstream.status >= 500) throw fail(503, 'Gemini is temporarily unavailable (' + upstream.status + ' ' + code + '). Please retry shortly.');
+    throw fail(502, 'Gemini rejected this practice request (' + upstream.status + ' ' + code + reference + '). Ask the admin to check the Fluency Coach function logs.');
+  }
   return parseCoachResponse(payload);
 }
 

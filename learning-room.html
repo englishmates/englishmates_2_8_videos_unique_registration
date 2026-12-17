@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
 <title>Learning room | Englishmates</title>
 <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -9,7 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
 <script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js" defer></script><script src="assets/lms.js" defer></script>
-<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}</style>
+<style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}.protected-stage{position:relative;overflow:hidden}.protected-watermark{position:absolute;inset:0;z-index:20;overflow:hidden;pointer-events:none;user-select:none}.protected-watermark span{position:absolute;max-width:80%;padding:.35rem .6rem;border-radius:.5rem;background:rgba(2,6,23,.48);color:rgba(255,255,255,.78);font-size:clamp(10px,1.3vw,16px);font-weight:800;letter-spacing:.025em;text-shadow:0 1px 4px #020617;white-space:normal;animation:em-watermark-drift 23s ease-in-out infinite alternate}@keyframes em-watermark-drift{0%{left:7%;top:9%}24%{left:58%;top:15%}49%{left:18%;top:73%}74%{left:60%;top:66%}100%{left:32%;top:42%}}#pdfViewerDialog{width:min(96vw,1100px);height:min(94vh,900px);max-width:none;max-height:none;padding:0;border:1px solid #3b4b67;border-radius:1rem;background:#0b1220;color:#e5e7eb}#pdfViewerDialog::backdrop{background:rgba(2,6,23,.86)}</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -21,16 +22,18 @@
 <body>
 <header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between gap-4"><a href="./" class="font-black text-xl">ENGLISHMATES</a><a href="./student-dashboard.html#purchasedCourses" class="text-sm text-violet-300">← Purchased courses</a></nav></header>
 <main class="max-w-7xl mx-auto px-4 py-7">
-  <section id="authPanel" class="panel rounded-2xl p-5 max-w-2xl mx-auto"><h1 class="text-2xl font-black">Sign in to continue learning</h1><p class="muted mt-2">Sign in to watch the free demo lesson. Enrolled students can open every lesson.</p><p id="authIdentity" class="text-sm mt-4">Not signed in</p><p id="authMessage" class="text-sm mt-2"></p><div class="grid md:grid-cols-2 gap-3 mt-3"><input id="authEmail" type="email" placeholder="Email address" class="field rounded-xl px-3 py-3"><input id="authPassword" type="password" placeholder="Password" class="field rounded-xl px-3 py-3"></div><div class="flex flex-wrap gap-2 mt-3"><button id="signInBtn" class="rounded-xl border border-white/10 px-4 py-2">Sign in</button><button id="signUpBtn" class="rounded-xl border border-white/10 px-4 py-2">Create account</button><button id="googleBtn" class="rounded-xl border border-white/10 px-4 py-2">Continue with Google</button><button id="signOutBtn" class="hidden rounded-xl border border-white/10 px-4 py-2">Sign out</button></div></section>
+  <section id="authPanel" class="panel rounded-2xl p-5 max-w-2xl mx-auto"><h1 class="text-2xl font-black">Sign in to continue learning</h1><p class="muted mt-2">Sign in to watch the free demo lesson. Enrolled students can open every lesson.</p><p id="authIdentity" class="text-sm mt-4">Not signed in</p><p id="authMessage" class="text-sm mt-2"></p><div class="grid md:grid-cols-2 gap-3 mt-3"><input id="authEmail" type="email" placeholder="Email address" class="field rounded-xl px-3 py-3"><input id="authPassword" type="password" placeholder="Password" class="field rounded-xl px-3 py-3"></div><div class="flex flex-wrap gap-2 mt-3"><button id="signInBtn" class="rounded-xl border border-white/10 px-4 py-2">Sign in</button><button id="signUpBtn" class="rounded-xl border border-white/10 px-4 py-2">Create account</button><button id="googleBtn" class="rounded-xl border border-white/10 px-4 py-2">Continue with Google</button><button id="signOutBtn" class="hidden rounded-xl border border-white/10 px-4 py-2">Sign out</button></div><section id="sessionHelp" class="hidden mt-4 rounded-xl border border-amber-300/30 bg-amber-500/[.06] p-4"><h2 class="font-bold text-amber-100">Learning access is active on other sign-in sessions</h2><p class="muted text-sm mt-1">Reset the other learning sessions for this account. This will sign those sessions out of protected lessons.</p><button id="resetOtherSessions" type="button" class="mt-3 rounded-lg border border-amber-200/40 px-4 py-2 text-sm font-bold text-amber-100">Reset my other learning sessions</button></section></section>
   <section id="learning" class="hidden mt-6">
     <div class="flex flex-wrap justify-between items-end gap-3"><div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Learning room</p><h1 id="courseTitle" class="text-3xl md:text-4xl font-black mt-2"></h1><p id="authIdentity2" class="muted text-sm mt-2"></p></div><button id="logoutBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Sign out</button></div>
+    <section id="recordedInstructorCard" class="hidden panel rounded-2xl p-5 md:p-6 mt-6" aria-label="Course instructor"><div class="flex flex-wrap items-center gap-4"><img id="recordedInstructorPhoto" class="hidden h-16 w-16 rounded-full object-cover border border-white/10" alt="Course instructor"><div id="recordedInstructorInitial" class="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-violet-500/20 text-2xl font-black text-violet-100" aria-hidden="true">E</div><div class="min-w-0 flex-1"><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Your teacher</p><h2 id="recordedInstructorName" class="mt-1 text-xl font-black"></h2><p id="recordedCourseDescription" class="muted mt-1 text-sm"></p></div><button id="recordedIntroButton" type="button" class="hidden rounded-xl border border-cyan-300/30 px-4 py-2.5 text-sm font-bold text-cyan-100">▶ Meet your teacher</button></div><div id="recordedIntroWrap" class="hidden mt-5 overflow-hidden rounded-xl bg-black"><iframe id="recordedIntroPlayer" class="block aspect-video w-full" title="Course instructor introduction" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p id="recordedIntroMessage" class="muted text-xs mt-2" role="status" aria-live="polite"></p></section>
     <div id="accessBanner" class="hidden rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/15 to-blue-500/10 p-5 mt-6 flex flex-wrap items-center justify-between gap-4"><div><p class="font-black text-lg" id="bannerTitle"></p><p class="muted text-sm mt-1" id="bannerText"></p></div><a id="bannerCta" class="btn rounded-xl px-5 py-3 font-bold text-white" href="#">Enroll to unlock</a></div>
-    <div class="grid lg:grid-cols-[320px_1fr] gap-5 mt-6">
+    <div id="recordedAccessBanner" class="hidden rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-500/15 to-blue-500/10 p-5 mt-5 flex flex-wrap items-center justify-between gap-4"><div><p class="font-black text-lg">Course access</p><p id="recordedAccessText" class="muted text-sm mt-1"></p></div><a class="btn rounded-xl px-5 py-3 font-bold text-white" href="#" data-course-enroll>View course &amp; enroll</a></div>
+    <section id="recordedCourseView" class="hidden mt-6" aria-label="Recorded course lessons"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Recorded course</p><h2 class="text-2xl font-black mt-1">Course videos &amp; practice PDFs</h2></div><p id="recordedLessonSummary" class="muted text-sm"></p></div><p id="recordedLearningMessage" class="text-sm mt-3" role="status" aria-live="polite"></p><div id="recordedLessonsList" class="grid gap-4 mt-4"></div><section id="recordedCourseFilesPanel" class="hidden panel rounded-2xl p-5 mt-5"><h3 class="text-lg font-black">Course workbooks &amp; downloads</h3><div id="recordedCourseFilesList" class="grid sm:grid-cols-2 gap-3 mt-3"></div></section></section>
+    <div id="standardLearningView" class="grid lg:grid-cols-[320px_1fr] gap-5 mt-6">
       <aside class="panel rounded-2xl p-4 h-fit"><h2 class="font-black text-lg">Course lessons</h2><div id="lessonMenu" class="space-y-4 mt-4"></div>
         <div id="filesPanel" class="hidden mt-6 border-t border-white/10 pt-4"><h3 class="font-black">Practice files</h3><p class="muted text-xs mt-1">Open and practise at your own pace.</p><div id="filesList" class="grid gap-2 mt-3"></div></div></aside>
       <section class="panel rounded-2xl overflow-hidden">
-        <div id="videoPlaceholder" class="aspect-video bg-black flex items-center justify-center p-6 text-center muted">Choose a lesson from the course outline.</div>
-        <iframe id="video" class="hidden w-full aspect-video bg-black" title="Englishmates course lesson" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <div id="videoStage" class="protected-stage"><div id="videoPlaceholder" class="aspect-video bg-black flex items-center justify-center p-6 text-center muted">Choose a lesson from the course outline.</div><iframe id="video" class="hidden w-full aspect-video bg-black" title="Englishmates course lesson" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><div id="videoWatermark" class="protected-watermark hidden" aria-hidden="true"><span data-watermark-label></span></div></div>
         <section id="lessonMaterialsPanel" class="hidden mx-5 md:mx-7 mt-5 rounded-xl border border-cyan-300/20 bg-cyan-500/[.04] p-4"><h3 class="font-bold text-cyan-100">PDFs / workbook for this lesson</h3><p class="muted text-xs mt-1">Open or download the practice files added for this video.</p><div id="lessonMaterialsList" class="grid gap-2 mt-3"></div></section>
         <div class="p-5 md:p-7"><div class="flex flex-wrap items-start justify-between gap-3"><div><p id="moduleName" class="text-sm text-violet-300"></p><h2 id="lessonTitle" class="text-2xl font-black mt-2">Select a lesson</h2><p id="lessonDescription" class="muted leading-7 mt-3"></p></div><button id="completeBtn" class="hidden btn rounded-xl px-4 py-3 font-bold">Mark complete</button></div><div class="flex flex-wrap justify-between gap-2 mt-5"><button id="previousBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">← Previous lesson</button><button id="nextBtn" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Next lesson →</button></div><p id="learningMessage" class="text-sm mt-4" role="status"></p><div class="grid md:grid-cols-2 gap-4 mt-5"><section id="notesPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Lesson notes</h3><p id="lessonNotes" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p></section><section id="assignmentPanel" class="hidden rounded-xl bg-white/[.03] p-4"><h3 class="font-bold">Practice / assignment</h3><p id="lessonAssignment" class="muted text-sm leading-6 mt-2 whitespace-pre-wrap"></p><a id="resourceLink" class="hidden text-violet-300 underline text-sm mt-3 inline-block" target="_blank" rel="noopener">Open lesson resource</a></section></div><p class="muted text-xs mt-5">Lessons are hosted on YouTube. Unlisted videos can still be shared by someone who has access to their link.</p></div>
       </section>
@@ -38,11 +41,46 @@
   </section>
   <p id="pageError" class="text-center text-rose-200 text-sm mt-5" role="status"></p>
 </main>
+<dialog id="pdfViewerDialog" aria-labelledby="pdfViewerTitle"><div class="flex h-full min-h-0 flex-col"><header class="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3"><h2 id="pdfViewerTitle" class="font-bold">Protected course PDF</h2><button id="closePdfViewer" type="button" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Close</button></header><div class="protected-stage relative min-h-0 flex-1"><iframe id="pdfViewerFrame" title="Course PDF viewer" class="h-full min-h-[55vh] w-full bg-white"></iframe><div id="pdfViewerWatermark" class="protected-watermark" aria-hidden="true"><span data-watermark-label></span></div></div><p class="shrink-0 px-4 py-2 text-xs text-slate-400">Watermark is a visible deterrent. Browser tools and external cameras can still capture content.</p></div></dialog>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const $ = id => document.getElementById(id);
   const courseId = new URLSearchParams(location.search).get('courseId') || '';
-  let modules = [], selected = null, enrolled = false;
+  let modules = [], selected = null, enrolled = false, currentCourse = null, watermark = null;
+  function watermarkText(value = watermark) {
+    if (!value) return '';
+    return ['ENGLISHMATES', value.name ? 'STUDENT: ' + value.name : '', value.studentId ? 'ID: ' + value.studentId : '', value.maskedPhone || '', value.sessionTag ? 'SESSION: ' + value.sessionTag : ''].filter(Boolean).join('  ·  ');
+  }
+  function refreshWatermarks(value) {
+    if (value) watermark = value;
+    const label = watermarkText();
+    document.querySelectorAll('[data-watermark-label]').forEach(node => { node.textContent = label; });
+    $('videoWatermark').classList.toggle('hidden', !label);
+    $('pdfViewerWatermark').classList.toggle('hidden', !label);
+    document.querySelectorAll('[data-recorded-watermark]').forEach(node => node.classList.toggle('hidden', !label));
+  }
+  function openProtectedPdf(url, title) {
+    if (!url) throw new Error('The protected PDF link is missing. Refresh and try again.');
+    $('pdfViewerTitle').textContent = title || 'Protected course PDF';
+    $('pdfViewerFrame').src = url;
+    refreshWatermarks();
+    if (!$('pdfViewerDialog').open) $('pdfViewerDialog').showModal();
+  }
+  $('closePdfViewer').addEventListener('click', () => $('pdfViewerDialog').close());
+  $('pdfViewerDialog').addEventListener('close', () => $('pdfViewerFrame').removeAttribute('src'));
+  $('resetOtherSessions').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true; button.textContent = 'Resetting…';
+    try {
+      const result = await LMS.api('reset-other-content-sessions', { courseId });
+      refreshWatermarks(result.watermark);
+      $('sessionHelp').classList.add('hidden');
+      $('pageError').textContent = 'Other learning sessions were reset. Reopening your course…';
+      await load();
+      $('pageError').textContent = '';
+    } catch (error) { $('pageError').textContent = error.message || 'Learning sessions could not be reset.'; }
+    finally { button.disabled = false; button.textContent = 'Reset my other learning sessions'; }
+  });
   function formatUploadDate(value) {
     if (!value) return 'Upload date not recorded';
     const date = new Date(value);
@@ -50,13 +88,145 @@ document.addEventListener('DOMContentLoaded', function () {
     return 'Uploaded ' + new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(date);
   }
   LMS.bindAuth();
+  function recordedPdfMarkup(module, lesson) {
+    if (lesson.locked) return '<p class="muted text-sm">Enroll to unlock this lesson and its PDFs.</p>';
+    const files = Array.isArray(lesson.pdfFiles) ? lesson.pdfFiles : [];
+    if (!files.length) return '<p class="muted text-sm">No PDF or workbook is attached to this video yet.</p>';
+    return '<div class="grid gap-2">' + files.map(file => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/40 p-3"><div class="min-w-0"><p class="font-bold text-sm">📄 ' + LMS.escape(file.name || 'Lesson PDF') + '</p><p class="muted text-xs mt-1">' + LMS.escape(formatUploadDate(file.uploadedAt)) + (Number(file.size) ? ' · ' + Math.max(1, Math.round(Number(file.size) / 1024)) + ' KB' : '') + '</p></div><div class="flex gap-2"><button type="button" data-recorded-file="open" data-module-id="' + LMS.escape(module.id) + '" data-lesson-id="' + LMS.escape(lesson.id) + '" data-file-id="' + LMS.escape(file.id) + '" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-recorded-file="download" data-module-id="' + LMS.escape(module.id) + '" data-lesson-id="' + LMS.escape(lesson.id) + '" data-file-id="' + LMS.escape(file.id) + '" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('') + '</div>';
+  }
+  function renderRecordedCourse(data) {
+    currentCourse = data.course || {};
+    $('standardLearningView').classList.add('hidden');
+    $('accessBanner').classList.add('hidden');
+    $('recordedInstructorCard').classList.remove('hidden');
+    $('recordedCourseView').classList.remove('hidden');
+    $('recordedAccessBanner').classList.toggle('hidden', enrolled);
+    $('recordedAccessText').textContent = modules.some(module => module.lessons.some(lesson => lesson.preview && lesson.hasVideo))
+      ? 'Preview the open videos. Enroll to unlock all course videos and their practice PDFs.'
+      : 'Enroll to unlock all course videos and their practice PDFs.';
+    document.querySelectorAll('[data-course-enroll]').forEach(link => { link.href = './course-details.html?id=' + encodeURIComponent(courseId); });
+    $('recordedInstructorName').textContent = currentCourse.instructorName || 'Englishmates';
+    $('recordedCourseDescription').textContent = currentCourse.shortDescription || currentCourse.description || currentCourse.title || '';
+    const photo = String(currentCourse.instructorPhoto || '').trim();
+    const photoAllowed = /^https:\/\//i.test(photo) || /^\/(?!\/)/.test(photo);
+    $('recordedInstructorPhoto').onerror = () => { $('recordedInstructorPhoto').classList.add('hidden'); $('recordedInstructorInitial').classList.remove('hidden'); };
+    if (photo && photoAllowed) {
+      $('recordedInstructorPhoto').src = photo;
+      $('recordedInstructorPhoto').alt = currentCourse.instructorName ? currentCourse.instructorName + ' — course instructor' : 'Course instructor';
+      $('recordedInstructorPhoto').classList.remove('hidden');
+      $('recordedInstructorInitial').classList.add('hidden');
+    } else {
+      $('recordedInstructorPhoto').removeAttribute('src');
+      $('recordedInstructorPhoto').classList.add('hidden');
+      $('recordedInstructorInitial').classList.remove('hidden');
+      $('recordedInstructorInitial').textContent = String(currentCourse.instructorName || 'E').trim().charAt(0).toUpperCase() || 'E';
+    }
+    const introButton = $('recordedIntroButton');
+    introButton.classList.toggle('hidden', !currentCourse.hasInstructorVideo);
+    $('recordedIntroWrap').classList.add('hidden');
+    $('recordedIntroPlayer').removeAttribute('src');
+    $('recordedIntroMessage').textContent = '';
+    $('recordedLessonSummary').textContent = '';
+    $('recordedLearningMessage').textContent = '';
+    const lessons = modules.flatMap(module => module.lessons.filter(lesson => lesson.hasVideo).map(lesson => ({ module, lesson })));
+    const videoCount = lessons.length;
+    $('recordedLessonSummary').textContent = videoCount + (videoCount === 1 ? ' video' : ' videos') + (enrolled ? '' : ' · previews available');
+    $('recordedLessonsList').innerHTML = lessons.length ? lessons.map(({ module, lesson }, index) => {
+      const status = lesson.completed ? '<span class="text-emerald-300 font-bold">✓ Completed</span>' : lesson.locked ? '<span class="text-amber-200">🔒 Locked</span>' : lesson.preview && !enrolled ? '<span class="text-emerald-300 font-bold">Free preview</span>' : '<span class="text-cyan-100">' + (lesson.durationMinutes ? LMS.escape(lesson.durationMinutes) + ' min' : 'Ready to watch') + '</span>';
+      const date = lesson.hasVideo ? '<span>' + LMS.escape(formatUploadDate(lesson.videoUploadedAt)) + '</span>' : '';
+      const player = lesson.locked
+        ? '<div class="rounded-xl border border-white/10 bg-slate-950/50 p-5 text-center"><p class="font-bold">This video is part of the full course.</p><a class="btn inline-flex rounded-lg px-4 py-2.5 font-bold text-white mt-3" href="./course-details.html?id=' + encodeURIComponent(courseId) + '">View course &amp; enroll</a></div>'
+        : '<div data-recorded-player-wrap class="protected-stage hidden overflow-hidden rounded-xl bg-black"><iframe data-recorded-frame class="block aspect-video w-full" title="' + LMS.escape(lesson.title || 'Course video') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe><div data-recorded-watermark class="protected-watermark hidden" aria-hidden="true"><span data-watermark-label></span></div></div><button type="button" data-recorded-play data-module-id="' + LMS.escape(module.id) + '" data-lesson-id="' + LMS.escape(lesson.id) + '" class="btn rounded-xl px-4 py-3 font-bold text-white">▶ Play video</button>';
+      const complete = enrolled && lesson.hasVideo && !lesson.locked ? '<button type="button" data-recorded-complete data-lesson-id="' + LMS.escape(lesson.id) + '" class="rounded-xl border border-emerald-300/30 px-3 py-2 text-xs font-bold text-emerald-100" ' + (lesson.completed ? 'disabled' : '') + '>' + (lesson.completed ? 'Completed ✓' : 'Mark complete') + '</button>' : '';
+      return '<article data-recorded-card class="panel rounded-2xl p-4 md:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0"><p class="text-xs uppercase tracking-widest text-violet-200 font-bold">Video ' + (index + 1) + (lesson.dayNumber ? ' · Day ' + LMS.escape(lesson.dayNumber) : '') + '</p><h3 class="text-xl font-black mt-1">' + LMS.escape(lesson.title || 'Course lesson') + '</h3><p class="muted text-sm mt-2 flex flex-wrap gap-x-3 gap-y-1">' + status + date + '</p></div>' + complete + '</div>' + (lesson.description ? '<p class="muted text-sm leading-6 mt-3">' + LMS.escape(lesson.description) + '</p>' : '') + '<div class="mt-4">' + player + '</div><p data-recorded-status class="text-sm mt-3" role="status" aria-live="polite"></p><section class="mt-4 border-t border-white/10 pt-4"><h4 class="text-sm font-black text-cyan-100 mb-2">PDFs &amp; workbooks for this video</h4>' + recordedPdfMarkup(module, lesson) + '</section></article>';
+    }).join('') : '<p class="panel rounded-2xl p-5 muted">No course videos have been published yet.</p>';
+    refreshWatermarks();
+  }
+  $('recordedInstructorCard').addEventListener('click', async event => {
+    if (!event.target.closest('#recordedIntroButton')) return;
+    const button = $('recordedIntroButton'), message = $('recordedIntroMessage');
+    if (!currentCourse || !currentCourse.hasInstructorVideo) return;
+    button.disabled = true; message.textContent = 'Preparing the teacher introduction…';
+    try {
+      const result = await LMS.api('course-instructor-playback', { courseId });
+      document.querySelectorAll('[data-recorded-player-wrap]').forEach(wrap => { wrap.classList.add('hidden'); const frame = wrap.querySelector('iframe'); if (frame) frame.removeAttribute('src'); });
+      $('recordedIntroPlayer').src = result.playbackUrl;
+      $('recordedIntroWrap').classList.remove('hidden');
+      message.textContent = '';
+    } catch (error) { message.textContent = error.message || 'The teacher introduction could not be opened.'; }
+    finally { button.disabled = false; }
+  });
+  $('recordedLessonsList').addEventListener('click', async event => {
+    const playButton = event.target.closest('[data-recorded-play]');
+    const fileButton = event.target.closest('[data-recorded-file]');
+    const completeButton = event.target.closest('[data-recorded-complete]');
+    if (playButton) {
+      const card = playButton.closest('[data-recorded-card]');
+      const module = modules.find(item => item.id === playButton.dataset.moduleId);
+      const lesson = module && module.lessons.find(item => item.id === playButton.dataset.lessonId);
+      if (!card || !module || !lesson || lesson.locked) return;
+      const status = card.querySelector('[data-recorded-status]');
+      const originalLabel = playButton.textContent;
+      playButton.disabled = true; playButton.textContent = 'Loading video…'; status.textContent = 'Preparing secure playback…';
+      try {
+        const result = await LMS.api('lesson-playback', { courseId, moduleId: module.id, lessonId: lesson.id });
+        refreshWatermarks(result.watermark);
+        document.querySelectorAll('[data-recorded-player-wrap]').forEach(wrap => { wrap.classList.add('hidden'); const frame = wrap.querySelector('iframe'); if (frame) frame.removeAttribute('src'); });
+        $('recordedIntroPlayer').removeAttribute('src'); $('recordedIntroWrap').classList.add('hidden');
+        const wrap = card.querySelector('[data-recorded-player-wrap]'), frame = wrap && wrap.querySelector('iframe');
+        if (!wrap || !frame) throw new Error('The video player could not be opened.');
+        frame.src = result.playbackUrl; wrap.classList.remove('hidden'); status.textContent = '';
+        if (enrolled) LMS.api('track-lesson', { courseId, lessonId: lesson.id }).catch(error => { status.textContent = error.message; });
+      } catch (error) { status.textContent = error.message || 'Secure video playback could not start. Please try again.'; }
+      finally { playButton.disabled = false; playButton.textContent = originalLabel; }
+      return;
+    }
+    if (fileButton) {
+      const popup = fileButton.dataset.recordedFile === 'download' ? window.open('about:blank', '_blank') : null;
+      fileButton.disabled = true;
+      const card = fileButton.closest('[data-recorded-card]');
+      const status = card && card.querySelector('[data-recorded-status]');
+      try {
+        const result = await LMS.api('lesson-materials', { courseId, moduleId: fileButton.dataset.moduleId, lessonId: fileButton.dataset.lessonId });
+        const file = (result.files || []).find(item => item.id === fileButton.dataset.fileId);
+        if (!file) throw new Error('This PDF is no longer available. Refresh the course and try again.');
+        if (fileButton.dataset.recordedFile === 'download') {
+          const url = file.downloadUrl || file.url;
+          if (popup) popup.location = url; else location.href = url;
+        } else openProtectedPdf(file.url, file.name || 'Lesson PDF');
+      } catch (error) { if (popup) popup.close(); if (status) status.textContent = error.message || 'The PDF could not be opened.'; }
+      finally { fileButton.disabled = false; }
+      return;
+    }
+    if (completeButton) {
+      completeButton.disabled = true;
+      const card = completeButton.closest('[data-recorded-card]'), status = card && card.querySelector('[data-recorded-status]');
+      try {
+        await LMS.api('mark-progress', { courseId, lessonId: completeButton.dataset.lessonId });
+        const match = modules.flatMap(module => module.lessons).find(lesson => lesson.id === completeButton.dataset.lessonId);
+        if (match) match.completed = true;
+        completeButton.textContent = 'Completed ✓';
+        if (status) status.textContent = 'Progress saved.';
+      } catch (error) { completeButton.disabled = false; if (status) status.textContent = error.message || 'Progress could not be saved.'; }
+    }
+  });
   async function load() {
     if (!courseId) throw new Error('Course is missing from this link.');
     const data = await LMS.api('lesson-list', { courseId });
     modules = data.modules || [];
+    currentCourse = data.course || {};
+    refreshWatermarks(data.watermark);
     $('courseTitle').textContent = data.course.title;
     $('authIdentity2').textContent = LMS.auth.currentUser.email;
     enrolled = !!data.enrolled;
+    $('authPanel').classList.add('hidden'); $('learning').classList.remove('hidden');
+    if (currentCourse.courseMode === 'recorded') {
+      renderRecordedCourse(data);
+      await loadFiles();
+      return;
+    }
+    $('recordedInstructorCard').classList.add('hidden'); $('recordedCourseView').classList.add('hidden'); $('recordedAccessBanner').classList.add('hidden');
+    $('standardLearningView').classList.remove('hidden');
     let number = 0;
     $('lessonMenu').innerHTML = modules.map(m =>
       '<section><h3 class="text-xs uppercase tracking-widest text-slate-400 font-bold">' + LMS.escape(m.title) + '</h3><div class="space-y-2 mt-2">' +
@@ -91,8 +261,35 @@ document.addEventListener('DOMContentLoaded', function () {
     if (first) selectLesson(first.module, first.lesson);
   }
   const fileLabels = { workbook: ['📘', 'Workbook'], pdf: ['📄', 'PDF file'], vocabulary: ['🧠', 'Vocabulary pack'] };
+  function courseFileCards(rows) {
+    return rows.map(({ kind, file, index }) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">' + (fileLabels[kind] || ['📎', 'Course file'])[0] + ' ' + (fileLabels[kind] || ['📎', 'Course file'])[1] + '</p><p class="block text-xs font-normal opacity-80 truncate mt-1">' + LMS.escape(file.name || 'Course attachment') + '</p><p class="muted text-xs mt-1">' + LMS.escape(formatUploadDate(file.uploadedAt)) + '</p></div><div class="flex gap-2"><button type="button" data-file-kind="' + LMS.escape(kind) + '" data-file-index="' + index + '" data-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-file-kind="' + LMS.escape(kind) + '" data-file-index="' + index + '" data-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
+  }
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('#filesList [data-file-kind], #recordedCourseFilesList [data-file-kind]');
+    if (!button) return;
+    const popup = button.dataset.fileMode === 'download' ? window.open('about:blank', '_blank') : null;
+    button.disabled = true;
+    try {
+      const fresh = await LMS.api('course-materials', { courseId });
+      refreshWatermarks(fresh.watermark);
+      const value = fresh.files?.[button.dataset.fileKind];
+      const files = Array.isArray(value) ? value : value ? [value] : [];
+      const file = files[Number(button.dataset.fileIndex)];
+      if (!file) throw new Error('File not available. Refresh and try again.');
+      if (button.dataset.fileMode === 'download') {
+        const url = file.downloadUrl || file.url;
+        if (popup) popup.location = url; else location.href = url;
+      } else openProtectedPdf(file.url, file.name || 'Course PDF');
+    } catch (error) {
+      if (popup) popup.close();
+      const message = $('recordedCourseFilesPanel').contains(button) ? $('recordedLearningMessage') : $('learningMessage');
+      message.textContent = error.message || 'The course file could not be opened.';
+      if (window.EMUI) EMUI.toast(message.textContent, 'error');
+    } finally { button.disabled = false; }
+  });
   async function loadFiles() {
     $('filesPanel').classList.add('hidden'); $('filesList').innerHTML = '';
+    $('recordedCourseFilesPanel').classList.add('hidden'); $('recordedCourseFilesList').innerHTML = '';
     if (!enrolled) return;
     try {
       const result = await LMS.api('course-materials', { courseId });
@@ -101,24 +298,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return files.map((file, index) => ({ kind, file, index }));
       });
       if (!rows.length) return;
-      $('filesList').innerHTML = rows.map(({ kind, file, index }) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">' + fileLabels[kind][0] + ' ' + fileLabels[kind][1] + '</p><p class="block text-xs font-normal opacity-80 truncate mt-1">' + LMS.escape(file.name || 'Course attachment') + '</p><p class="muted text-xs mt-1">' + LMS.escape(formatUploadDate(file.uploadedAt)) + '</p></div><div class="flex gap-2"><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-file-kind="' + kind + '" data-file-index="' + index + '" data-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
+      const cards = courseFileCards(rows);
+      $('filesList').innerHTML = cards;
       $('filesPanel').classList.remove('hidden');
-      $('filesList').querySelectorAll('[data-file-kind]').forEach(btn => btn.addEventListener('click', async () => {
-        const win = btn.dataset.fileMode === 'open' ? window.open('about:blank', '_blank') : null;
-        btn.disabled = true;
-        try {
-          const fresh = await LMS.api('course-materials', { courseId });
-          const value = fresh.files?.[btn.dataset.fileKind];
-          const files = Array.isArray(value) ? value : value ? [value] : [];
-          const file = files[Number(btn.dataset.fileIndex)];
-          if (!file) throw new Error('File not available. Refresh and try again.');
-          const url = btn.dataset.fileMode === 'download' ? (file.downloadUrl || file.url) : file.url;
-          if (btn.dataset.fileMode === 'open' && win) win.location = url;
-          else location.href = url;
-        }
-        catch (e) { if (win) win.close(); $('learningMessage').textContent = e.message; EMUI.toast(e.message, 'error'); }
-        finally { btn.disabled = false; }
-      }));
+      $('recordedCourseFilesList').innerHTML = cards;
+      $('recordedCourseFilesPanel').classList.remove('hidden');
     } catch (_) { /* practice files are optional */ }
   }
   async function loadLessonMaterials(module, lesson) {
@@ -127,20 +311,24 @@ document.addEventListener('DOMContentLoaded', function () {
     if (lesson.locked || !lesson.hasPdfMaterials) return;
     try {
       const result = await LMS.api('lesson-materials', { courseId, moduleId: module.id, lessonId: lesson.id });
+      refreshWatermarks(result.watermark);
       if (!selected || selected.module.id !== module.id || selected.lesson.id !== lesson.id) return;
       const files = Array.isArray(result.files) ? result.files : [];
       if (!files.length) return;
       list.innerHTML = files.map((file, index) => '<article class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="min-w-0"><p class="font-bold text-sm">📄 ' + LMS.escape(file.name || 'Lesson workbook.pdf') + '</p><p class="muted text-xs mt-1">Lesson resource · ' + (Number(file.size) ? Math.max(1, Math.round(Number(file.size) / 1024)) + ' KB' : 'PDF') + '</p></div><div class="flex gap-2"><button type="button" data-lesson-file-index="' + index + '" data-lesson-file-mode="open" class="btn rounded-lg px-3 py-2 text-xs font-bold text-white">Open</button><button type="button" data-lesson-file-index="' + index + '" data-lesson-file-mode="download" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Download</button></div></article>').join('');
       panel.classList.remove('hidden');
       list.querySelectorAll('[data-lesson-file-index]').forEach(button => button.addEventListener('click', async () => {
-        const popup = button.dataset.lessonFileMode === 'open' ? window.open('about:blank', '_blank') : null;
+        const popup = button.dataset.lessonFileMode === 'download' ? window.open('about:blank', '_blank') : null;
         button.disabled = true;
         try {
           const fresh = await LMS.api('lesson-materials', { courseId, moduleId: module.id, lessonId: lesson.id });
+          refreshWatermarks(fresh.watermark);
           const file = (fresh.files || [])[Number(button.dataset.lessonFileIndex)];
           if (!file) throw new Error('This lesson file is no longer available. Refresh the lesson.');
-          const url = button.dataset.lessonFileMode === 'download' ? (file.downloadUrl || file.url) : file.url;
-          if (button.dataset.lessonFileMode === 'open' && popup) popup.location = url; else location.href = url;
+          if (button.dataset.lessonFileMode === 'download') {
+            const url = file.downloadUrl || file.url;
+            if (popup) popup.location = url; else location.href = url;
+          } else openProtectedPdf(file.url, file.name || 'Lesson PDF');
         } catch (error) { if (popup) popup.close(); $('learningMessage').textContent = error.message; EMUI.toast(error.message, 'error'); }
         finally { button.disabled = false; }
       }));
@@ -165,7 +353,8 @@ document.addEventListener('DOMContentLoaded', function () {
     $('moduleName').textContent = lesson.dayNumber && !/^day\s*0*\d+(?:\s|$)/i.test(module.title) ? 'Day ' + lesson.dayNumber + ' · ' + module.title : module.title;
     $('lessonTitle').textContent = lesson.title;
     $('lessonDescription').textContent = lesson.description || '';
-    $('lessonUploadDate').textContent = lesson.hasVideo ? formatUploadDate(lesson.videoUploadedAt) : '';
+    const uploadDate = $('lessonUploadDate');
+    if (uploadDate) uploadDate.textContent = lesson.hasVideo ? formatUploadDate(lesson.videoUploadedAt) : '';
     $('learningMessage').textContent = '';
     $('completeBtn').classList.add('hidden');
     $('video').removeAttribute('src');
@@ -183,6 +372,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('videoPlaceholder').textContent = 'Preparing secure playback…';
     try {
       const result = await LMS.api('lesson-playback', { courseId, moduleId: module.id, lessonId: lesson.id });
+      refreshWatermarks(result.watermark);
       if (!selected || selected.module.id !== module.id || selected.lesson.id !== lesson.id) return;
       $('video').src = result.playbackUrl;
       $('video').setAttribute('referrerpolicy', 'strict-origin');
@@ -214,8 +404,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const user = event.detail.user;
     $('learning').classList.add('hidden');
     $('authPanel').classList.remove('hidden');
+    $('sessionHelp').classList.add('hidden');
     if (user && event.detail.verified) {
-      try { await load(); } catch (e) { $('pageError').textContent = e.message; $('authPanel').classList.remove('hidden'); }
+      try { await load(); $('pageError').textContent = ''; } catch (e) {
+        $('pageError').textContent = e.message;
+        $('authPanel').classList.remove('hidden');
+        $('sessionHelp').classList.toggle('hidden', !String(e.message || '').includes('Learning access is active on another sign-in session'));
+      }
     }
   });
 });

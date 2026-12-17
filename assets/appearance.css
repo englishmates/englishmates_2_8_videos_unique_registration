@@ -1,0 +1,193 @@
+/* Shared appearance preference. The accent theme remains independently controlled by the site. */
+html[data-em-color-scheme="light"] {
+  color-scheme: light;
+  --em-page: #f4f7fc;
+  --em-surface: #ffffff;
+  --em-surface-muted: #edf2fa;
+  --em-ink: #172033;
+  --em-muted-ink: #526176;
+  --em-line: #d5dfed;
+  --em-link: #4f46e5;
+}
+
+html[data-em-color-scheme="light"] body {
+  color: var(--em-ink) !important;
+  background: radial-gradient(ellipse at 8% 0%, rgba(99, 102, 241, .10), transparent 38%),
+              radial-gradient(ellipse at 100% 80%, rgba(34, 211, 238, .08), transparent 34%),
+              var(--em-page) !important;
+}
+
+html[data-em-color-scheme="light"] [class*="bg-slate-950"],
+html[data-em-color-scheme="light"] [class*="bg-slate-900"],
+html[data-em-color-scheme="light"] [class*="bg-slate-800"],
+html[data-em-color-scheme="light"] [class*="bg-gray-950"],
+html[data-em-color-scheme="light"] [class*="bg-gray-900"] {
+  background-color: var(--em-surface) !important;
+}
+
+html[data-em-color-scheme="light"] .glass,
+html[data-em-color-scheme="light"] .card,
+html[data-em-color-scheme="light"] .panel,
+html[data-em-color-scheme="light"] .tier-card,
+html[data-em-color-scheme="light"] dialog,
+html[data-em-color-scheme="light"] .community-tabs,
+html[data-em-color-scheme="light"] .em-live-card {
+  color: var(--em-ink);
+  background-color: var(--em-surface) !important;
+  border-color: var(--em-line) !important;
+  box-shadow: 0 14px 38px rgba(31, 48, 79, .08);
+}
+
+html[data-em-color-scheme="light"] .glass {
+  background: rgba(255, 255, 255, .92) !important;
+  backdrop-filter: blur(18px);
+}
+
+html[data-em-color-scheme="light"] [class*="border-white/"],
+html[data-em-color-scheme="light"] [class*="border-slate-700"],
+html[data-em-color-scheme="light"] [class*="border-slate-800"],
+html[data-em-color-scheme="light"] [class*="border-gray-700"] {
+  border-color: var(--em-line) !important;
+}
+
+html[data-em-color-scheme="light"] .text-white,
+html[data-em-color-scheme="light"] [class~="text-slate-100"],
+html[data-em-color-scheme="light"] [class~="text-slate-200"],
+html[data-em-color-scheme="light"] [class~="text-slate-300"],
+html[data-em-color-scheme="light"] [class~="text-slate-400"],
+html[data-em-color-scheme="light"] [class~="text-slate-500"],
+html[data-em-color-scheme="light"] [class~="text-gray-100"],
+html[data-em-color-scheme="light"] [class~="text-gray-200"],
+html[data-em-color-scheme="light"] [class~="text-gray-300"],
+html[data-em-color-scheme="light"] [class~="text-gray-400"],
+html[data-em-color-scheme="light"] [class~="text-violet-200"],
+html[data-em-color-scheme="light"] [class~="text-violet-300"],
+html[data-em-color-scheme="light"] [class~="text-cyan-200"],
+html[data-em-color-scheme="light"] [class~="text-teal-200"],
+html[data-em-color-scheme="light"] [class~="text-emerald-200"] {
+  color: var(--em-ink) !important;
+}
+
+html[data-em-color-scheme="light"] .muted,
+html[data-em-color-scheme="light"] [class~="text-slate-500"],
+html[data-em-color-scheme="light"] [class~="text-gray-500"] {
+  color: var(--em-muted-ink) !important;
+}
+
+html[data-em-color-scheme="light"] a:not([class*="bg-gradient"]):not(.btn-coral):not(.btn-primary) {
+  text-decoration-color: currentColor;
+}
+
+html[data-em-color-scheme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-em-color-scheme="light"] select,
+html[data-em-color-scheme="light"] textarea,
+html[data-em-color-scheme="light"] .field {
+  color: #172033 !important;
+  background-color: #fff !important;
+  border-color: #bcc9dc !important;
+  color-scheme: light;
+}
+
+html[data-em-color-scheme="light"] input::placeholder,
+html[data-em-color-scheme="light"] textarea::placeholder {
+  color: #65758b !important;
+  opacity: 1;
+}
+
+html[data-em-color-scheme="light"] button[class*="bg-gradient"],
+html[data-em-color-scheme="light"] a[class*="bg-gradient"],
+html[data-em-color-scheme="light"] .btn-primary,
+html[data-em-color-scheme="light"] .btn-coral,
+html[data-em-color-scheme="light"] .admin-tab[aria-selected="true"],
+html[data-em-color-scheme="light"] .em-appearance-options [aria-pressed="true"] {
+  color: #fff !important;
+}
+
+html[data-em-color-scheme="light"] .em-shine-pill {
+  color: #075985;
+  background: #e0f2fe;
+  box-shadow: none;
+}
+
+html[data-em-color-scheme="light"] .em-stat-value {
+  color: #172033;
+  text-shadow: none;
+}
+
+.em-appearance-picker {
+  position: relative;
+  z-index: 80;
+  flex: none;
+  color: #f8fafc;
+  font: 600 13px/1.2 Inter, system-ui, sans-serif;
+}
+
+.em-appearance-picker > summary {
+  min-width: 42px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid rgba(148, 163, 184, .42);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, .84);
+  color: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.em-appearance-picker > summary::-webkit-details-marker { display: none; }
+.em-appearance-picker > summary::marker { content: ""; }
+.em-appearance-picker > summary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.em-appearance-picker > summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.em-appearance-picker > summary:focus-visible,
+.em-appearance-options button:focus-visible { outline: 3px solid #22d3ee; outline-offset: 3px; }
+
+.em-appearance-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 156px;
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  background: #0b1221;
+  color: #f8fafc;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, .3);
+}
+
+.em-appearance-options button {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.em-appearance-options button:hover,
+.em-appearance-options button[aria-pressed="true"] { background: #4338ca; color: #fff; }
+.em-appearance-floating { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; }
+
+html[data-em-color-scheme="light"] .em-appearance-picker { color: #172033; }
+html[data-em-color-scheme="light"] .em-appearance-picker > summary { border-color: #cbd5e1; background: rgba(255, 255, 255, .94); }
+html[data-em-color-scheme="light"] .em-appearance-options { border-color: #cbd5e1; background: #fff; color: #172033; }
+html[data-em-color-scheme="light"] .em-appearance-options button:hover,
+html[data-em-color-scheme="light"] .em-appearance-options button[aria-pressed="true"] { background: #4f46e5; color: #fff; }
+
+@media (max-width: 480px) {
+  header.glass > nav { gap: 8px; }
+  header.glass > nav > a:first-child img { width: clamp(132px, 45vw, 168px) !important; }
+  .em-appearance-picker > summary { width: 40px; padding: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .em-appearance-picker *, .em-appearance-picker *::before, .em-appearance-picker *::after { transition: none !important; }
+}

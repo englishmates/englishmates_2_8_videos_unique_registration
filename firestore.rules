@@ -83,6 +83,16 @@ service cloud.firestore {
     match /paymentsPreview/{paymentId} { allow read, write: if false; }
     match /studentProgress/{progressId} { allow read, write: if false; }
     match /studentProgressPreview/{progressId} { allow read, write: if false; }
+    match /lmsContentSessions/{sessionId} { allow read, write: if false; }
+    match /lmsContentSessionsPreview/{sessionId} { allow read, write: if false; }
+    match /lmsContentSessionRegistry/{uid} { allow read, write: if false; }
+    match /lmsContentSessionRegistryPreview/{uid} { allow read, write: if false; }
+    match /lmsContentRateLimits/{limitId} { allow read, write: if false; }
+    match /lmsContentRateLimitsPreview/{limitId} { allow read, write: if false; }
+    match /contentSecurityEvents/{eventId} { allow read, write: if false; }
+    match /contentSecurityEventsPreview/{eventId} { allow read, write: if false; }
+    match /contentSecuritySettings/{documentId} { allow read, write: if false; }
+    match /contentSecuritySettingsPreview/{documentId} { allow read, write: if false; }
     match /adminLogs/{logId} { allow read, write: if false; }
     match /adminLogsPreview/{logId} { allow read, write: if false; }
     match /courseReviews/{reviewId} { allow read, write: if false; }

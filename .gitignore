@@ -1,2 +1,8 @@
 *.mp4
 node_modules/
+/.codex-security-backup-*/
+/.codex-security-backup-*.zip
+/.release-worktree-*/
+/Englishmates-predeploy-backup-*.zip
+/.env
+/.env.*

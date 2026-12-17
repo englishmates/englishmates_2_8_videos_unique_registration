@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
   <title>Englishmates Institute Ratangarh | Spoken English & AI Academy</title>
   <meta name="description" content="Explore recorded, online and offline English courses at Englishmates Institute, Ratangarh. Compare course details and enroll securely online.">
   <meta name="keywords" content="spoken English classes Ratangarh, English speaking course Ratangarh, AI classes Ratangarh, ChatGPT course Ratangarh, public speaking Ratangarh">
@@ -291,6 +292,7 @@
             <input name="email" required type="email" placeholder="Email address" class="rounded-xl bg-black/20 border border-white/10 p-3 text-white sm:col-span-2">
             <button id="sendBookingRequest" class="btn-primary rounded-xl p-3 text-white font-bold sm:col-span-2">Continue to secure payment</button>
             <button id="retryBookingVerification" type="button" class="hidden rounded-xl border border-amber-300/30 p-3 text-amber-200 font-bold sm:col-span-2">Retry payment verification</button>
+            <p class="text-xs text-slate-400 sm:col-span-2">Razorpay checkout opens with UPI selected. On a phone, choose your UPI app; on a computer, scan the checkout QR code. Enter your UPI PIN only in your payment app.</p>
             <p id="bookingFormMessage" role="status" class="text-sm sm:col-span-2"></p>
           </form>
         </div>
@@ -953,17 +955,19 @@
     bookingForm.addEventListener('submit',async e=>{
       e.preventDefault();const btn=$('#sendBookingRequest');btn.disabled=true;$('#bookingFormMessage').textContent='Preparing secure checkout…';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-violet-200';
       const payload=Object.fromEntries(new FormData(bookingForm).entries());
+      let pendingOrder=null;
       try{
         if(!(auth&&auth.currentUser&&auth.currentUser.emailVerified))throw new Error('Please sign in with a verified email first.');
-        const order=await bookingPaymentRequest({action:'create-payment-order',...payload});await loadRazorpay();
+        const order=await bookingPaymentRequest({action:'create-payment-order',...payload});pendingOrder=order;await loadRazorpay();
         const abandon=()=>bookingPaymentRequest({action:'abandon-payment',orderId:order.orderId}).catch(()=>{});let checkoutPaymentCallback=false;
-        const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Englishmates',description:order.sessionCount+' × 30-minute '+(order.sessionCount===1?'class':'weekly classes')+' with '+order.tutorName,order_id:order.orderId,prefill:{email:order.email||auth.currentUser.email},theme:{color:'#7047df'},handler:async payment=>{
+        const phone=String(payload.phone||'').replace(/\D/g,'').slice(-10);
+        const checkout=new window.Razorpay({key:order.keyId,amount:order.amount,currency:order.currency,name:'Englishmates',description:order.sessionCount+' × 30-minute '+(order.sessionCount===1?'class':'weekly classes')+' with '+order.tutorName,order_id:order.orderId,prefill:{name:payload.studentName||'',email:order.email||auth.currentUser.email,contact:phone?'+91'+phone:'',method:'upi'},theme:{color:'#7047df'},handler:async payment=>{
           checkoutPaymentCallback=true;
           pendingTutorPayment=payment;await verifyTutorBookingPayment(payment);
         },modal:{ondismiss:async()=>{if(checkoutPaymentCallback)return;await abandon();$('#bookingFormMessage').textContent='Checkout closed. No tutor request was sent.';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-slate-300';btn.disabled=false;await loadPublicTutors();}}});
         checkout.on('payment.failed',async response=>{checkoutPaymentCallback=true;pendingTutorPayment=null;$('#retryBookingVerification').classList.add('hidden');await abandon();$('#bookingFormMessage').textContent=(response.error?.description||'Payment did not complete.')+' No tutor request was sent.';$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';btn.disabled=false;await loadPublicTutors();});
-        checkout.open();
-      }catch(err){$('#bookingFormMessage').textContent=err.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';btn.disabled=false;await loadPublicTutors();}
+        checkout.open();pendingOrder=null;
+      }catch(err){if(pendingOrder?.orderId)await bookingPaymentRequest({action:'abandon-payment',orderId:pendingOrder.orderId}).catch(()=>{});$('#bookingFormMessage').textContent=err.message;$('#bookingFormMessage').className='text-sm sm:col-span-2 text-rose-300';btn.disabled=false;await loadPublicTutors();}
     });
     // ---- Student account (required for class requests) ----
     const studentMsg=(t,bad)=>{const m=$('#studentAuthMsg');m.textContent=t||'';m.className='text-sm mt-3 '+(bad?'text-rose-300':'text-emerald-300');};

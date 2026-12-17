@@ -4,6 +4,7 @@ const admin = require('firebase-admin');
 const crypto = require('crypto');
 const cors = require('../lib/cors');
 const googlePlay = require('../lib/google-play-billing');
+const contentSecurity = require('../lib/content-security');
 
 function db() {
   if (!admin.apps.length) {
@@ -356,6 +357,9 @@ function publicCourse(id, c, source) {
     enrollmentDeadline: clean(c.enrollmentDeadline, 24),
     instructorName: clean(c.instructorName || c.instructor || 'Englishmates', 100),
     instructorPhoto: clean(c.instructorPhoto, 500),
+    hasInstructorVideo: /^[a-f0-9]{24,64}$/i.test(clean(c.instructorVideoUid, 80)),
+    instructorVideoWidth: Math.max(0, Math.min(7680, Number(c.instructorVideoWidth || 0))),
+    instructorVideoHeight: Math.max(0, Math.min(7680, Number(c.instructorVideoHeight || 0))),
     thumbnailUrl: clean(c.thumbnailUrl || c.bannerUrl, 700),
     pricePaise: parseMoneyPaise(c),
     originalPricePaise: Number.isFinite(Number(c.originalPricePaise)) ? Number(c.originalPricePaise) : null,
@@ -461,7 +465,14 @@ async function getContent(courseId, includeUnpublished = false) {
           resourceUrl: clean(lesson.resourceUrl, 700),
           assignment: clean(lesson.assignment, 1600),
           hasVideo: Boolean(lesson.videoUid || lesson.youtubeId),
+          videoUploadedAt: timestampValue(lesson.videoUploadedAt || lesson.createdAt),
           hasPdfMaterials: Array.isArray(lesson.pdfMaterials) && lesson.pdfMaterials.length > 0,
+          pdfFiles: materialEntries(lesson.pdfMaterials).slice(0, 25).map(file => ({
+            id: crypto.createHash('sha256').update(clean(file.path, 500)).digest('hex').slice(0, 24),
+            name: clean(file.name, 140) || 'Lesson workbook.pdf',
+            size: Math.max(0, Number(file.size) || 0),
+            uploadedAt: materialUploadDate(file)
+          })),
           durationMinutes: Number(lesson.durationMinutes || 0),
           dayNumber: Math.max(0, Math.min(30, Number(lesson.dayNumber || 0))),
           order: Number(lesson.order || 0),
@@ -532,6 +543,129 @@ async function hasActiveEnrollment(uid, courseId) {
   const endMs = end && typeof end.toMillis === 'function' ? end.toMillis() : Number(end || 0);
   return endMs && endMs <= Date.now() ? null : { id, data: snap.data() };
 }
+
+const CONTENT_SESSION_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
+const DEFAULT_CONTENT_SESSION_LIMIT = 3;
+
+function isAdminUser(user) {
+  return Boolean(user && String(user.email || '').toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password');
+}
+
+const contentSessionId = contentSecurity.contentSessionId;
+
+async function sessionLimit() {
+  const snap = await col('contentSecuritySettings').doc('public').get();
+  const configured = Number(snap.exists ? snap.data().sessionLimit : DEFAULT_CONTENT_SESSION_LIMIT);
+  return Math.max(1, Math.min(5, Number.isFinite(configured) ? Math.floor(configured) : DEFAULT_CONTENT_SESSION_LIMIT));
+}
+
+async function contentSessionRecord(user, event, courseId, allowSessionLimitOverflow = false) {
+  const id = contentSessionId(user);
+  const ref = col('lmsContentSessions').doc(id);
+  const registryRef = col('lmsContentSessionRegistry').doc(user.uid);
+  const sessionsRef = col('lmsContentSessions');
+  const limit = await sessionLimit();
+  const currentTime = Date.now();
+  const cutoff = currentTime - CONTENT_SESSION_IDLE_MS;
+  const profileSnap = await col('userProfiles').doc(user.uid).get();
+  const profile = profileSnap.exists ? profileSnap.data() : {};
+  const phone = String(profile.phone || '').replace(/\D/g, '').slice(-10);
+  let blocked = '';
+  await db().runTransaction(async tx => {
+    const [currentSnap, sessionsSnap, registrySnap] = await Promise.all([
+      tx.get(ref), tx.get(sessionsRef.where('uid', '==', user.uid)), tx.get(registryRef)
+    ]);
+    if (currentSnap.exists && currentSnap.data().revokedAt) {
+      blocked = 'revoked';
+      return;
+    }
+    const active = sessionsSnap.docs.filter(doc => !doc.data().revokedAt && Number(doc.data().lastSeenAtMs || 0) > cutoff);
+    if (!currentSnap.exists && active.length >= limit && !allowSessionLimitOverflow) {
+      blocked = 'limit';
+      return;
+    }
+    tx.set(ref, {
+      uid: user.uid,
+      email: String(user.email || '').toLowerCase(),
+      studentId: clean(profile.studentId, 80) || profileId(user.uid),
+      studentName: clean(profile.name || user.name || String(user.email || '').split('@')[0], 100),
+      maskedPhone: phone ? '•••• ' + phone.slice(-4) : '',
+      browser: contentSecurity.browserLabel(event),
+      authTimeMs: Number(user.auth_time) * 1000,
+      createdAt: currentSnap.exists ? (currentSnap.data().createdAt || now()) : now(),
+      lastSeenAt: now(), lastSeenAtMs: currentTime,
+      lastCourseId: clean(courseId, 120), revokedAt: null,
+      updatedAt: now()
+    }, { merge: true });
+    // Reading and updating one per-student registry document serializes parallel sign-ins.
+    tx.set(registryRef, {
+      uid: user.uid,
+      activeSessionIds: [...new Set(active.map(doc => doc.id).concat(id))].slice(0, 6),
+      updatedAt: now()
+    }, { merge: true });
+  });
+  if (blocked === 'revoked') throw fail(403, 'This learning session was revoked. Sign out and sign in again to continue.');
+  if (blocked === 'limit') {
+    await logContentSecurityEvent(user, 'session-limit-blocked', courseId, id, { outcome: 'blocked', resourceType: 'session' });
+    throw fail(409, 'Learning access is active on another sign-in session. Use “Reset my other learning sessions” or ask the admin to reset your devices.');
+  }
+  return {
+    id,
+    studentId: clean(profile.studentId, 80) || profileId(user.uid),
+    name: clean(profile.name || user.name || String(user.email || '').split('@')[0], 100),
+    maskedPhone: phone ? '•••• ' + phone.slice(-4) : '',
+    sessionTag: id.slice(0, 8).toUpperCase(),
+    limit
+  };
+}
+
+function watermarkPayload(session) {
+  return {
+    name: session.name,
+    studentId: session.studentId,
+    maskedPhone: session.maskedPhone,
+    sessionTag: session.sessionTag
+  };
+}
+
+async function logContentSecurityEvent(user, eventType, courseId, sessionId, details = {}) {
+  try {
+    await col('contentSecurityEvents').add({
+      uid: user.uid, email: String(user.email || '').toLowerCase(),
+      eventType: clean(eventType, 60), courseId: clean(courseId, 120),
+      sessionId: clean(sessionId, 40), outcome: clean(details.outcome || 'allowed', 24),
+      resourceType: clean(details.resourceType || '', 40), resourceId: clean(details.resourceId || '', 120),
+      createdAt: now(), createdAtMs: Date.now()
+    });
+  } catch (error) {
+    console.warn('Could not record LMS content-security event:', error && error.message);
+  }
+}
+
+async function enforceContentRateLimit(user, action, maximum, windowMs = 10 * 60 * 1000) {
+  const id = crypto.createHash('sha256').update(user.uid + ':' + action).digest('hex').slice(0, 40);
+  const ref = col('lmsContentRateLimits').doc(id);
+  const currentTime = Date.now();
+  let blocked = false;
+  await db().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const previous = snap.exists ? snap.data() : {};
+    const start = Number(previous.windowStartedAtMs || 0);
+    const sameWindow = start > 0 && currentTime - start < windowMs;
+    const count = sameWindow ? Number(previous.count || 0) : 0;
+    if (count >= maximum) { blocked = true; return; }
+    tx.set(ref, {
+      uid: user.uid, action, windowStartedAtMs: sameWindow ? start : currentTime,
+      count: count + 1, updatedAt: now()
+    }, { merge: true });
+  });
+  if (blocked) {
+    await logContentSecurityEvent(user, 'content-rate-limit-blocked', '', '', { outcome: 'blocked', resourceType: action });
+    throw fail(429, 'You have opened protected content too many times in a short period. Wait a few minutes and try again.');
+  }
+}
+
+const validMaterialMetadata = contentSecurity.validMaterialMetadata;
 
 function recordedBenefitRefs(uid, enrollmentId) {
   const callSuffix = suffix;
@@ -687,20 +821,45 @@ async function handle(event) {
         const codeRef = col('referralCodes').doc(candidate);
         code = await db().runTransaction(async tx => {
           const existingOwner = await tx.get(ownerRef);
-          if (existingOwner.exists) return clean(existingOwner.data().code, 24);
           const collision = await tx.get(codeRef);
-          if (collision.exists) return '';
+          const savedCode = existingOwner.exists ? clean(existingOwner.data().code, 12).toUpperCase() : '';
+          const savedCodeRef = /^[A-F0-9]{12}$/.test(savedCode) && savedCode !== candidate
+            ? col('referralCodes').doc(savedCode)
+            : null;
+          const savedCodeSnap = savedCodeRef ? await tx.get(savedCodeRef) : collision;
+          if (savedCode && /^[A-F0-9]{12}$/.test(savedCode)) {
+            if (savedCodeSnap.exists && clean(savedCodeSnap.data().ownerUid, 128) === user.uid) return savedCode;
+            if (!savedCodeSnap.exists) {
+              tx.create(savedCodeRef || codeRef, {
+                ownerUid: user.uid, ownerEmail: String(user.email || '').toLowerCase(), createdAt: now()
+              });
+              return savedCode;
+            }
+          }
+          if (collision.exists) {
+            if (clean(collision.data().ownerUid, 128) !== user.uid) return '';
+            tx.set(ownerRef, { code: candidate, updatedAt: now() }, { merge: true });
+            return candidate;
+          }
           tx.create(codeRef, { ownerUid: user.uid, ownerEmail: String(user.email || '').toLowerCase(), createdAt: now() });
-          tx.create(ownerRef, { code: candidate, createdAt: now() });
+          tx.set(ownerRef, { code: candidate, createdAt: now(), updatedAt: now() }, { merge: true });
           return candidate;
         });
       }
       if (!code) throw fail(503, 'Could not create your invite link. Please try again.');
-      const [settingsSnap, enrollmentSnap] = await Promise.all([
+      const [settingsResult, enrollmentResult] = await Promise.allSettled([
         col('referralPrograms').doc('public').get(),
         col('enrollments').where('referredByUid', '==', user.uid).limit(500).get()
       ]);
-      const saved = settingsSnap.exists ? settingsSnap.data() : {};
+      const settingsSnap = settingsResult.status === 'fulfilled' ? settingsResult.value : null;
+      const enrollmentSnap = enrollmentResult.status === 'fulfilled' ? enrollmentResult.value : null;
+      if (!settingsSnap || !enrollmentSnap) {
+        console.warn('Referral progress could not be loaded for student', user.uid, {
+          settings: settingsResult.status,
+          enrollments: enrollmentResult.status
+        });
+      }
+      const saved = settingsSnap && settingsSnap.exists ? settingsSnap.data() : {};
       const program = {
         enabled: saved.enabled !== false,
         milestone: Math.max(1, Math.min(50, Number(saved.milestone || 3))),
@@ -708,7 +867,7 @@ async function handle(event) {
         rewardDescription: clean(saved.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.', 240)
       };
       const referrals = new Map();
-      enrollmentSnap.docs.forEach(doc => {
+      (enrollmentSnap?.docs || []).forEach(doc => {
         const item = doc.data();
         if (!item.uid || item.uid === user.uid) return;
         const current = referrals.get(item.uid) || { qualified: false };
@@ -716,7 +875,7 @@ async function handle(event) {
         referrals.set(item.uid, current);
       });
       const qualified = Array.from(referrals.values()).filter(item => item.qualified).length;
-      return response(event, 200, { ok: true, code, program, stats: {
+      return response(event, 200, { ok: true, code, program, statsUnavailable: !settingsSnap || !enrollmentSnap, stats: {
         invited: referrals.size, qualified, pending: Math.max(0, referrals.size - qualified),
         rewardEligible: program.enabled && qualified >= program.milestone
       } });
@@ -868,6 +1027,117 @@ async function handle(event) {
       const item = publicCourse(found.id, found.data, found.source);
       if (item.status !== 'published') return response(event, 404, { ok: false, error: 'Course not found.' });
       return response(event, 200, { ok: true, course: item });
+    }
+
+    if (action === 'admin-content-security') {
+      await requireAdmin(event);
+      const [settingsSnap, sessionsSnap, eventsSnap] = await Promise.all([
+        col('contentSecuritySettings').doc('public').get(),
+        col('lmsContentSessions').orderBy('lastSeenAtMs', 'desc').limit(200).get(),
+        col('contentSecurityEvents').orderBy('createdAtMs', 'desc').limit(100).get()
+      ]);
+      const cutoff = Date.now() - CONTENT_SESSION_IDLE_MS;
+      const sessions = sessionsSnap.docs.map(doc => {
+        const item = doc.data();
+        return {
+          id: doc.id, uid: clean(item.uid, 128), email: clean(item.email, 180),
+          studentId: clean(item.studentId, 80), studentName: clean(item.studentName, 100),
+          maskedPhone: clean(item.maskedPhone, 20), browser: clean(item.browser, 50),
+          lastSeenAtMs: Number(item.lastSeenAtMs || 0),
+          status: item.revokedAt ? 'revoked' : (Number(item.lastSeenAtMs || 0) > cutoff ? 'active' : 'expired')
+        };
+      }).filter(item => item.status !== 'expired');
+      const events = eventsSnap.docs.map(doc => {
+        const item = doc.data();
+        return {
+          id: doc.id, email: clean(item.email, 180), eventType: clean(item.eventType, 60),
+          courseId: clean(item.courseId, 120), sessionId: clean(item.sessionId, 40),
+          outcome: clean(item.outcome, 24), resourceType: clean(item.resourceType, 40),
+          resourceId: clean(item.resourceId, 120), createdAtMs: Number(item.createdAtMs || 0)
+        };
+      });
+      return response(event, 200, {
+        ok: true, sessionLimit: Math.max(1, Math.min(5, Number(settingsSnap.exists ? settingsSnap.data().sessionLimit : DEFAULT_CONTENT_SESSION_LIMIT) || DEFAULT_CONTENT_SESSION_LIMIT)),
+        sessions, events
+      });
+    }
+
+    if (action === 'save-content-security-settings') {
+      const actor = await requireAdmin(event);
+      const sessionLimitValue = Number(body.sessionLimit);
+      if (!Number.isInteger(sessionLimitValue) || sessionLimitValue < 1 || sessionLimitValue > 5) throw fail(400, 'Choose a learning-session limit from 1 to 5.');
+      await col('contentSecuritySettings').doc('public').set({ sessionLimit: sessionLimitValue, updatedAt: now(), updatedBy: actor.email }, { merge: true });
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-content-security-settings', sessionLimit: sessionLimitValue, createdAt: now() });
+      return response(event, 200, { ok: true, sessionLimit: sessionLimitValue });
+    }
+
+    if (action === 'revoke-content-session') {
+      const actor = await requireAdmin(event);
+      const sessionId = clean(body.sessionId, 40);
+      if (!/^[a-f0-9]{40}$/i.test(sessionId)) throw fail(400, 'Choose a valid learning session.');
+      const ref = col('lmsContentSessions').doc(sessionId), snap = await ref.get();
+      if (!snap.exists) throw fail(404, 'Learning session not found.');
+      await ref.set({ revokedAt: now(), revokedBy: actor.email, updatedAt: now() }, { merge: true });
+      await logContentSecurityEvent({ uid: snap.data().uid, email: snap.data().email }, 'session-revoked-by-admin', snap.data().lastCourseId, sessionId, { outcome: 'revoked' });
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'revoke-content-session', sessionId, studentUid: snap.data().uid, createdAt: now() });
+      return response(event, 200, { ok: true });
+    }
+
+    if (action === 'reset-content-sessions') {
+      const actor = await requireAdmin(event);
+      const uid = clean(body.uid, 128);
+      if (!uid || uid.length > 128) throw fail(400, 'Choose a student account.');
+      const snapshot = await col('lmsContentSessions').where('uid', '==', uid).get();
+      const active = snapshot.docs.filter(doc => !doc.data().revokedAt);
+      for (let offset = 0; offset < active.length; offset += 450) {
+        const batch = db().batch();
+        active.slice(offset, offset + 450).forEach(doc => batch.set(doc.ref, { revokedAt: now(), revokedBy: actor.email, updatedAt: now() }, { merge: true }));
+        await batch.commit();
+      }
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'reset-content-sessions', studentUid: uid, revokedCount: active.length, createdAt: now() });
+      return response(event, 200, { ok: true, revokedCount: active.length });
+    }
+
+    if (action === 'reset-other-content-sessions') {
+      const user = await userFromEvent(event);
+      const courseId = clean(body.courseId, 120);
+      if (!courseId) throw fail(400, 'Choose a course before resetting learning sessions.');
+      if (!await hasActiveEnrollment(user.uid, courseId)) throw fail(403, 'An active course enrollment is required to manage learning sessions.');
+      await enforceContentRateLimit(user, 'reset-other-sessions', 5, 60 * 60 * 1000);
+      const current = await contentSessionRecord(user, event, courseId, true);
+      const sessionsSnap = await col('lmsContentSessions').where('uid', '==', user.uid).get();
+      let revokedCount = 0;
+      const revoke = sessionsSnap.docs.filter(doc => doc.id !== current.id && !doc.data().revokedAt);
+      revokedCount = revoke.length;
+      for (let offset = 0; offset < revoke.length; offset += 450) {
+        const batch = db().batch();
+        revoke.slice(offset, offset + 450).forEach(doc => batch.set(doc.ref, { revokedAt: now(), revokedBy: 'student-session-reset', updatedAt: now() }, { merge: true }));
+        await batch.commit();
+      }
+      await logContentSecurityEvent(user, 'student-reset-other-sessions', courseId, current.id, { outcome: 'revoked' });
+      return response(event, 200, { ok: true, revokedCount, watermark: watermarkPayload(current) });
+    }
+
+    if (action === 'course-instructor-playback') {
+      const courseId = clean(body.courseId, 120);
+      const found = courseId ? await findCourse(courseId) : null;
+      if (!found || publicCourse(found.id, found.data, found.source).status !== 'published') throw fail(404, 'Published course not found.');
+      const videoUid = clean(found.data.instructorVideoUid, 80);
+      if (!/^[a-f0-9]{24,64}$/i.test(videoUid)) throw fail(404, 'This course has no instructor introduction video.');
+      const video = await streamApi('/' + encodeURIComponent(videoUid));
+      if (video.requireSignedURLs !== true) throw fail(503, 'Instructor video playback is not protected. Ask the admin to upload it again.');
+      if (video.readyToStream !== true) throw fail(409, 'The instructor video is still processing. Please try again shortly.');
+      const tokenResult = await streamApi('/' + encodeURIComponent(videoUid) + '/token', {
+        method: 'POST',
+        body: { exp: Math.floor(Date.now() / 1000) + 30 * 60, downloadable: false }
+      });
+      const token = clean(tokenResult.token, 4096);
+      if (!token) throw fail(502, 'Secure video provider did not return an instructor playback token.');
+      const { customerHost } = streamConfig();
+      return response(event, 200, {
+        ok: true,
+        playbackUrl: 'https://' + customerHost + '/' + encodeURIComponent(token) + '/iframe'
+      });
     }
 
     if (action === 'book-group-qa') {
@@ -1421,9 +1691,11 @@ async function handle(event) {
       const user = await userFromEvent(event);
       const courseId = clean(body.courseId, 120);
       if (!courseId) throw fail(400, 'Choose a course.');
-      const isAdmin = String(user.email).toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password';
+      const isAdmin = isAdminUser(user);
       const activeEnrollment = isAdmin ? null : await hasActiveEnrollment(user.uid, courseId);
       const hasAccess = isAdmin || Boolean(activeEnrollment);
+      const session = isAdmin ? null : await contentSessionRecord(user, event, courseId);
+      if (session) await enforceContentRateLimit(user, 'lesson-list', 30);
       const course = await findCourse(courseId);
       if (!course) throw fail(404, 'Course not found.');
       const content = await getContent(courseId);
@@ -1432,11 +1704,12 @@ async function handle(event) {
       const modules = content.map(m => Object.assign({}, m, { lessons: m.lessons.map(l => {
         const locked = !hasAccess && !l.preview;
         const lesson = Object.assign({}, l, { locked, completed: completed.has(l.id) });
-        if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; }
+        if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; lesson.pdfFiles = []; }
         return lesson;
       }) }));
       return response(event, 200, {
         ok: true, enrolled: hasAccess,
+        watermark: session ? watermarkPayload(session) : null,
         lastLessonId: activeEnrollment ? String(activeEnrollment.data.lastLessonId || '') : '',
         course: publicCourse(course.id, course.data, course.source), modules
       });
@@ -1448,18 +1721,23 @@ async function handle(event) {
       const moduleId = clean(body.moduleId, 120);
       const lessonId = clean(body.lessonId, 120);
       if (!courseId || !moduleId || !lessonId) throw fail(400, 'Choose a course lesson.');
-      const isAdmin = String(user.email).toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password';
+      const isAdmin = isAdminUser(user);
       const lessonSnap = await col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId).get();
       if (!lessonSnap.exists || lessonSnap.data().published === false) throw fail(404, 'Published lesson not found.');
       const lesson = lessonSnap.data();
       // Free demo lessons are open to any signed-in, verified student; everything else needs an active enrollment.
       if (!isAdmin && lesson.preview !== true && !await hasActiveEnrollment(user.uid, courseId)) {
+        await logContentSecurityEvent(user, 'lesson-playback-denied', courseId, '', { outcome: 'denied', resourceType: 'lesson', resourceId: lessonId });
         throw fail(403, 'Enroll in this course to unlock this lesson.');
       }
+      const session = isAdmin ? null : await contentSessionRecord(user, event, courseId);
+      if (session) await enforceContentRateLimit(user, 'lesson-playback', 40);
+      if (session) await logContentSecurityEvent(user, 'lesson-playback-authorized', courseId, session.id, { resourceType: 'lesson', resourceId: lessonId });
       if (lesson.videoProvider === 'youtube' && YT_ID.test(String(lesson.youtubeId || ''))) {
         // Unlisted YouTube video: the ID is released only after login + enrollment (or free-demo) checks.
         return response(event, 200, {
           ok: true, provider: 'youtube',
+          watermark: session ? watermarkPayload(session) : null,
           playbackUrl: 'https://www.youtube-nocookie.com/embed/' + lesson.youtubeId + '?rel=0&modestbranding=1&playsinline=1'
         });
       }
@@ -1480,6 +1758,7 @@ async function handle(event) {
       const { customerHost } = streamConfig();
       return response(event, 200, {
         ok: true,
+        watermark: session ? watermarkPayload(session) : null,
         playbackUrl: 'https://' + customerHost + '/' + encodeURIComponent(token) + '/iframe'
       });
     }
@@ -1673,6 +1952,19 @@ async function handle(event) {
       const savedLevel = savedMode === 'recorded' && savedTier
         ? savedTier.charAt(0).toUpperCase() + savedTier.slice(1)
         : tierInTitle ? tierInTitle.charAt(0).toUpperCase() + tierInTitle.slice(1) : clean(body.level || 'Beginner', 40);
+      const previousInstructorVideoUid = old && old.exists ? clean(old.data().instructorVideoUid, 80) : '';
+      const instructorVideoUid = clean(body.instructorVideoUid || previousInstructorVideoUid, 80);
+      let instructorVideoUploadRef = null;
+      if (instructorVideoUid && !/^[a-f0-9]{24,64}$/i.test(instructorVideoUid)) throw fail(400, 'Upload a valid instructor introduction video.');
+      if (instructorVideoUid && instructorVideoUid !== previousInstructorVideoUid) {
+        instructorVideoUploadRef = col('lmsVideoUploads').doc(instructorVideoUid);
+        const uploadSnap = await instructorVideoUploadRef.get();
+        const upload = uploadSnap.exists ? uploadSnap.data() : null;
+        if (!upload || upload.creatorUid !== actor.uid || upload.purpose !== 'course-instructor'
+          || upload.consumedAt || Date.parse(upload.expiresAt || '') < Date.now()) {
+          throw fail(403, 'The instructor video upload expired or is not linked to this admin session. Upload it again.');
+        }
+      }
       const data = {
         title, name: title, description,
         shortDescription: clean(body.shortDescription || description, 260),
@@ -1708,7 +2000,10 @@ async function handle(event) {
         enrollmentDeadline: clean(body.enrollmentDeadline, 24),
         instructorName: clean(body.instructorName || 'Englishmates', 100),
         instructorPhoto: clean(body.instructorPhoto, 500),
-        thumbnailUrl: clean(body.thumbnailUrl, 700),
+        instructorVideoUid,
+        instructorVideoWidth: Math.max(0, Math.min(7680, Math.round(Number(body.instructorVideoWidth || (old && old.exists ? old.data().instructorVideoWidth : 0))))),
+        instructorVideoHeight: Math.max(0, Math.min(7680, Math.round(Number(body.instructorVideoHeight || (old && old.exists ? old.data().instructorVideoHeight : 0))))),
+        thumbnailUrl: clean(body.thumbnailUrl || (old && old.exists ? old.data().thumbnailUrl || old.data().bannerUrl : ''), 700),
         pricePaise, originalPricePaise, googlePlayProductId,
         fee: '₹' + (pricePaise / 100).toLocaleString('en-IN'),
         features: Array.isArray(body.features) ? body.features.map(x => clean(x, 160)).slice(0, 20) : [],
@@ -1728,7 +2023,7 @@ async function handle(event) {
         const previous = publicCourse(courseId, old.data(), 'lms');
         if (previous.courseMode === 'recorded' && previous.courseTier
           && (data.courseMode !== 'recorded' || data.courseTier !== previous.courseTier)) {
-          throw fail(409, 'This course already owns the ' + previous.courseTier + ' tier. Keep its tier unchanged; use “+ New course” to add another level so the existing course is preserved.');
+          throw fail(409, 'This course already uses the ' + previous.courseTier + ' tier. Keep its tier unchanged to preserve existing course access. Other courses may use the same tier.');
         }
       }
       if (data.courseMode === 'recorded') {
@@ -1743,18 +2038,10 @@ async function handle(event) {
           if (!lessons.some(lesson => lesson.hasVideo)) throw fail(400, 'Publish at least one real, published video lesson before making this recorded course available.');
           if (lessons.length > 30) throw fail(400, 'A 30-day recorded course can contain up to 30 published lessons.');
         }
-        const [existingLmsCourses, legacyCourses] = await Promise.all([col('lmsCourses').get(), db().collection('courses').get()]);
-        const sameTier = [
-          ...existingLmsCourses.docs.filter(doc => doc.id !== courseId).map(doc => ({ id: doc.id, data: doc.data(), source: 'lms' })),
-          ...legacyCourses.docs.filter(doc => doc.id !== courseId).map(doc => ({ id: doc.id, data: doc.data(), source: 'legacy' }))
-        ].find(item => {
-          const candidate = publicCourse(item.id, item.data, item.source);
-          return candidate.courseMode === 'recorded' && candidate.courseTier === data.courseTier;
-        });
-        if (sameTier) throw fail(409, 'A ' + data.courseTier + ' recorded course already exists (' + sameTier.id + '). Edit that course instead of creating a duplicate.');
       }
       if (!old.exists) data.createdAt = now();
       await ref.set(data, { merge: true });
+      if (instructorVideoUploadRef) await instructorVideoUploadRef.set({ consumedAt: now(), courseId }, { merge: true });
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course', courseId, status: data.status, createdAt: now() });
       return response(event, 200, { ok: true, course: Object.assign({ id: courseId }, data), materialsRoot });
     }
@@ -1772,12 +2059,13 @@ async function handle(event) {
       const actor = await requireAdmin(event);
       const origins = streamAllowedOrigins();
       if (!origins.length) throw fail(503, 'Netlify must provide the site URL before secure video uploads can be enabled.');
+      const purpose = body.purpose === 'course-instructor' ? 'course-instructor' : 'lesson';
       const minutes = Number(body.durationMinutes || 0);
-      if (!Number.isFinite(minutes) || minutes < 1 || minutes > 180) throw fail(400, 'Enter a lesson length from 1 to 180 minutes.');
+      if (purpose === 'lesson' && (!Number.isFinite(minutes) || minutes < 1 || minutes > 180)) throw fail(400, 'Enter a lesson length from 1 to 180 minutes.');
       const created = await streamApi('/direct_upload', {
         method: 'POST',
         body: {
-          maxDurationSeconds: Math.min(10800, Math.round(minutes * 60 + 120)),
+          maxDurationSeconds: purpose === 'course-instructor' ? 60 : Math.min(10800, Math.round(minutes * 60 + 120)),
           expiry: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
           requireSignedURLs: true,
           allowedOrigins: origins
@@ -1789,7 +2077,7 @@ async function handle(event) {
         throw fail(502, 'Secure video provider returned an invalid upload session.');
       }
       await col('lmsVideoUploads').doc(uid).set({
-        uid, creatorUid: actor.uid, allowedOrigins: origins,
+        uid, creatorUid: actor.uid, purpose, allowedOrigins: origins,
         createdAt: now(), expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString()
       });
       return response(event, 200, { ok: true, uid, uploadURL });
@@ -1813,7 +2101,7 @@ async function handle(event) {
       if (pendingRef) {
         const pendingSnap = await pendingRef.get();
         const pending = pendingSnap.exists ? pendingSnap.data() : null;
-        if (!pending || pending.creatorUid !== actor.uid || Date.parse(pending.expiresAt || '') < Date.now()) {
+        if (!pending || pending.creatorUid !== actor.uid || pending.purpose === 'course-instructor' || pending.consumedAt || Date.parse(pending.expiresAt || '') < Date.now()) {
           throw fail(403, 'This secure upload expired or was not created by your admin session. Upload the video again.');
         }
       }
@@ -1896,7 +2184,7 @@ async function handle(event) {
           const [exists] = await bucket.file(path).exists();
           if (!exists) throw fail(400, 'An uploaded file could not be found. Please upload it again.');
           const [meta] = await bucket.file(path).getMetadata();
-          if (Number(meta.size) > MATERIAL_MAX_BYTES) throw fail(413, 'Each file must be 25 MB or smaller.');
+          if (!validMaterialMetadata(kind, name, meta.contentType, meta.size)) throw fail(400, 'The uploaded file type or MIME type does not match its file name, or it exceeds the 25 MB limit. Remove it, choose a supported file, and upload it again.');
           const previous = materialEntries(current[kind]).find(file => file.path === path);
           const uploadedAt = materialUploadDate(previous || {}) || (previous ? null : new Date().toISOString());
           normalized.push({ path, name, size: Number(meta.size || 0), uploadedAt });
@@ -1919,8 +2207,14 @@ async function handle(event) {
       const user = await userFromEvent(event);
       const courseId = clean(body.courseId, 120);
       if (!courseId) throw fail(400, 'Choose a course.');
-      const isAdmin = String(user.email).toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password';
-      if (!isAdmin && !await hasActiveEnrollment(user.uid, courseId)) throw fail(403, 'Enroll in this course to open its practice files.');
+      const isAdmin = isAdminUser(user);
+      const activeEnrollment = isAdmin ? null : await hasActiveEnrollment(user.uid, courseId);
+      if (!isAdmin && !activeEnrollment) {
+        await logContentSecurityEvent(user, 'course-materials-denied', courseId, '', { outcome: 'denied', resourceType: 'course-files' });
+        throw fail(403, 'Enroll in this course to open its practice files.');
+      }
+      const session = isAdmin ? null : await contentSessionRecord(user, event, courseId);
+      if (session) await enforceContentRateLimit(user, 'course-materials', 30);
       const found = await col('lmsCourses').doc(courseId).get();
       const materials = found.exists ? (found.data().materials || {}) : {};
       const bucket = admin.storage().bucket();
@@ -1942,7 +2236,8 @@ async function handle(event) {
         }
         if (results.length) files[kind] = results;
       }
-      return response(event, 200, { ok: true, files });
+      if (session) await logContentSecurityEvent(user, 'course-materials-authorized', courseId, session.id, { resourceType: 'course-files' });
+      return response(event, 200, { ok: true, watermark: session ? watermarkPayload(session) : null, files });
     }
 
     if (action === 'admin-lessons') {
@@ -1996,11 +2291,16 @@ async function handle(event) {
       const user = await userFromEvent(event);
       const courseId = clean(body.courseId, 120), moduleId = clean(body.moduleId, 120), lessonId = clean(body.lessonId, 120);
       if (!courseId || !moduleId || !lessonId) throw fail(400, 'Choose a lesson first.');
-      const isAdmin = String(user.email).toLowerCase() === String(process.env.LMS_ADMIN_EMAIL || 'bddayma12@gmail.com').toLowerCase() && user.firebase?.sign_in_provider === 'password';
+      const isAdmin = isAdminUser(user);
       const lessonRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId);
       const lessonSnap = await lessonRef.get();
       if (!lessonSnap.exists || lessonSnap.data().published === false) throw fail(404, 'Published lesson not found.');
-      if (!isAdmin && lessonSnap.data().preview !== true && !await hasActiveEnrollment(user.uid, courseId)) throw fail(403, 'Enroll in this course to open this lesson’s PDF or workbook.');
+      if (!isAdmin && lessonSnap.data().preview !== true && !await hasActiveEnrollment(user.uid, courseId)) {
+        await logContentSecurityEvent(user, 'lesson-materials-denied', courseId, '', { outcome: 'denied', resourceType: 'lesson-pdf', resourceId: lessonId });
+        throw fail(403, 'Enroll in this course to open this lesson’s PDF or workbook.');
+      }
+      const session = isAdmin ? null : await contentSessionRecord(user, event, courseId);
+      if (session) await enforceContentRateLimit(user, 'lesson-materials', 30);
       const prefix = materialsRoot + '/' + courseId + '/pdf/lesson-' + slug(moduleId) + '-' + slug(lessonId) + '-';
       const files = [];
       for (const item of materialEntries(lessonSnap.data().pdfMaterials)) {
@@ -2012,9 +2312,13 @@ async function handle(event) {
         const filename = name.replace(/[^\w.\- ]/g, '_');
         const [url] = await file.getSignedUrl({ action: 'read', expires, responseDisposition: 'inline; filename="' + filename + '"' });
         const [downloadUrl] = await file.getSignedUrl({ action: 'read', expires, responseDisposition: 'attachment; filename="' + filename + '"' });
-        files.push({ name, size: Math.max(0, Number(item.size) || 0), url, downloadUrl });
+        files.push({
+          id: crypto.createHash('sha256').update(path).digest('hex').slice(0, 24),
+          name, size: Math.max(0, Number(item.size) || 0), uploadedAt: materialUploadDate(item), url, downloadUrl
+        });
       }
-      return response(event, 200, { ok: true, files });
+      if (session) await logContentSecurityEvent(user, 'lesson-materials-authorized', courseId, session.id, { resourceType: 'lesson-pdf', resourceId: lessonId });
+      return response(event, 200, { ok: true, watermark: session ? watermarkPayload(session) : null, files });
     }
 
     if (action === 'reorder-course-content') {

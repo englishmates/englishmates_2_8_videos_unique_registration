@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
 <title>Student Dashboard | Englishmates</title>
 <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -48,7 +49,7 @@
           <div>
             <p class="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.16em] text-violet-100"><span class="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_12px_#67e8f9]" aria-hidden="true"></span>Gemini · Englishmates practice</p>
             <h2 id="fluencyCoachTitle" class="mt-3 text-2xl font-black md:text-3xl">Your Fluency Coach</h2>
-            <p class="muted mt-2 max-w-2xl text-sm leading-6">Practise a real conversation around your course and goal. Get a gentle correction, a natural alternative and one useful next question.</p>
+            <p class="muted mt-2 max-w-2xl text-sm leading-6">Text-based practice, not a voice call. Sign in with a verified email, choose an active paid or admin-approved course, accept the Gemini privacy notice, then type your answer to get a gentle correction and a useful next question.</p>
           </div>
           <span class="rounded-xl border border-cyan-300/15 bg-cyan-300/5 px-3 py-2 text-xs font-bold text-cyan-100">Up to 10 AI responses each day</span>
         </div>
@@ -96,7 +97,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Invite &amp; grow</p><h2 id="referralTitle" class="text-xl font-black mt-2">Invite friends. Build your speaking circle.</h2><p id="referralOffer" class="muted text-sm mt-2 max-w-2xl">Share your personal link. A friend counts after their first paid course enrollment is verified and activated.</p></div><div class="rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-4 py-3"><p class="text-xs text-cyan-100">Verified referrals</p><p class="text-2xl font-black"><span id="referralQualified">0</span><span class="text-sm font-medium"> / </span><span id="referralTarget">3</span></p></div></div>
       <div class="grid sm:grid-cols-[1fr_auto] gap-3 mt-4"><label class="block text-xs font-semibold text-slate-300">Your invite link<input id="referralLink" class="field w-full rounded-xl px-3 py-3 mt-2" readonly value="Creating your link…"></label><div class="flex flex-wrap gap-2 items-end"><button id="copyReferral" type="button" class="btn rounded-xl px-4 py-3 font-bold">Copy link</button><button id="shareReferral" type="button" class="rounded-xl border border-white/10 px-4 py-3 font-bold">Share</button><button id="whatsappReferral" type="button" class="rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-4 py-3 font-bold text-emerald-100">WhatsApp</button></div></div>
       <div class="h-2 overflow-hidden rounded-full bg-slate-700 mt-4" role="progressbar" aria-label="Verified referral milestone progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><div id="referralProgressFill" class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 transition-all"></div></div>
-      <div class="flex flex-wrap items-center justify-between gap-3 mt-4"><p id="referralReward" class="text-sm text-cyan-100">Milestone: Englishmates Ambassador badge</p><p id="referralStats" class="muted text-xs" role="status" aria-live="polite">Loading referral progress…</p></div><p class="muted text-xs mt-2">Progress counts once per new learner after a paid course is activated. It does not promise cash or a discount.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-4"><p id="referralReward" class="text-sm text-cyan-100">Milestone: Englishmates Ambassador badge</p><div class="flex flex-wrap items-center gap-3"><p id="referralStats" class="muted text-xs" role="status" aria-live="polite">Loading referral progress…</p><button id="retryReferral" type="button" class="hidden text-xs font-bold text-cyan-200 underline">Retry</button></div></div><p class="muted text-xs mt-2">Progress counts once per new learner after a paid course is activated. It does not promise cash or a discount.</p>
     </section>
     <section class="grid lg:grid-cols-3 gap-5 mt-7"><div class="panel rounded-2xl p-5"><div class="flex justify-between items-center gap-3"><h2 class="text-xl font-black">Notifications</h2><button id="markNotificationsRead" class="text-xs text-violet-300 underline">Mark all read</button></div><div id="notifications" class="space-y-3 mt-4"></div></div><div class="panel rounded-2xl p-5"><h2 class="text-xl font-black">My payments</h2><div id="payments" class="space-y-3 mt-4"></div></div><div class="panel rounded-2xl p-5"><h2 class="text-xl font-black">Help &amp; support</h2><p class="muted text-sm mt-2">Need help with enrollment or a lesson?</p><a class="inline-flex btn rounded-xl px-4 py-3 font-bold mt-4" href="https://wa.me/919351031200?text=I%20need%20help%20with%20my%20Englishmates%20course" target="_blank" rel="noopener">Chat with Englishmates</a></div></section>
   </section>
@@ -124,7 +125,8 @@ document.addEventListener('DOMContentLoaded', function () {
       const link = new URL('./courses.html', window.location.href);
       link.searchParams.set('ref', result.code);
       $('referralLink').value = link.toString();
-      $('referralQualified').textContent = String(result.stats?.qualified || 0);
+      const statsUnavailable = result.statsUnavailable === true;
+      $('referralQualified').textContent = statsUnavailable ? '—' : String(result.stats?.qualified || 0);
       $('referralTarget').textContent = String(result.program?.milestone || 3);
       const target = Math.max(1, Number(result.program?.milestone || 3));
       const qualified = Number(result.stats?.qualified || 0);
@@ -136,12 +138,16 @@ document.addEventListener('DOMContentLoaded', function () {
       $('referralOffer').textContent = result.program?.enabled
         ? (result.program.rewardDescription || 'Refer friends who complete their first paid course enrollment to unlock this milestone.')
         : 'The referral milestone is paused. You can still share your personal course link.';
-      $('referralStats').textContent = (result.stats?.qualified || 0) + ' verified · ' + (result.stats?.pending || 0) + ' awaiting a paid, activated enrollment';
+      $('referralStats').textContent = statsUnavailable
+        ? 'Your invite link is ready. Referral progress is temporarily unavailable.'
+        : (result.stats?.qualified || 0) + ' verified · ' + (result.stats?.pending || 0) + ' awaiting a paid, activated enrollment';
       $('referralReward').classList.toggle('text-emerald-200', result.stats?.rewardEligible === true);
-      if (result.stats?.rewardEligible) $('referralStats').textContent += ' · Milestone reached';
+      if (!statsUnavailable && result.stats?.rewardEligible) $('referralStats').textContent += ' · Milestone reached';
+      $('retryReferral').classList.add('hidden');
     } catch (error) {
       $('referralLink').value = '';
       $('referralStats').textContent = 'Referral link unavailable: ' + error.message;
+      $('retryReferral').classList.remove('hidden');
     }
   }
   LMS.bindAuth();
@@ -548,6 +554,7 @@ document.addEventListener('DOMContentLoaded', function () {
     try { await navigator.clipboard.writeText($('referralLink').value); $('referralStats').textContent = 'Invite link copied. Share it with a friend.'; }
     catch (_) { $('referralLink').focus(); $('referralLink').select(); $('referralStats').textContent = 'Select and copy your invite link.'; }
   });
+  $('retryReferral').addEventListener('click', () => loadReferralCenter());
   $('shareReferral').addEventListener('click', async () => {
     const url = $('referralLink').value;
     if (!url) return;
