@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
+  <script src="assets/appearance.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css">
 <title>Management Studio | Englishmates</title>
 <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261211-cinematic-home" defer></script><script src="assets/lms.js" defer></script>
+<script src="assets/site-config.js"></script><link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261225-tutor-cards" defer></script><script src="assets/lms.js" defer></script>
 <style>body{background:#070b17;color:#e5e7eb;font-family:Inter,system-ui,sans-serif}.panel{background:#10192b;border:1px solid #26344e}.field{background:#080f1e;border:1px solid #334155;color:#fff}.muted{color:#9aa9c0}.btn{background:linear-gradient(135deg,#2563eb,#7c3aed)}.hidden{display:none!important}input,textarea,select{width:100%}.dz.over{background:rgba(139,92,246,.2);border-color:rgba(167,139,250,.8)}.material-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.admin-tab[aria-selected="true"]{background:linear-gradient(135deg,#2563eb,#7c3aed);border-color:rgba(196,181,253,.65);color:#fff}.admin-tab:disabled{opacity:.5;cursor:not-allowed}.course-cover-img{display:block;width:100%;height:100%;background:#080f1e}</style>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -85,7 +85,7 @@
 <div class="md:col-span-2"><p class="text-sm font-bold">PDFs and notes</p>
 <div class="dz mt-2 rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 p-5" id="dz_pdf" role="group" aria-label="PDF file upload"><p class="font-semibold text-sm">Drop PDF files here</p><p class="muted text-xs mt-1">PDF documents only · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="pdf" class="rounded-lg border border-violet-300/30 px-3 py-2 text-sm">Add PDFs</button><span class="muted text-xs self-center">Add one or several now, then add more any time. Changes save with the course.</span></div><input id="file_pdf" type="file" multiple accept="application/pdf,.pdf" class="material-input" aria-label="Choose one or more PDF files"><progress id="dzBar_pdf" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_pdf" class="grid gap-2 mt-3" role="list" aria-label="PDF files"></div></div></div>
 <div class="md:col-span-2"><p class="text-sm font-bold">Vocabulary packs</p><div class="dz mt-2 rounded-2xl border-2 border-dashed border-cyan-400/30 bg-cyan-500/5 p-5" id="dz_vocabulary" role="group" aria-label="Vocabulary pack upload"><p class="font-semibold text-sm">Drop vocabulary packs here</p><p class="muted text-xs mt-1">PDF, Office, CSV or ZIP · up to 25 MB each, 25 files per course</p><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-material-browse="vocabulary" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm">Browse vocabulary packs</button><span class="muted text-xs self-center">Learners can download after enrollment is active.</span></div><input id="file_vocabulary" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.zip" class="material-input" aria-label="Choose vocabulary pack files"><progress id="dzBar_vocabulary" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><div id="dzName_vocabulary" class="grid gap-2 mt-3" role="list" aria-label="Vocabulary pack files"></div></div></div>
-<label class="flex items-start gap-2 text-sm md:col-span-2"><input name="published" type="checkbox" class="w-4 h-4 mt-0.5"> <span><strong>Publish in the marketplace</strong><span class="block muted text-xs mt-1">Leave unchecked to save a draft and add lessons first. A recorded course needs at least one published video lesson before it can be listed for enrollment.</span></span></label>
+<label class="flex items-start gap-2 text-sm md:col-span-2"><input name="published" type="checkbox" class="w-4 h-4 mt-0.5"> <span><strong>Publish in the marketplace</strong><span class="block muted text-xs mt-1">Publish the course details now and add recorded lessons later in Lessons &amp; videos. Leave unchecked to keep the course as a draft.</span></span></label>
 <details class="md:col-span-2 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">More options (optional)</summary>
 <div class="grid md:grid-cols-2 gap-3 mt-4">
 <input name="courseId" placeholder="Course ID (leave blank for new)" class="field rounded-xl px-3 py-3">
@@ -113,7 +113,7 @@
 </section>
 <section id="adminPanelVideos" data-admin-panel="videos" role="tabpanel" aria-labelledby="adminTabVideos" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Add course videos</h2>
-<p class="muted text-sm mt-1">Draft courses are available here. Create and save the course as a draft, add at least one video lesson below, then return to Course setup, preview it and publish it. Mark one video as the free demo; every other video stays locked until the student enrolls.</p>
+<p class="muted text-sm mt-1">Choose a draft or published course to add lessons at any time. You can mark a lesson as the free demo; other lessons stay locked until the student has access.</p>
 <select id="lessonCourse" class="field rounded-xl px-3 py-3 mt-4"><option value="">Choose a course</option></select>
 <div class="mt-4"><p class="text-sm font-bold">YouTube videos (unlisted)</p>
 <textarea id="ytLinks" rows="4" placeholder="One per line:&#10;Day 1 lesson | https://youtu.be/XXXXXXXXXXX | 8 | 1&#10;Day 2 lesson | https://youtu.be/XXXXXXXXXXX | 10 | 2&#10;Format: title | link | minutes | day number (day optional)" class="field rounded-xl px-3 py-3 mt-2 text-sm"></textarea>
@@ -357,6 +357,13 @@ document.addEventListener('DOMContentLoaded', function () {
     ],
     hub: [
       {path:'home.hub.eyebrow',label:'Small heading'}, {path:'home.hub.title',label:'Section title'}, {path:'home.hub.description',label:'Section description',type:'area'}, {path:'home.hub.intro',label:'Helper text',type:'area'},
+      {path:'home.media.learnerCourseImage',label:'Explore courses · card artwork',type:'image'},
+      {path:'home.media.learnerCommunityImage',label:'Talk and practice · card artwork',type:'image'},
+      {path:'home.media.learnerTutorImage',label:'Find a tutor · card artwork',type:'image'},
+      {path:'home.media.learnerProgressImage',label:'My Learning · card artwork',type:'image'},
+      {path:'home.media.tutorDashboardImage',label:'Tutor Dashboard · card artwork',type:'image'},
+      {path:'home.media.tutorApplyImage',label:'Apply to teach · card artwork',type:'image'},
+      {path:'home.media.tutorListingImage',label:'Tutor listing · card artwork',type:'image'},
       {path:'home.hub.learnerCourseTitle',label:'Learner card · Courses · title'}, {path:'home.hub.learnerCourseDescription',label:'Learner card · Courses · text',type:'area'}, {path:'home.hub.learnerCourseAction',label:'Learner card · Courses · button'},
       {path:'home.hub.learnerCommunityTitle',label:'Learner card · Community · title'}, {path:'home.hub.learnerCommunityDescription',label:'Learner card · Community · text',type:'area'}, {path:'home.hub.learnerCommunityAction',label:'Learner card · Community · button'},
       {path:'home.hub.learnerTutorTitle',label:'Learner card · Tutor · title'}, {path:'home.hub.learnerTutorDescription',label:'Learner card · Tutor · text',type:'area'}, {path:'home.hub.learnerTutorAction',label:'Learner card · Tutor · button'},
@@ -451,12 +458,25 @@ document.addEventListener('DOMContentLoaded', function () {
       const visual=video?'<video src="'+LMS.escape(video)+'"'+(image?' poster="'+LMS.escape(image)+'"':'')+' controls playsinline preload="metadata" class="absolute inset-0 h-full w-full bg-black object-contain" aria-label="'+LMS.escape(title)+' homepage video preview"></video>':image?'<img src="'+LMS.escape(image)+'" alt="'+LMS.escape(title)+' homepage preview" class="absolute inset-0 h-full w-full object-cover">':'<div class="absolute inset-0 grid place-items-center p-3 text-center text-[10px] text-slate-400">Choose a photo or video in Photos &amp; videos</div>';
       return '<article class="em-live-card overflow-hidden rounded-xl border border-white/10 bg-slate-950"><div class="relative aspect-video overflow-hidden">'+visual+'<span class="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[10px] font-black text-white">'+LMS.escape(title)+'</span></div></article>';
     };
+    const learnerPreview=activeSiteGroup==='hub'?'<p class="muted text-xs mt-4">Learner card artwork preview</p><div class="grid grid-cols-2 gap-2 mt-2">'+[
+      ['Explore courses','learnerCourseImage','courses'],['Talk and practice','learnerCommunityImage','speaking'],
+      ['Find a tutor','learnerTutorImage','tutor'],['My Learning','learnerProgressImage','progress']
+    ].map(([title,key,art])=>{
+      const src=h.media[key]||'./assets/learner-'+art+'.svg';
+      return '<div class="overflow-hidden rounded-xl border border-white/10 bg-slate-950"><img src="'+LMS.escape(src)+'" alt="" class="aspect-[480/220] w-full object-cover"><p class="px-2 py-2 text-xs font-bold text-white">'+LMS.escape(title)+'</p></div>';
+    }).join('')+'</div>':'';
+    const tutorCardPreview=activeSiteGroup==='hub'?'<p class="muted text-xs mt-4">Tutor card artwork preview</p><div class="grid grid-cols-2 gap-2 mt-2">'+[
+      ['Teacher dashboard','tutorDashboardImage','./assets/tutor-dashboard-card.svg'],['Apply to teach','tutorApplyImage','./assets/tutor-apply-card.svg'],['Tutor listing','tutorListingImage','./assets/tutor-listing-card.svg']
+    ].map(([title,key,fallback])=>{
+      const src=h.media[key]||fallback;
+      return '<div class="overflow-hidden rounded-xl border border-white/10 bg-slate-950"><img src="'+LMS.escape(src)+'" alt="" class="aspect-[480/220] w-full object-cover"><p class="px-2 py-2 text-xs font-bold text-white">'+LMS.escape(title)+'</p></div>';
+    }).join('')+'</div>':'';
     const cinematicPreview='<div class="grid grid-cols-2 gap-2 mt-3">'+[
       launchCard('Welcome hero',h.media.heroImage,h.media.heroVideo),
       launchCard('Courses',h.media.launchCourseImage,h.media.launchCourseVideo),launchCard('Tutors',h.media.launchTutorImage,h.media.launchTutorVideo),
       launchCard('One-to-one Talk',h.media.launchTalkImage,h.media.launchTalkVideo),launchCard('Topic Rooms',h.media.launchRoomsImage,h.media.launchRoomsVideo),launchCard('Quiz Challenge',h.media.launchQuizImage,h.media.launchQuizVideo)
     ].join('')+'</div>';
-    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.welcomeTitle||'Welcome to Englishmates')+'</h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><p class="muted text-[10px] mt-3">Welcome + feature cinematic media</p>'+cinematicPreview+'<div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
+    $('siteContentPreview').innerHTML='<article class="em-live-card rounded-2xl border border-white/10 bg-slate-900/80 p-5">'+(founderPhoto?'<div class="mb-4 h-32 overflow-hidden rounded-xl bg-slate-950"><img src="'+LMS.escape(founderPhoto)+'" alt="" class="h-full w-full object-cover"></div>':'')+'<span class="em-shine-pill inline-flex rounded-full px-3 py-1 text-[10px] font-black tracking-widest">'+LMS.escape(h.hero.badge)+'</span><h3 class="text-2xl sm:text-3xl font-black mt-4">'+LMS.escape(h.hero.welcomeTitle||'Welcome to Englishmates')+'</h3><p class="muted text-sm leading-6 mt-3">'+LMS.escape(h.hero.description)+'</p><div class="grid grid-cols-3 gap-2 mt-5">'+[h.hero.proof1,h.hero.proof2,h.hero.proof3].map(item=>'<span class="rounded-xl border border-white/10 bg-white/[.03] p-2 text-center text-[10px] text-slate-200">✦ '+LMS.escape(item)+'</span>').join('')+'</div></article><div class="grid grid-cols-3 gap-2 mt-3">'+[['Basic','from-blue-500/20'],['Intermediate','from-violet-500/20'],['Advanced','from-emerald-500/20']].map(([name,tone])=>'<div class="em-live-card rounded-xl border border-white/10 bg-gradient-to-br '+tone+' to-slate-950 p-3"><p class="text-[10px] uppercase tracking-widest text-cyan-100">'+name+'</p><p class="text-xs font-black text-white mt-2">Course details</p></div>').join('')+'</div><p class="muted text-[10px] mt-3">Welcome + feature cinematic media</p>'+learnerPreview+tutorCardPreview+cinematicPreview+'<div class="grid grid-cols-2 gap-2 mt-3">'+galleryCard(h.media.galleryImage1,h.gallery.caption1)+galleryCard(h.media.galleryImage2,h.gallery.caption2)+'</div><p class="muted text-[10px] mt-3">Visible homepage sections: '+LMS.escape(visible.join(' · ')||'none')+'</p>';
   }
   async function loadSiteEditor() {
     const result=await LMS.api('admin-site-content');
@@ -882,11 +902,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const doneBusy = EMUI.busy($('saveCourseBtn'), 'Saving…');
     const f = form.elements;
     if (f.published.checked && !previewReviewed) { doneBusy(); setMessage('Open and review the course preview before publishing.', true); return; }
-    if (f.courseMode.value === 'recorded' && f.published.checked && !f.courseId.value.trim()) {
-      doneBusy();
-      setMessage('Save this new recorded course as a draft first. Add a published video in Lessons & videos, then preview and publish the course.', true);
-      return;
-    }
     const pricePaise = Math.round(Number(f.price.value) * 100);
     let groupQaSessions = [];
     try { groupQaSessions = f.groupQaSessions.value.trim() ? JSON.parse(f.groupQaSessions.value) : []; }
@@ -960,9 +975,9 @@ document.addEventListener('DOMContentLoaded', function () {
       const materials = await saveCourseFiles(result.course.id, result.materialsRoot);
       resetFiles(materials || existingFiles);
       previewReviewed = false; $('adminCoursePreview').classList.add('hidden');
-      const savedMessage = result.course.status === 'draft' && result.course.courseMode === 'recorded'
-        ? 'Draft saved. Add a video in “Lessons & videos”, then preview and publish when ready.'
-        : 'Course saved.';
+      const savedMessage = result.course.status === 'published'
+        ? 'Course published. You can add or update lessons in Lessons & videos anytime.'
+        : 'Draft saved. You can add lessons or publish from Course setup anytime.';
       setMessage(savedMessage, false); EMUI.toast(savedMessage); await load();
     } catch (e) { setMessage(e.message, true); EMUI.toast(e.message, 'error'); }
     finally { doneBusy(); }

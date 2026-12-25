@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="26" y1="11" x2="454" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#12345a"/><stop offset=".54" stop-color="#10243c"/><stop offset="1" stop-color="#0b1225"/></linearGradient>
+    <linearGradient id="paper" x1="164" y1="41" x2="329" y2="181" gradientUnits="userSpaceOnUse"><stop stop-color="#e0f2fe"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="480" height="220" rx="20" fill="url(#bg)"/>
+  <circle cx="379" cy="40" r="54" fill="#38bdf8" opacity=".2" filter="url(#glow)"/>
+  <circle cx="91" cy="184" r="50" fill="#818cf8" opacity=".16" filter="url(#glow)"/>
+  <rect x="145" y="34" width="190" height="154" rx="17" fill="#07111f" fill-opacity=".72" stroke="#7dd3fc" stroke-opacity=".3"/>
+  <rect x="161" y="50" width="158" height="34" rx="10" fill="#38bdf8" fill-opacity=".13"/>
+  <circle cx="180" cy="67" r="9" fill="#7dd3fc" fill-opacity=".72"/>
+  <path d="M175 68c0-4 2-6 5-6s5 2 5 6m-12 7c1-4 3-6 7-6s6 2 7 6" stroke="#eff6ff" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="197" y="62" width="91" height="5" rx="2.5" fill="#e0f2fe" fill-opacity=".82"/>
+  <rect x="197" y="72" width="61" height="3" rx="1.5" fill="#bae6fd" fill-opacity=".56"/>
+  <rect x="161" y="96" width="101" height="6" rx="3" fill="#e2e8f0" fill-opacity=".78"/>
+  <rect x="161" y="109" width="143" height="4" rx="2" fill="#94a3b8" fill-opacity=".54"/>
+  <rect x="161" y="119" width="132" height="4" rx="2" fill="#94a3b8" fill-opacity=".4"/>
+  <rect x="161" y="132" width="68" height="4" rx="2" fill="#94a3b8" fill-opacity=".5"/>
+  <rect x="161" y="148" width="86" height="24" rx="8" fill="url(#paper)"/>
+  <path d="m174 160 4 4 8-9" stroke="#10243c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M278 115c0-14 11-25 25-25s25 11 25 25v15h-50v-15Z" fill="#7dd3fc" fill-opacity=".18" stroke="#7dd3fc" stroke-opacity=".5"/>
+  <circle cx="303" cy="104" r="8" fill="#bae6fd" fill-opacity=".9"/>
+  <path d="M288 130c1-9 7-14 15-14s14 5 15 14" fill="#bae6fd" fill-opacity=".9"/>
+  <circle cx="343" cy="54" r="15" fill="#38bdf8"/>
+  <path d="M343 47v14m-7-7h14" stroke="#082f49" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

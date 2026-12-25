@@ -209,7 +209,10 @@
         const result = await response.json().catch(() => ({}));
         if (!response.ok || !result.ok) { if (response.status === 403 || response.status === 410) { clearInterval(quizPollTimer); quizPollTimer = null; } return; }
         if (result.myRoom?.id === quizPollRoomId && data?.myRoom?.id === quizPollRoomId) {
-          data.myRoom = result.myRoom;
+          const previousMembers = data.myRoom.members || [];
+          data.myRoom = { ...result.myRoom, members:(result.myRoom.members || []).map(member => ({
+            ...member, avatarURL:member.avatarURL || previousMembers.find(item => item.memberId === member.memberId)?.avatarURL
+          })) };
           renderRoomQuiz(result.myRoom);
           syncQuizPolling(result.myRoom);
         }
@@ -253,7 +256,17 @@
       target.append(card);
     });
   }
+  function renderRoomStage(room) {
+    if (!window.LiveParticipants || !room) return;
+    window.LiveParticipants.render($('roomLiveStage'), (room.members || []).map(member => ({
+      key:'room:' + member.rtcUid, name:member.alias, avatar:member.avatarURL,
+      role:(member.isYou ? 'You · ' : '') + member.role + ' · ' + member.level,
+      status:member.isYou && joinedRoomId !== room.id ? 'Join audio to connect' : 'In room',
+      muted:member.isYou && joinedRoomId === room.id && muted
+    })));
+  }
   function renderMembers(room) {
+    renderRoomStage(room);
     const target = $('roomMembers');
     target.replaceChildren();
     const me = (room.members || []).find(member => member.isYou);
@@ -369,6 +382,7 @@
     return result;
   }
   async function disconnectAudio() {
+    window.LiveParticipants?.clear('room:');
     if (window.CallingSpeech) window.CallingSpeech.stop('room');
     stopRoomQuestionRotation();
     if (microphone) { microphone.stop(); microphone.close(); microphone = null; }
@@ -378,7 +392,7 @@
     muted = false;
     $('connectRoomAudio').textContent = 'Join room audio';
     $('roomAudioStatus').textContent = 'Your microphone stays off until you choose “Join room audio”.';
-    if (data?.myRoom) setRoomControls(data.myRoom);
+    if (data?.myRoom) { setRoomControls(data.myRoom); renderRoomStage(data.myRoom); }
   }
   async function connectAudio() {
     const room = data?.myRoom;
@@ -396,15 +410,17 @@
         await client.subscribe(remoteUser, mediaType);
         if (mediaType === 'audio' && remoteUser.audioTrack) {
           remoteTracks.set(remoteUser.uid, remoteUser.audioTrack);
+          window.LiveParticipants?.setTrack('room:' + remoteUser.uid, remoteUser.audioTrack);
           remoteUser.audioTrack.play();
           remoteUser.audioTrack.setVolume(100);
         }
       });
       client.on('user-unpublished', (remoteUser, mediaType) => {
-        if (mediaType === 'audio') remoteTracks.delete(remoteUser.uid);
+        if (mediaType === 'audio') { remoteTracks.delete(remoteUser.uid); window.LiveParticipants?.setTrack('room:' + remoteUser.uid, null); }
       });
       client.on('user-left', remoteUser => {
         remoteTracks.delete(remoteUser.uid);
+        window.LiveParticipants?.setTrack('room:' + remoteUser.uid, null);
         $('roomAudioStatus').textContent = 'A learner left the audio room.';
       });
       client.on('token-privilege-will-expire', async () => {
@@ -417,6 +433,8 @@
       microphone = await AgoraRTC.createMicrophoneAudioTrack();
       await client.publish([microphone]);
       joinedRoomId = room.id;
+      window.LiveParticipants?.setTrack('room:' + credentials.uid, microphone);
+      renderRoomStage(room);
       if (window.CallingSpeech) window.CallingSpeech.start(microphone.getMediaStreamTrack(), { roomId: room.id }, text => note(text, /blocked|unavailable|limit/i.test(text)));
       startRoomQuestionRotation(room);
       $('roomAudioStatus').textContent = 'Connected to the topic room · audio only.';
@@ -580,6 +598,7 @@
         $('muteRoomAudio').textContent = muted ? 'Unmute microphone' : 'Mute microphone';
         $('muteRoomAudio').setAttribute('aria-pressed', String(muted));
         $('roomAudioStatus').textContent = muted ? 'Your microphone is muted.' : 'Your microphone is on.';
+        renderRoomStage(data?.myRoom);
       } catch (error) { note(error.message, true); }
     });
     $('leaveRoomButton').addEventListener('click', async () => {

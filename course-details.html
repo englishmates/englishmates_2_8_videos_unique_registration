@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
+  <script src="assets/appearance.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css">
 <title>Course details | Englishmates</title>
 <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -75,7 +75,14 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
   function renderCurriculum(modules, curriculumDays) {
     const rows = modules.flatMap(m => m.lessons);
-    if (!rows.length) return;
+    if (!rows.length) {
+      if (curriculumDays) {
+        $('curriculumSummary').textContent = 'The instructor is adding the recorded lessons for this course.';
+        $('curriculumList').replaceChildren();
+        $('curriculum').classList.remove('hidden');
+      }
+      return;
+    }
     const minutes = rows.reduce((n, l) => n + (l.durationMinutes || 0), 0);
     const free = rows.filter(l => l.preview).length;
     const hours = minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min' : minutes + ' min';

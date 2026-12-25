@@ -186,7 +186,9 @@ const SITE_CONTENT_SCHEMA = {
     media: {
       founderImage: 'image', galleryImage1: 'image', galleryImage2: 'image', galleryImage3: 'image', galleryImage4: 'image', galleryImage5: 'image', galleryImage6: 'image', galleryImage7: 'image', galleryImage8: 'image',
       heroImage: 'image', heroVideo: 'video', launchCourseImage: 'image', launchCourseVideo: 'video', launchTutorImage: 'image', launchTutorVideo: 'video',
-      launchTalkImage: 'image', launchTalkVideo: 'video', launchRoomsImage: 'image', launchRoomsVideo: 'video', launchQuizImage: 'image', launchQuizVideo: 'video'
+      launchTalkImage: 'image', launchTalkVideo: 'video', launchRoomsImage: 'image', launchRoomsVideo: 'video', launchQuizImage: 'image', launchQuizVideo: 'video',
+      learnerCourseImage: 'image', learnerCommunityImage: 'image', learnerTutorImage: 'image', learnerProgressImage: 'image',
+      tutorDashboardImage: 'image', tutorApplyImage: 'image', tutorListingImage: 'image'
     }
   }
 };
@@ -2059,7 +2061,6 @@ async function handle(event) {
         if (data.status === 'published') {
           const content = await getContent(courseId);
           const lessons = content.flatMap(module => module.lessons);
-          if (!lessons.some(lesson => lesson.hasVideo)) throw fail(400, 'Publish at least one real, published video lesson before making this recorded course available.');
           if (lessons.length > 30) throw fail(400, 'A 30-day recorded course can contain up to 30 published lessons.');
         }
       }

@@ -157,7 +157,13 @@ function makeContents(mode, course, goal, history, message) {
 }
 
 function parseCoachResponse(payload) {
-  const text = (payload?.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('').trim();
+  const candidate = payload?.candidates?.[0];
+  if (candidate?.finishReason === 'MAX_TOKENS') {
+    throw fail(502, 'The coach response was cut short. Please try again.');
+  }
+  const text = (candidate?.content?.parts || [])
+    .filter(part => part && !part.thought && typeof part.text === 'string')
+    .map(part => part.text).join('').trim();
   if (!text) throw fail(502, 'Gemini did not return a practice response. Please try again.');
   let result;
   try { result = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()); }
@@ -179,7 +185,7 @@ async function generateResponse(apiKey, contents) {
         contents,
         generationConfig: {
           temperature: 0.55,
-          maxOutputTokens: 500,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
           responseSchema: {
             type: 'OBJECT',

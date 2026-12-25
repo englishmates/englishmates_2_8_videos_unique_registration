@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const {
   admin, COLLECTIONS, audit, authenticatedUser, blockId, clean, consumeLimit,
   containsContactDetails, httpError, requireAdmin, requireCommunityLearner,
-  requireEligible, ownProfile, reply, store
+  requireEligible, ownProfile, reply, safeAvatar, store
 } = require('../lib/calling');
 const cors = require('../lib/cors');
 
@@ -65,7 +65,7 @@ function uidFor(members) {
   return value;
 }
 function memberFor(profile, uid, role, rtcUid) {
-  return { memberId: crypto.randomBytes(12).toString('hex'), uid, alias: clean(profile.alias, 32) || 'English learner', level: LEVELS.includes(profile.level) ? profile.level : 'Beginner', role, rtcUid, joinedAt: admin.firestore.Timestamp.now(), lastSeenAt: admin.firestore.Timestamp.now() };
+  return { memberId: crypto.randomBytes(12).toString('hex'), uid, alias: clean(profile.alias, 32) || 'English learner', level: LEVELS.includes(profile.level) ? profile.level : 'Beginner', avatarURL: safeAvatar(profile.avatarURL), role, rtcUid, joinedAt: admin.firestore.Timestamp.now(), lastSeenAt: admin.firestore.Timestamp.now() };
 }
 function publicRoom(id, room, viewerUid) {
   const members = Array.isArray(room.members) ? room.members : [];
@@ -75,12 +75,24 @@ function publicRoom(id, room, viewerUid) {
     level: room.level, durationMinutes: room.durationMinutes, expiresAt: stampMs(room.expiresAt) ? new Date(stampMs(room.expiresAt)).toISOString() : null,
     status: room.status, capacity: room.capacity, memberCount: members.length,
     hostAlias: host?.alias || room.hostAlias || 'Room host',
-    members: members.map(member => ({ memberId: member.memberId, alias: member.alias || 'English learner', level: member.level || 'Beginner', role: member.role === 'host' ? 'Host' : 'Learner', isYou: member.uid === viewerUid })),
+    members: members.map(member => ({ memberId: member.memberId, alias: member.alias || 'English learner', level: member.level || 'Beginner', role: member.role === 'host' ? 'Host' : 'Learner', isYou: member.uid === viewerUid, ...(members.some(item => item.uid === viewerUid) ? { avatarURL: safeAvatar(member.avatarURL), rtcUid: member.rtcUid } : {}) })),
     isMember: members.some(member => member.uid === viewerUid),
     seatsLeft: Math.max(0, Number(room.capacity || 0) - members.length),
     quizActive: room.quiz?.status === 'active',
     ...(viewerUid && members.some(member => member.uid === viewerUid) && room.quiz ? { quiz: publicQuiz(room.quiz, members, viewerUid) } : {})
   };
+}
+async function currentRoomView(db, current, viewerUid) {
+  const view = publicRoom(current.id, current.data, viewerUid);
+  const members = current.data.members || [];
+  await Promise.all(members.map(async (member, index) => {
+    if (Object.prototype.hasOwnProperty.call(member, 'avatarURL')) return;
+    try {
+      const profile = await db.collection(COLLECTIONS.profiles).doc(member.uid).get();
+      view.members[index].avatarURL = safeAvatar(profile.data()?.avatarURL);
+    } catch (_) {}
+  }));
+  return view;
 }
 function publicQuiz(quiz, members, viewerUid) {
   const index = Math.max(0, Number(quiz.currentQuestionIndex || 0));
@@ -303,7 +315,7 @@ exports.handler = async event => {
       }
       const rooms = await listRooms(db, user.uid);
       const current = await roomForMember(db, user, own);
-      return reply(200, { ok: true, profileLevel: own.data.level || 'Beginner', rooms, myRoom: current ? publicRoom(current.id, current.data, user.uid) : null });
+      return reply(200, { ok: true, profileLevel: own.data.level || 'Beginner', rooms, myRoom: current ? await currentRoomView(db, current, user.uid) : null });
     }
     if (event.httpMethod !== 'POST') return reply(405, { ok: false, error: 'Method not allowed.' });
     const body = JSON.parse(event.body || '{}');

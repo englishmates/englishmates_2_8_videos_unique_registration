@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
+  <script src="assets/appearance.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css"><link rel="stylesheet" href="assets/live-participants.css">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#080d1b">
   <title>My Community Profile | Englishmates</title>
@@ -150,10 +150,8 @@
                 <button id="nextCallTopic" class="btn border border-violet-300/30 text-violet-100 text-sm" type="button" aria-label="Show another conversation question">Next question</button>
               </div>
             </section>
-            <div class="mt-5 rounded-3xl border border-white/10 bg-slate-950/40 p-7 text-center">
-              <div id="voiceRing" class="voice-ring mx-auto"><div id="callAvatar" class="grid h-20 w-20 place-items-center rounded-full border border-violet-200/30 bg-slate-900 text-3xl font-black text-violet-100"></div></div>
-              <p id="callPartnerName" class="text-xl font-bold text-white mt-4"></p><p id="callAudioStatus" class="text-sm text-violet-200 mt-2">Audio call</p>
-            </div>
+            <div id="callLiveStage" class="live-stage live-duo-stage" role="group" aria-label="Session participants"></div>
+            <p id="callAudioStatus" class="text-sm text-violet-200 text-center mt-2" role="status"></p>
             <div class="flex flex-wrap gap-3 mt-5 justify-center">
               <button id="startAudio" class="btn green" type="button">Join audio call</button>
               <button id="muteCall" class="hidden btn border border-slate-500 text-slate-100" type="button">Mute microphone</button>
@@ -228,6 +226,7 @@
           <section id="activeRoomCard" class="hidden rounded-2xl border border-cyan-300/30 bg-cyan-950/20 p-4 md:p-6 mt-5" aria-live="polite">
             <div class="flex flex-wrap justify-between gap-3 items-start"><div><p class="text-cyan-200 text-xs uppercase tracking-[.16em] font-black">Your active room</p><h3 id="activeRoomTitle" class="text-xl font-black mt-2"></h3><p id="activeRoomMeta" class="muted text-sm mt-2"></p><p id="activeRoomPrompt" class="text-sm text-slate-100 mt-3"></p></div><p id="roomCountdown" class="tag text-amber-100"></p></div>
             <div class="grid md:grid-cols-[minmax(0,1fr)_auto] gap-4 mt-5 items-end">
+              <div id="roomLiveStage" class="live-stage md:col-span-2" role="group" aria-label="Room participants"></div>
               <div><h4 class="font-bold">In this room</h4><div id="roomMembers" class="flex flex-wrap gap-2 mt-2"></div></div>
               <div class="flex flex-wrap gap-2"><button id="connectRoomAudio" class="btn green" type="button">Join room audio</button><button id="copyRoomInvite" class="btn border border-cyan-300/40 text-cyan-100" type="button">Copy room invite link</button><button id="muteRoomAudio" class="hidden btn border border-slate-500" type="button">Mute microphone</button><button id="leaveRoomButton" class="btn border border-slate-500" type="button">Leave room</button><button id="endRoomButton" class="hidden btn red" type="button">End room</button></div>
             </div>
@@ -287,7 +286,7 @@
   </div>
 </dialog>
   </main>
-  <script src="./assets/calling-community.js"></script><script src="./assets/calling-billing.js"></script><script src="./assets/calling-speech.js"></script>
+  <script src="./assets/live-participants.js"></script><script src="./assets/calling-community.js"></script><script src="./assets/calling-billing.js"></script><script src="./assets/calling-speech.js"></script>
   <script src="./assets/partner-hub.js"></script><script>if(window.lucide)lucide.createIcons();</script>
   <script src="./assets/calling-rooms.js"></script>
 </body>

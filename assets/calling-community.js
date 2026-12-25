@@ -70,6 +70,21 @@
     if (!communityInitialTabSet) {
       communityInitialTabSet = true;
       if (!communityTabTouched) communityTab = 'practice';
+      const activity = new URLSearchParams(window.location.search).get('activity');
+      if (activity === 'room' && !communityTabTouched && $('activeCallActions').classList.contains('hidden')) {
+        communityTab = 'rooms';
+        requestAnimationFrame(() => {
+          if (communityTab === 'rooms') $('topicRooms').scrollIntoView({ block: 'start', behavior: 'auto' });
+        });
+      }
+      if (activity === 'quiz' && !communityTabTouched) {
+        requestAnimationFrame(() => {
+          if (communityTab === 'practice' && !$('matchingPanel').classList.contains('hidden')) {
+            $('joinBattleQueue').scrollIntoView({ block: 'center', behavior: 'auto' });
+            $('joinBattleQueue').focus({ preventScroll: true });
+          }
+        });
+      }
     }
     if (!$('activeCallActions').classList.contains('hidden')) communityTab = 'practice';
     else if (!$('activeRoomCard').classList.contains('hidden')) communityTab = 'rooms';
@@ -364,6 +379,15 @@
     }
     show('callTopicCard', true);
   }
+  function renderCallStage(session) {
+    if (!session || session.status !== 'active' || !window.LiveParticipants) return;
+    const me = state?.profile || {}, partner = session.partner || {};
+    const quiz = session.activityType === 'quiz-battle';
+    window.LiveParticipants.render($('callLiveStage'), [
+      { key:'call:self', name:me.alias || 'You', avatar:me.avatarURL, role:'You · ' + (me.level || 'Learner'), status:quiz ? 'Playing quiz' : 'In session', muted:!!microphone && (muted || callPaused) },
+      { key:'call:partner', name:partner.alias || 'Practice partner', avatar:partner.avatarURL, role:'Partner · ' + (partner.level || 'Learner'), status:quiz ? 'Playing quiz' : 'In session', muted:!!session.pausedByPartner }
+    ]);
+  }
   function syncCallControls(session) {
     const joined = joinedSessionId === session.id && !!agoraClient;
     const ownPaused = !!session.pausedByMe, partnerPaused = !!session.pausedByPartner;
@@ -377,8 +401,8 @@
     $('muteCall').setAttribute('aria-pressed', String(muted));
     $('pauseCall').textContent = ownPaused ? 'Resume call' : partnerPaused ? 'Partner paused' : 'Pause call';
     $('pauseCall').disabled = partnerPaused && !ownPaused;
-    $('callAudioStatus').textContent = ownPaused ? 'Call paused by you' : partnerPaused ? 'Your partner paused the call' : joined ? 'Connected · audio only' : 'Both accepted · audio only';
-    $('voiceRing').classList.toggle('paused', callPaused);
+    $('callAudioStatus').textContent = ownPaused ? 'Call paused by you' : partnerPaused ? 'Your partner paused the call' : joined ? 'Connected · audio only' : session.activityType === 'quiz-battle' ? 'Quiz matched · audio is optional' : 'Both accepted · join audio when ready';
+    renderCallStage(session);
     startCallTopicRotation(session);
   }
   function renderMatching(data) {
@@ -421,8 +445,7 @@
     const extra = [partner.introduction, (partner.interests || []).join(', ')].filter(Boolean).join(' — ');
     if (extra) { const line = document.createElement('span'); line.className = 'block text-xs font-normal text-slate-300 mt-1'; line.textContent = extra; details.appendChild(line); }
     setAvatar('partnerAvatar', alias, partner.avatarURL);
-    setAvatar('callAvatar', alias, partner.avatarURL);
-    $('callPartnerName').textContent = alias;
+
     const accepted = !!session.acceptedByMe, active = session.status === 'active';
     const isBattle = session.activityType === 'quiz-battle';
     $('callTitle').textContent = active ? (isBattle ? 'Your English Battle is live' : 'Your audio call is ready') : accepted ? (isBattle ? 'Waiting for your opponent to accept' : 'Waiting for your partner to accept') : (isBattle ? 'You have an English Battle invitation' : 'You have a practice invitation');
@@ -462,7 +485,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
     finally { button.disabled = false; button.textContent = '⚔️ Find another opponent'; }
   }
   async function loadAgora() { if (window.AgoraRTC) return window.AgoraRTC; await new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://download.agora.io/sdk/release/AgoraRTC_N-4.23.2.js'; script.onload = resolve; script.onerror = () => reject(new Error('The audio service could not load.')); document.head.appendChild(script); }); return window.AgoraRTC; }
-  async function leaveAudio() { if (window.CallingSpeech) window.CallingSpeech.stop('session'); stopCallTopicRotation(); if (microphone) { microphone.stop(); microphone.close(); microphone = null; } if (agoraClient) { await agoraClient.leave().catch(() => {}); agoraClient = null; } remoteAudioTrack = null; joinedSessionId = null; muted = false; callPaused = false; show('startAudio', true); show('muteCall', false); show('pauseCall', false); $('startAudio').disabled = false; $('startAudio').textContent = 'Join audio call'; $('muteCall').textContent = 'Mute microphone'; $('pauseCall').textContent = 'Pause call'; }
+  async function leaveAudio() { window.LiveParticipants?.clear('call:'); if (window.CallingSpeech) window.CallingSpeech.stop('session'); stopCallTopicRotation(); if (microphone) { microphone.stop(); microphone.close(); microphone = null; } if (agoraClient) { await agoraClient.leave().catch(() => {}); agoraClient = null; } remoteAudioTrack = null; joinedSessionId = null; muted = false; callPaused = false; show('startAudio', true); show('muteCall', false); show('pauseCall', false); $('startAudio').disabled = false; $('startAudio').textContent = 'Join audio call'; $('muteCall').textContent = 'Mute microphone'; $('pauseCall').textContent = 'Pause call'; }
   async function audioCredentials(sessionId) { const response = await fetch(Englishmates.api('calling-token'), { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId }) }); const data = await response.json(); if (!response.ok || !data.ok) throw new Error(data.error || 'Audio could not start.'); return data; }
   async function joinAudio() {
     try {
@@ -478,14 +501,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
         await agoraClient.subscribe(remoteUser, mediaType);
         if (mediaType === 'audio') {
           remoteAudioTrack = remoteUser.audioTrack;
+          window.LiveParticipants?.setTrack('call:partner', remoteAudioTrack);
           remoteAudioTrack.play();
           remoteAudioTrack.setVolume(callPaused ? 0 : 100);
         }
       });
       agoraClient.on('user-unpublished', (remoteUser, mediaType) => {
-        if (mediaType === 'audio' && remoteAudioTrack === remoteUser.audioTrack) remoteAudioTrack = null;
+        if (mediaType === 'audio' && remoteAudioTrack === remoteUser.audioTrack) { remoteAudioTrack = null; window.LiveParticipants?.setTrack('call:partner', null); }
       });
-      agoraClient.on('user-left', () => { remoteAudioTrack = null; message('matchingMessage', 'Your partner disconnected. You can wait or end the call.'); });
+      agoraClient.on('user-left', () => { remoteAudioTrack = null; window.LiveParticipants?.setTrack('call:partner', null); message('matchingMessage', 'Your partner disconnected. You can wait or end the call.'); });
       agoraClient.on('token-privilege-will-expire', async () => {
         try { const renewed = await audioCredentials(session.id); await agoraClient.renewToken(renewed.token); }
         catch (_) { message('matchingMessage', 'Audio token renewal failed. Please end the call and try again.', true); }
@@ -494,6 +518,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
       microphone = await AgoraRTC.createMicrophoneAudioTrack();
       await agoraClient.publish([microphone]);
       joinedSessionId = session.id;
+      window.LiveParticipants?.setTrack('call:self', microphone);
       if (window.CallingSpeech) window.CallingSpeech.start(microphone.getMediaStreamTrack(), { sessionId: session.id }, text => message('matchingMessage', text, /blocked|unavailable|limit/i.test(text)));
       $('startAudio').disabled = false;
       $('startAudio').textContent = 'Audio connected';
@@ -581,7 +606,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
     $('endCall').addEventListener('click', async () => { $('endCall').disabled = true; await leaveAudio(); try { await action('end-call'); } catch (error) { message('matchingMessage', error.message, true); } finally { $('endCall').disabled = false; } });
     $('startAudio').addEventListener('click', joinAudio);
     $('nextCallTopic').addEventListener('click', nextCallTopic);
-    $('muteCall').addEventListener('click', async () => { muted = !muted; try { if (microphone) await microphone.setEnabled(!muted && !callPaused); $('muteCall').textContent = muted ? 'Unmute microphone' : 'Mute microphone'; $('muteCall').setAttribute('aria-pressed', String(muted)); message('matchingMessage', muted ? 'Microphone muted.' : 'Microphone on.'); } catch (error) { message('matchingMessage', error.message, true); } });
+    $('muteCall').addEventListener('click', async () => { muted = !muted; try { if (microphone) await microphone.setEnabled(!muted && !callPaused); $('muteCall').textContent = muted ? 'Unmute microphone' : 'Mute microphone'; $('muteCall').setAttribute('aria-pressed', String(muted)); renderCallStage(state?.session); message('matchingMessage', muted ? 'Microphone muted.' : 'Microphone on.'); } catch (error) { message('matchingMessage', error.message, true); } });
     $('pauseCall').addEventListener('click', () => { const session = state?.session; if (!session) return; action('pause-call', { paused: !session.pausedByMe }).catch(error => message('matchingMessage', error.message, true)); });
     $('chatForm').addEventListener('submit', async event => { event.preventDefault(); const input = $('chatInput'), text = input.value.trim(), button = $('sendChat'); if (!text) return; button.disabled = true; try { await api('POST', { action: 'send-message', message: text }); input.value = ''; message('chatStatus', 'Message sent.'); await refreshDashboard(); } catch (error) { message('chatStatus', error.message, true); } finally { button.disabled = false; input.focus(); } });
     $('blockPartner').addEventListener('click', async () => { if (confirm('Block this learner and end the call?')) { await leaveAudio(); action('block-current-partner').catch(error => message('matchingMessage', error.message, true)); } });

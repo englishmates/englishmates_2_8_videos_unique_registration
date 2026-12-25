@@ -1,0 +1,43 @@
+.live-stage {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:.75rem; margin:1rem 0; padding:1rem; border:1px solid #8b5cf64d;
+  border-radius:1.5rem; background:radial-gradient(ellipse at top,#4c1d9540,transparent 65%),#0b1424;
+}
+.live-duo-stage { position:relative; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.75rem; }
+.live-duo-stage::after {
+  content:"↔"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:grid; place-items:center; width:26px; height:26px; border:1px solid #8b5cf6;
+  border-radius:50%; background:#25164b; color:#ddd6fe; font-weight:800; pointer-events:none;
+}
+.live-person-card {
+  min-width:0; padding:1rem; border:1px solid #64748b55; border-radius:1.1rem;
+  background:#111d30; color:#f8fafc; transition:border-color .25s,box-shadow .25s;
+}
+.live-person-card.is-audio-connected { border-color:#2dd4bf88; box-shadow:0 0 22px -12px #2dd4bf; }
+.live-person-top { display:flex; align-items:center; gap:.75rem; }
+.live-person-avatar {
+  display:grid; place-items:center; flex:none; width:54px; height:54px; overflow:hidden;
+  border:2px solid #a78bfa99; border-radius:50%; background:linear-gradient(140deg,#4338ca,#0e7490);
+  color:#fff; font-size:1.4rem; font-weight:800;
+}
+.live-person-avatar img { width:100%; height:100%; object-fit:cover; }
+.live-person-copy { min-width:0; }
+.live-person-name { font-weight:800; overflow-wrap:anywhere; line-height:1.25; }
+.live-person-role { margin-top:.2rem; color:#b8a8f5; font-size:.73rem; }
+.live-wave { display:flex; align-items:center; justify-content:center; gap:3px; height:38px; margin:.65rem 0 .3rem; overflow:hidden; }
+.live-wave-bar { display:block; width:4px; height:4px; border-radius:99px; background:#64748b; transition:height .09s linear; }
+.is-audio-connected .live-wave-bar { background:linear-gradient(#67e8f9,#8b5cf6); box-shadow:0 0 7px #22d3ee55; }
+.live-person-status { font-size:.73rem; font-weight:700; color:#b9c6d8; }
+.is-audio-connected .live-person-status { color:#5eead4; }
+.is-audio-connected .live-person-status::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:#2dd4bf; box-shadow:0 0 8px #2dd4bf; }
+.is-muted .live-person-status { color:#fbbf24; }
+@media (max-width:520px) {
+  .live-duo-stage { padding:.65rem; gap:1.5rem; }
+  .live-duo-stage .live-person-card { padding:.7rem; }
+  .live-duo-stage .live-person-top { flex-direction:column; align-items:flex-start; }
+  .live-duo-stage .live-person-avatar { width:44px; height:44px; }
+  .live-wave { gap:2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .live-person-card, .live-wave-bar { transition:none; }
+}

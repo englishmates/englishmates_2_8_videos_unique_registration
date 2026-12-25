@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
+  <script src="assets/appearance.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css">
   <title>Englishmates Institute Ratangarh | Spoken English & AI Academy</title>
   <meta name="description" content="Explore recorded, online and offline English courses at Englishmates Institute, Ratangarh. Compare course details and enroll securely online.">
   <meta name="keywords" content="spoken English classes Ratangarh, English speaking course Ratangarh, AI classes Ratangarh, ChatGPT course Ratangarh, public speaking Ratangarh">
@@ -15,7 +15,6 @@
   <link rel="canonical" href="https://englishmates-ratangarh.netlify.app/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
   <script src="assets/ui-feedback.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -51,8 +50,6 @@
     .field::placeholder{color:#64748b}
     .muted{color:#94a3b8}
     .course-cover-img{display:block;width:100%;height:100%;background:#080f1e}
-    .contact-map-frame{height:clamp(280px,38vw,430px)}
-    .contact-map-frame iframe{display:block;width:100%;height:100%;border:0}
     .tutor-directory-track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,31%);gap:1rem;overflow-x:auto;padding:.25rem .15rem 1.15rem;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:rgba(96,165,250,.45) transparent}
     .tutor-directory-track>*{min-width:0;scroll-snap-align:start}
     .tutor-profile-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(148,163,184,.22);transition:border-color .25s ease,box-shadow .25s ease,transform .25s ease}
@@ -64,10 +61,6 @@
     .pre-signup-feature-card:hover{transform:translateY(-3px);border-color:rgba(103,232,249,.48);box-shadow:0 18px 44px -26px rgba(34,211,238,.42)}
     .pre-signup-feature-visual{position:relative;overflow:hidden;min-height:190px;background:radial-gradient(circle at 20% 20%,rgba(124,58,237,.32),transparent 45%),linear-gradient(145deg,#0d1830,#090e1c)}
     .pre-signup-feature-visual::after{content:"";position:absolute;inset:-50% auto -50% -70%;width:32%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);animation:feature-glint 8s ease-in-out infinite;pointer-events:none}
-    .launch-quiz-card{background:radial-gradient(circle at 90% 0%,rgba(124,58,237,.28),transparent 40%),linear-gradient(155deg,#111a32,#070b17 82%);box-shadow:0 25px 90px -48px rgba(139,92,246,.75)}
-    .launch-quiz-answer[aria-pressed="true"]{border-color:rgba(103,232,249,.72);background:rgba(34,211,238,.1)}
-    .launch-quiz-answer[data-correct="true"]{border-color:rgba(52,211,153,.65);background:rgba(16,185,129,.13);color:#d1fae5}
-    .launch-quiz-answer[data-wrong="true"]{border-color:rgba(251,113,133,.55);background:rgba(244,63,94,.1);color:#ffe4e6}
     @keyframes feature-light-run{0%,18%{left:-42%}58%,100%{left:112%}}
     @keyframes feature-glint{0%,40%{left:-70%}76%,100%{left:135%}}
     .tutor-profile-photo{width:5.5rem;height:5.5rem;object-fit:cover}
@@ -82,9 +75,10 @@
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
   <link rel="stylesheet" href="assets/site-dynamic.css">
-  <script src="assets/site-content.js?v=20261211-cinematic-home" defer></script>
-  <link rel="stylesheet" href="assets/home-experience.css">
+  <script src="assets/site-content.js?v=20261225-content-media-search" defer></script>
+  <link rel="stylesheet" href="assets/home-experience.css?v=20261225-search-media">
   <script src="assets/home-experience.js" defer></script>
+  <script src="assets/home-search.js?v=20261225-search" defer></script>
     <script src="assets/lms.js" defer></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
@@ -98,31 +92,32 @@
   <div class="fixed inset-0 grid-bg opacity-30 pointer-events-none"></div>
 
   <!-- NAVBAR -->
-  <header class="fixed top-0 left-0 right-0 z-50 glass">
+  <header class="em-home-header z-50 glass">
     <nav class="max-w-7xl mx-auto h-[74px] px-4 lg:px-8 flex items-center justify-between">
       <a href="#home" class="flex items-center gap-3" aria-label="Englishmates home">
         <img src="assets/englishmates-logo.jpg" alt="Englishmates logo" class="w-[190px] sm:w-[220px] h-auto object-contain">
       </a>
-      <div class="em-main-nav hidden lg:flex items-center text-sm font-semibold">
-        <a class="nav-link" href="#about-us">About us</a>
+      <div class="em-main-nav items-center text-sm font-semibold" aria-label="Main navigation">
         <a class="nav-link" href="./courses.html">Courses</a>
-        <a class="nav-link" href="./courses.html?section=board-exam-prep">Exams</a>
-        <a class="nav-link" href="./student-dashboard.html">Student zone</a>
-        <details class="em-more-nav"><summary>Explore</summary><div>
-          <a href="#tutor-preview">Find a tutor</a><a href="./tutor-apply.html">Become a tutor</a><a href="./calling-community.html">Calling Community</a><a href="#ai-lab">Learning Hub</a><a href="#gallery">Activities</a><a href="#visit-us">Visit us</a>
-          <button type="button" data-install-englishmates>Install app</button>
-        </div></details>
-        <a class="btn-coral text-white px-5 py-2.5 rounded-full" href="./courses.html">Browse courses</a>
+        <a class="nav-link" href="./courses.html?section=board-exam-prep">Board Exams</a>
+        <a class="nav-link" href="./student-dashboard.html">Students</a>
+        <a class="nav-link" href="#tutor-preview">Find a Tutor</a>
+        <a class="nav-link" href="./tutor-apply.html">Become a Tutor</a>
+        <a class="nav-link" href="./calling-community.html">Practice with a Partner</a>
+        <a class="nav-link" href="./community-profile.html?activity=quiz">Play Quiz</a>
+        <a class="nav-link" href="./community-profile.html?activity=room">Create a Room</a>
+        <a class="nav-link" href="#visit-us">Visit us</a>
       </div>
-      <button id="menuBtn" class="lg:hidden p-2 text-white" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false"><i data-lucide="menu"></i></button>
     </nav>
-    <div id="mobileMenu" class="hidden lg:hidden px-5 pb-5 border-t border-white/5">
-      <div class="flex flex-col gap-4 pt-4 text-sm font-semibold">
-        <a class="nav-link" href="#about-us">About us</a><a class="nav-link" href="./courses.html">Courses</a><a class="nav-link" href="./courses.html?section=board-exam-prep">Exams</a><a class="nav-link" href="./student-dashboard.html">Student zone</a><a class="nav-link" href="#tutor-preview">Find a Tutor</a><a class="nav-link" href="./tutor-apply.html">Become a Tutor</a><a class="nav-link" href="./calling-community.html">Calling Community</a><a class="nav-link" href="#ai-lab">Learning Hub</a><a class="nav-link" href="#gallery">Activities</a><a class="nav-link" href="#visit-us">Visit us</a>
-        
-        <button type="button" data-install-englishmates class="rounded-xl border border-white/15 px-5 py-3 text-white text-left" aria-label="Install Englishmates app">Install app</button>
-        <a href="./courses.html" class="btn-coral text-white text-center px-5 py-3 rounded-xl">Browse Courses</a>
-      </div>
+    <div class="em-home-search-shell max-w-7xl mx-auto px-4 lg:px-8 pb-3">
+      <form id="homeGlobalSearch" class="em-home-search" role="search" autocomplete="off">
+        <label class="sr-only" for="homeSearchInput">Search courses, learning sections and tutors</label>
+        <span class="em-home-search-icon" aria-hidden="true">⌕</span>
+        <input id="homeSearchInput" type="search" role="combobox" aria-haspopup="listbox" inputmode="search" placeholder="Search courses, Board Exams, Practice, online/offline or a tutor…" aria-autocomplete="list" aria-controls="homeSearchResults" aria-expanded="false" aria-label="Search Englishmates" spellcheck="false">
+        <button type="submit" aria-label="Show search results"><span aria-hidden="true">→</span><span class="em-search-button-label">Search</span></button>
+        <div id="homeSearchResults" class="em-home-search-results" role="listbox" aria-label="Englishmates search results" hidden></div>
+      </form>
+      <p class="em-home-search-hint"><span aria-hidden="true">✦</span> Find courses, learning formats, practice and tutors in one search</p>
     </div>
   </header>
 
@@ -133,7 +128,7 @@
       <div class="orb w-72 h-72 bg-blue-500/15 top-72 -left-24"></div>
       <div class="max-w-7xl mx-auto px-4 lg:px-8 relative">
         <div class="grid gap-5 lg:grid-cols-12 lg:items-center">
-          <div class="reveal lg:col-span-8">
+          <div class="reveal lg:col-span-12">
           <section class="home-cinematic-hero relative isolate min-h-[540px] overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl shadow-violet-950/30 md:min-h-[660px]" aria-labelledby="homeHeroTitle">
             <div id="homeCinematicVisual" class="absolute inset-0 overflow-hidden" aria-hidden="true">
               <div data-home-hero-fallback class="absolute inset-0 bg-[radial-gradient(circle_at_75%_28%,rgba(139,92,246,.36),transparent_28%),radial-gradient(circle_at_22%_78%,rgba(6,182,212,.24),transparent_32%),linear-gradient(120deg,#101a32,#070b17_72%)]"></div>
@@ -162,23 +157,6 @@
             <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-300 via-violet-400 to-rose-300 opacity-80"></div>
           </section>
           </div>
-          <div class="reveal lg:col-span-4">
-            <aside id="launchQuizCard" class="launch-quiz-card rounded-[2rem] overflow-hidden border border-violet-300/20 p-5 sm:p-6" aria-labelledby="launchQuizTitle">
-              <div class="flex items-center justify-between gap-3"><span class="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[.07] px-3 py-1.5 text-[10px] font-black uppercase tracking-[.16em] text-cyan-100"><span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>Free sample · no sign-up</span><span class="text-xs text-slate-400">⚡ Quiz challenge</span></div>
-              <h2 id="launchQuizTitle" class="mt-4 text-2xl font-black text-white">Try a quick English challenge</h2>
-              <p id="launchQuizProgress" class="mt-4 text-xs font-bold uppercase tracking-wider text-violet-200">Question 1 of 3 <span class="float-right normal-case tracking-normal text-slate-400">Score <span id="launchQuizScore">0</span>/3</span></p>
-              <div class="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden"><div id="launchQuizProgressBar" class="h-full w-1/3 rounded-full bg-gradient-to-r from-cyan-300 to-violet-400 transition-all duration-500"></div></div>
-              <p id="launchQuizPrompt" class="mt-5 text-sm sm:text-base font-semibold leading-6 text-white">Your speaking partner asks: “How was your weekend?”</p>
-              <div id="launchQuizAnswers" class="grid gap-2 mt-4" role="group" aria-label="Choose the most natural English reply">
-                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="0">It was relaxing—I visited my cousin.</button>
-                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="1">I weekend good.</button>
-                <button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="2">Give me your weekend.</button>
-              </div>
-              <p id="launchQuizFeedback" class="min-h-10 mt-3 text-xs leading-5 text-slate-400" role="status" aria-live="polite">Pick the reply that sounds natural. The answer and score appear right away.</p>
-              <button id="launchQuizNext" type="button" class="hidden w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 px-4 py-3 font-black text-white mt-1">Next question →</button>
-              <a href="./calling-community.html" class="inline-flex items-center gap-2 text-xs font-bold text-violet-200 mt-4 hover:text-white">Explore partner quiz challenges <span aria-hidden="true">↗</span></a>
-            </aside>
-          </div>
         </div>
       </div>
     </section>
@@ -187,15 +165,15 @@
     <section id="preSignupPreview" class="px-4 lg:px-8 pb-10 md:pb-14" aria-labelledby="preSignupPreviewTitle">
       <div class="max-w-7xl mx-auto rounded-[2rem] border border-white/10 bg-slate-950/55 p-5 sm:p-7 md:p-9 backdrop-blur-xl">
         <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[.2em] text-cyan-200">A peek inside Englishmates</p><h2 id="preSignupPreviewTitle" class="mt-2 text-2xl md:text-3xl font-black text-white">See what you can do before you join</h2></div><a href="./courses.html" class="text-sm font-bold text-violet-200 hover:text-white">Explore all features <span aria-hidden="true">→</span></a></div>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Browse real course and tutor previews, see how a one-to-one speaking round feels, and try the quiz challenge above—before creating an account.</p>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Browse real course and tutor previews, see how a one-to-one speaking round feels, and explore the partner quiz before creating an account.</p>
         <div class="grid gap-4 mt-6 sm:grid-cols-2 xl:grid-cols-4">
           <article class="pre-signup-feature-card rounded-2xl">
             <div id="preSignupCourseVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="text-center"><span class="inline-grid h-14 w-14 place-items-center rounded-2xl border border-cyan-200/15 bg-cyan-200/[.08] text-3xl">📚</span><p class="mt-3 text-xs font-bold text-slate-300">Loading a published course preview…</p></div></div>
-            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-cyan-200">Learn · at your pace</p><h3 class="mt-2 text-lg font-black text-white">Courses built for progress</h3><p class="mt-1 text-sm text-slate-400">Recorded lessons, live online learning and classroom courses.</p><a href="./courses.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Browse courses</a></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-cyan-200">Learn · at your pace</p><h3 class="mt-2 text-lg font-black text-white">Courses built for progress</h3><p class="mt-1 text-sm text-slate-400">Recorded lessons, live online learning and classroom courses.</p><a href="./courses.html" class="em-feature-action em-action-courses">Browse courses</a></div>
           </article>
           <article class="pre-signup-feature-card rounded-2xl">
             <div id="preSignupTutorVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="text-center"><span class="inline-grid h-14 w-14 place-items-center rounded-full border border-violet-200/20 bg-violet-200/[.1] text-3xl">👩‍🏫</span><p class="mt-3 text-xs font-bold text-slate-300">Loading an approved tutor preview…</p></div></div>
-            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-violet-200">Meet · learn · grow</p><h3 class="mt-2 text-lg font-black text-white">Find the right tutor</h3><p class="mt-1 text-sm text-slate-400">See approved tutor profiles, introductions, availability and demo details.</p><a href="#studentTutorBooking" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Meet the tutors</a></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-violet-200">Meet · learn · grow</p><h3 class="mt-2 text-lg font-black text-white">Find the right tutor</h3><p class="mt-1 text-sm text-slate-400">See approved tutor profiles, introductions, availability and demo details.</p><a href="#studentTutorBooking" class="em-feature-action em-action-tutors">Meet the tutors</a></div>
           </article>
           <article class="pre-signup-feature-card rounded-2xl">
             <div id="preSignupTalkVisual" class="pre-signup-feature-visual grid place-items-center p-4">
@@ -206,11 +184,11 @@
                 <div class="flex items-center justify-center gap-3 mt-4"><span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-slate-300">English practice</span><span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-slate-300">Live topics</span></div>
               </div>
             </div>
-            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-emerald-200">Speak · connect · practise</p><h3 class="mt-2 text-lg font-black text-white">Talk with a learner</h3><p class="mt-1 text-sm text-slate-400">A friendly one-to-one prompt helps start the conversation in English.</p><a href="./calling-community.html" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">See Calling Community</a></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-emerald-200">Speak · connect · practise</p><h3 class="mt-2 text-lg font-black text-white">Talk with a learner</h3><p class="mt-1 text-sm text-slate-400">A friendly one-to-one prompt helps start the conversation in English.</p><a href="./calling-community.html" class="em-feature-action em-action-partner">See Calling Community</a></div>
           </article>
-          <article class="pre-signup-feature-card rounded-2xl">
-            <div id="preSignupQuizVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="w-full max-w-sm rounded-2xl border border-violet-200/15 bg-slate-950/80 p-4"><div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-200"><span>Quiz challenge</span><span>Live sample</span></div><p class="mt-4 text-sm font-bold text-white">Choose the natural reply</p><div class="mt-3 grid gap-2"><span class="rounded-lg border border-emerald-200/35 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100">✓ That sounds exciting. Tell me more.</span><span class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400">I exciting tell.</span></div><p class="mt-3 text-[10px] text-slate-400">Play the interactive challenge above before you join.</p></div></div>
-            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-amber-200">Play · learn · improve</p><h3 class="mt-2 text-lg font-black text-white">Quiz challenge</h3><p class="mt-1 text-sm text-slate-400">Try quick English questions, learn from instant feedback and track your score.</p><a href="#launchQuizCard" class="inline-flex rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-white mt-3">Try the quiz</a></div>
+          <article class="pre-signup-feature-card rounded-2xl em-quiz-entry">
+            <div id="preSignupQuizVisual" class="pre-signup-feature-visual grid place-items-center p-4"><div class="w-full max-w-sm rounded-2xl border border-violet-200/15 bg-slate-950/80 p-4"><div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-200"><span>Quiz challenge</span><span>Live sample</span></div><p class="mt-4 text-sm font-bold text-white">Choose the natural reply</p><div class="mt-3 grid gap-2"><span class="rounded-lg border border-emerald-200/35 bg-emerald-300/10 px-3 py-2 text-xs text-emerald-100">✓ That sounds exciting. Tell me more.</span><span class="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-400">I exciting tell.</span></div><p class="mt-3 text-[10px] text-slate-400">Sign in to find a quiz opponent.</p></div></div>
+            <div class="p-4"><p class="text-[10px] font-black uppercase tracking-[.17em] text-amber-200">Play · learn · improve</p><h3 class="mt-2 text-lg font-black text-white">Quiz challenge</h3><p class="mt-1 text-sm text-slate-400">Challenge a partner, answer timed questions and track your score.</p><a href="./community-profile.html?activity=quiz" class="em-quiz-card-link em-feature-action em-action-quiz">Open partner quiz</a></div>
           </article>
         </div>
       </div>
@@ -260,6 +238,7 @@
         <div class="card rounded-3xl p-6 md:p-8 mt-6" id="studentTutorBooking">
           <div class="flex flex-wrap justify-between items-start gap-3"><div><span class="text-violet-300 text-xs font-extrabold uppercase tracking-widest" data-site-copy="home.tutor.bookingEyebrow">Real tutors · protected introductions</span><h3 class="text-2xl font-extrabold text-white mt-2" data-site-copy="home.tutor.bookingTitle">Meet your tutor. Book a demo.</h3><p class="text-sm text-slate-400 mt-2" data-site-copy="home.tutor.bookingDescription">Browse approved tutors, check their real availability and price, then reserve a 30-minute demo session.</p></div><div class="flex items-center gap-2"><button id="tutorCardsPrev" type="button" aria-label="Scroll to previous tutors" class="w-10 h-10 rounded-xl border border-white/10 text-white hover:bg-white/5">‹</button><button id="tutorCardsNext" type="button" aria-label="Scroll to more tutors" class="w-10 h-10 rounded-xl border border-white/10 text-white hover:bg-white/5">›</button><button id="reloadTutorSlots" class="text-sm text-violet-200 border border-white/10 rounded-xl px-4 py-2">Refresh</button></div></div>
           <div class="flex items-center gap-2 mt-5"><span class="inline-flex items-center gap-2 rounded-full border border-emerald-300/15 bg-emerald-300/[.06] px-3 py-1.5 text-xs font-bold text-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>Approved tutors</span><span class="text-xs text-slate-500">30 minutes · IST · tutor-specific pricing</span></div>
+          <button id="tutorCardsPause" type="button" hidden class="em-tutor-pause mt-3">Pause tutor carousel</button>
           <div id="publicTutorList" class="tutor-directory-track mt-5" aria-label="Approved tutor profiles"><p class="text-sm text-slate-400">Loading available tutors…</p></div>
           <div id="studentAuthBox" class="mt-6 border-t border-white/10 pt-6">
             <div id="studentSignedOut">
@@ -313,57 +292,57 @@
           <p class="text-slate-400 mt-4 leading-7" data-site-copy="home.hub.description">Courses, speaking practice and tutor support—connected in one place. Choose what you want to do and jump straight in.</p>
         </div>
         <div class="flex justify-center mt-8">
-          <div class="inline-flex rounded-2xl border border-white/10 bg-white/[.035] p-1.5" role="group" aria-label="Choose learner or tutor tools">
+          <div class="home-hub-role-switch inline-flex rounded-2xl border border-white/10 bg-white/[.035] p-1.5" role="group" aria-label="Choose learner or tutor tools">
             <button type="button" data-hub-role="learner" aria-pressed="true" class="rounded-xl px-5 py-3 text-sm font-bold text-white bg-violet-500/20 border border-violet-300/20">For learners</button>
             <button type="button" data-hub-role="tutor" aria-pressed="false" class="rounded-xl px-5 py-3 text-sm font-bold text-slate-400 border border-transparent hover:text-white">For tutors</button>
           </div>
         </div>
         <p id="hubIntro" class="text-center text-sm text-slate-400 mt-5" data-site-copy="home.hub.intro">Find a course, practise speaking, meet a tutor, or continue a lesson.</p>
         <div id="learnerHubCards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[250px]">
+          <article class="card learner-feature-card learner-feature-courses"><div class="learner-card-art" aria-hidden="true"><img src="./assets/learner-courses.svg" data-site-image="home.media.learnerCourseImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-blue-400/10 text-blue-200"><i data-lucide="book-open" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-blue-200">Learn</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.learnerCourseTitle">Explore courses</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.learnerCourseDescription">Compare course details, levels and fees, then open a course to enroll.</p>
             <a href="./courses.html" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.learnerCourseAction">Browse courses</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[250px]">
+          </div></article>
+          <article class="card learner-feature-card learner-feature-speaking"><div class="learner-card-art" aria-hidden="true"><img src="./assets/learner-speaking.svg" data-site-image="home.media.learnerCommunityImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-emerald-400/10 text-emerald-200"><i data-lucide="headphones" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-200">Speak</span></div>
-            <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.learnerCommunityTitle">Calling Community</h3>
+            <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.learnerCommunityTitle">Talk and practice</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.learnerCommunityDescription">Meet speaking partners and practise live voice conversations in a friendly space.</p>
             <a href="./calling-community.html" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.learnerCommunityAction">Practise speaking</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[250px]">
+          </div></article>
+          <article class="card learner-feature-card learner-feature-tutor"><div class="learner-card-art" aria-hidden="true"><img src="./assets/learner-tutor.svg" data-site-image="home.media.learnerTutorImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-violet-400/10 text-violet-200"><i data-lucide="messages-square" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-violet-200">Get guidance</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.learnerTutorTitle">Find a tutor</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.learnerTutorDescription">Watch tutor introductions, check availability and request a 30-minute session.</p>
             <a href="#studentTutorBooking" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.learnerTutorAction">Meet the tutors</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[250px]">
+          </div></article>
+          <article class="card learner-feature-card learner-feature-progress"><div class="learner-card-art" aria-hidden="true"><img src="./assets/learner-progress.svg" data-site-image="home.media.learnerProgressImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-amber-400/10 text-amber-200"><i data-lucide="graduation-cap" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-200">My progress</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.learnerProgressTitle">My Learning</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.learnerProgressDescription">Return to your student dashboard to see enrollments and continue lessons.</p>
             <a href="./student-dashboard.html" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.learnerProgressAction">Open dashboard</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
+          </div></article>
         </div>
         <div id="tutorHubCards" class="hidden sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[230px]">
+          <article class="card learner-feature-card tutor-feature-card tutor-feature-dashboard"><div class="learner-card-art" aria-hidden="true"><img src="./assets/tutor-dashboard-card.svg" data-site-image="home.media.tutorDashboardImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-violet-400/10 text-violet-200"><i data-lucide="calendar-check" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-violet-200">Tutor tools</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.tutorDashboardTitle">Teacher dashboard</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.tutorDashboardDescription">Update your introduction video, set teaching hours, manage blocked dates and respond to booking requests.</p>
-            <a href="./teacher-dashboard.html" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.tutorDashboardAction">Open teacher dashboard</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[230px]">
+            <a href="./teacher-dashboard.html" class="home-hub-card-link inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white"><span data-site-copy="home.hub.tutorDashboardAction">Open teacher dashboard</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+          </div></article>
+          <article class="card learner-feature-card tutor-feature-card tutor-feature-apply"><div class="learner-card-art" aria-hidden="true"><img src="./assets/tutor-apply-card.svg" data-site-image="home.media.tutorApplyImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-blue-400/10 text-blue-200"><i data-lucide="user-round-plus" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-blue-200">Join as a tutor</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.tutorApplyTitle">Apply to teach</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.tutorApplyDescription">Create your tutor profile and send it to the Englishmates team for review.</p>
-            <a href="./tutor-apply.html" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.tutorApplyAction">Start an application</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
-          <article class="card rounded-2xl p-5 flex flex-col min-h-[230px]">
+            <a href="./tutor-apply.html" class="home-hub-card-link inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white"><span data-site-copy="home.hub.tutorApplyAction">Start an application</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+          </div></article>
+          <article class="card learner-feature-card tutor-feature-card tutor-feature-listing"><div class="learner-card-art" aria-hidden="true"><img src="./assets/tutor-listing-card.svg" data-site-image="home.media.tutorListingImage" alt="" loading="lazy"></div><div class="learner-card-content">
             <div class="flex items-center justify-between"><span class="inline-grid place-items-center w-11 h-11 rounded-xl bg-emerald-400/10 text-emerald-200"><i data-lucide="eye" class="w-5 h-5"></i></span><span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-200">Public profile</span></div>
             <h3 class="text-lg font-extrabold text-white mt-5" data-site-copy="home.hub.tutorListingTitle">See the tutor listing</h3>
             <p class="text-sm text-slate-400 leading-6 mt-2 flex-1" data-site-copy="home.hub.tutorListingDescription">Check how approved tutor profiles, introduction videos and available sessions appear to learners.</p>
-            <a href="#studentTutorBooking" class="inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/5"><span data-site-copy="home.hub.tutorListingAction">View tutor profiles</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
-          </article>
+            <a href="#studentTutorBooking" class="home-hub-card-link inline-flex items-center justify-between gap-2 mt-5 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold text-white"><span data-site-copy="home.hub.tutorListingAction">View tutor profiles</span> <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+          </div></article>
         </div>
       </div>
     </section>
@@ -425,17 +404,6 @@
           </figure>
         </div>
 
-      </div>
-    </section>
-
-    <!-- CTA -->
-    <section id="enroll" class="py-20 px-4 lg:px-8">
-      <div class="max-w-6xl mx-auto rounded-[2rem] overflow-hidden relative border border-violet-400/20 bg-gradient-to-br from-violet-600/15 via-blue-500/10 to-rose-500/10 p-8 md:p-12 reveal">
-        <div class="orb w-72 h-72 bg-violet-500/20 -right-20 -top-20"></div>
-        <div class="relative grid md:grid-cols-[1fr_auto] gap-8 items-center">
-          <div><span class="text-violet-300 text-xs font-extrabold uppercase tracking-[.2em]" data-site-copy="home.cta.eyebrow">Start here</span><h2 class="text-4xl md:text-5xl font-extrabold text-white mt-3" data-site-copy="home.cta.title">Ready to speak, learn & grow?</h2><p class="text-slate-400 mt-4 max-w-2xl" data-site-copy="home.cta.description">Choose a course to see its full details, fee, and enrollment steps.</p></div>
-          <a href="./courses.html" class="btn-coral text-white font-extrabold px-8 py-4 rounded-xl whitespace-nowrap inline-flex justify-center">Browse all courses</a>
-        </div>
       </div>
     </section>
 
@@ -512,37 +480,12 @@
     </div>
   </div>
 
-  <!-- VISIT / MAP -->
-  <section id="visit-us" class="section-pad px-4 lg:px-8" aria-labelledby="visit-us-title">
-    <div class="max-w-7xl mx-auto card rounded-3xl p-5 sm:p-7 md:p-9">
-      <div class="grid md:grid-cols-5 gap-6 md:gap-8 items-stretch">
-        <div class="md:col-span-2 flex flex-col justify-center">
-          <span class="text-violet-300 text-xs font-extrabold uppercase tracking-[.2em]">Visit Englishmates</span>
-          <h2 id="visit-us-title" class="text-2xl md:text-3xl font-extrabold text-white mt-3">Find us in Ratangarh.</h2>
-          <p class="text-slate-400 leading-7 mt-3">Englishmates Institute · Pooja Market, Ratangarh, Rajasthan.</p>
-          <p class="text-slate-500 text-sm leading-6 mt-2">The map points to the Pooja Market area. Call us if you need help finding the institute entrance.</p>
-          <div class="flex flex-wrap gap-3 mt-6">
-            <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Pooja%20Market%2C%20Ratangarh%2C%20Rajasthan%2C%20India" target="_blank" rel="noopener noreferrer" class="btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-white font-bold"><i data-lucide="navigation" class="w-4 h-4" aria-hidden="true"></i> Get directions</a>
-            <a href="tel:+919351031200" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-white/10 bg-white/5 text-white font-bold"><i data-lucide="phone" class="w-4 h-4" aria-hidden="true"></i> Call institute</a>
-          </div>
-        </div>
-        <div class="md:col-span-3 contact-map-frame overflow-hidden rounded-2xl border border-white/10 bg-[#080f1e]">
-          <iframe
-            title="Map showing Pooja Market in Ratangarh, Rajasthan"
-            src="https://maps.google.com/maps?q=Pooja%20Market%2C%20Ratangarh%2C%20Rajasthan%2C%20India&amp;output=embed"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-            allowfullscreen></iframe>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- FOOTER -->
   <footer class="border-t border-white/5 bg-[#030611] px-4 lg:px-8 py-12">
+    <div class="max-w-7xl mx-auto mb-6"><button type="button" data-install-englishmates class="rounded-xl border border-white/15 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">Install Englishmates app</button></div>
     <div class="max-w-7xl mx-auto grid md:grid-cols-3 gap-8">
       <div><img src="assets/englishmates-logo.jpg" alt="Englishmates logo" class="w-[230px] max-w-full h-auto object-contain"><p class="text-slate-500 text-sm mt-3 max-w-sm">Communication & AI Academy, Ratangarh.</p></div>
-      <div><div class="text-white font-bold">Visit / Contact</div><p class="text-slate-500 text-sm mt-3">Pooja Market, Ratangarh<br>Phone: <a href="tel:+919351031200" class="text-slate-300 hover:text-white">9351031200</a></p><a href="#visit-us" class="inline-flex items-center gap-2 text-sm text-violet-300 hover:text-white mt-3"><i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i> View map &amp; directions</a></div>
+      <div id="visit-us"><div class="text-white font-bold">Visit / Contact</div><p class="text-slate-500 text-sm mt-3">Pooja Market, Ratangarh<br>Phone: <a href="tel:+919351031200" class="text-slate-300 hover:text-white">9351031200</a></p></div>
       <div class="md:text-right"><div class="text-white font-bold">Quick actions</div><div class="flex md:justify-end gap-3 mt-3"><a href="tel:+919351031200" class="px-4 py-2 rounded-lg bg-white/5 text-sm text-slate-300">Call</a><a href="https://wa.me/919351031200?text=Hello%20Englishmates%2C%20I%20want%20to%20know%20about%20your%20courses." target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-emerald-500/10 text-emerald-300 text-sm">WhatsApp</a></div></div>
     </div>
     <div class="max-w-7xl mx-auto mt-10 pt-6 border-t border-white/5 flex flex-col sm:flex-row justify-between gap-3 text-xs text-slate-600"><button id="adminLink" class="text-slate-500 hover:text-violet-300 text-left">Owner / Admin Login</button><span>© <span id="year"></span> Englishmates Institute. All rights reserved.</span></div>
@@ -585,10 +528,6 @@
     const $$ = s => [...document.querySelectorAll(s)];
     document.getElementById('year').textContent = new Date().getFullYear();
     lucide.createIcons();
-
-    // Mobile navigation
-    $('#menuBtn').addEventListener('click',()=>{const hidden=$('#mobileMenu').classList.toggle('hidden');$('#menuBtn').setAttribute('aria-expanded',String(!hidden));});
-    $$('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>{$('#mobileMenu').classList.add('hidden');$('#menuBtn').setAttribute('aria-expanded','false');}));
 
     // Modals
     const openModal = id => { const el=$(id); el.classList.remove('hidden'); el.classList.add('flex'); document.body.style.overflow='hidden'; };
@@ -894,15 +833,20 @@
         ?'Manage your tutor profile and availability, or apply to join the teaching team.'
         :'Find a course, practise speaking, meet a tutor, or continue a lesson.';
     }));
+    if(new URLSearchParams(location.search).get('hub')==='tutor'){
+      const tutorTab=hubRoleButtons.find(button=>button.dataset.hubRole==='tutor');
+      if(tutorTab)tutorTab.click();
+    }
 
 
     // Student-facing approved tutor directory and 30-minute booking requests.
     const tutorList=$('#publicTutorList'), bookingForm=$('#studentBookingForm');
     let publicTutors=[],pendingTutorPayment=null;
     function safeTutorPlayback(value){try{const url=new URL(String(value||''));return url.protocol==='https:'&&/^[a-z0-9.-]+\.cloudflarestream\.com$/i.test(url.hostname)&&/^\/[A-Za-z0-9._~-]+\/iframe$/.test(url.pathname)?url.href:'';}catch(_){return '';}}
+    function safeTutorPoster(value){try{const url=new URL(String(value||''));return url.protocol==='https:'&&/^[a-z0-9.-]+\.cloudflarestream\.com$/i.test(url.hostname)&&/^\/[A-Za-z0-9._~-]+\/thumbnails\/thumbnail\.jpg$/.test(url.pathname)?url.href:'';}catch(_){return '';}}
     function safeTutorPhoto(value){try{const url=new URL(String(value||''));const path=decodeURIComponent(url.pathname);return url.protocol==='https:'&&url.hostname==='firebasestorage.googleapis.com'&&/\/o\/(?:tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/profile-photo\//i.test(path)?url.href:'';}catch(_){return '';}}
     function safeTemporaryTutorPlayback(value){try{const url=new URL(String(value||'')),bucket=String(firebaseConfig.storageBucket||'').toLowerCase(),prefix='/'+bucket+'/';const objectPath=decodeURIComponent(url.pathname.startsWith(prefix)?url.pathname.slice(prefix.length):'');return url.protocol==='https:'&&url.hostname==='storage.googleapis.com'&&Boolean(bucket)&&url.searchParams.has('X-Goog-Signature')&&/^(tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/intro-video\/[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(objectPath)?url.href:'';}catch(_){return '';}}
-    function fitTutorIntroPlayer(player){const hasMediaDimensions=player.tagName==="VIDEO"&&Number(player.videoWidth)>0&&Number(player.videoHeight)>0,sourceWidth=hasMediaDimensions?Number(player.videoWidth):(Number(player.dataset.introWidth)||9),sourceHeight=hasMediaDimensions?Number(player.videoHeight):(Number(player.dataset.introHeight)||16),parentWidth=player.parentElement?.clientWidth||window.innerWidth,maxWidth=Math.max(1,Math.min(parentWidth,520)),maxHeight=Math.max(1,Math.min(window.innerHeight*.62,480));let width=maxWidth,height=width*sourceHeight/sourceWidth;if(height>maxHeight){height=maxHeight;width=height*sourceWidth/sourceHeight;}player.style.width=Math.round(width)+"px";player.style.height=Math.round(height)+"px";player.style.maxWidth="100%";player.style.objectFit="contain";player.style.marginInline="auto";}function fitTutorIntroPlayers(){tutorList.querySelectorAll(".tutor-intro-player").forEach(fitTutorIntroPlayer);}tutorList.addEventListener("loadedmetadata",e=>{const player=e.target;if(!player.matches?.(".tutor-intro-player"))return;fitTutorIntroPlayer(player);if(player.tagName==="VIDEO"&&!player.dataset.introStartPositioned){player.dataset.introStartPositioned="true";const duration=Number(player.duration)||0;if(duration>0){player.dataset.introSeeking="true";player.style.opacity="0";const startAt=Math.max(0,Math.min(1,duration-.1));if(startAt===0){player.style.opacity="1";player.dataset.introSeeking="false";}else player.currentTime=startAt;}else player.style.opacity="1";}},true);tutorList.addEventListener("seeked",e=>{const player=e.target;if(player.matches?.(".tutor-intro-player")&&player.tagName==="VIDEO"&&player.dataset.introSeeking==="true"){fitTutorIntroPlayer(player);player.dataset.introSeeking="false";player.style.opacity="1";}},true);tutorList.addEventListener("error",e=>{const player=e.target;if(player.matches?.(".tutor-intro-player")&&player.tagName==="VIDEO"){player.dataset.introSeeking="false";player.style.opacity="1";}},true);window.addEventListener("resize",fitTutorIntroPlayers,{passive:true});
+    function fitTutorIntroPlayer(player){const hasMediaDimensions=player.tagName==="VIDEO"&&Number(player.videoWidth)>0&&Number(player.videoHeight)>0,sourceWidth=hasMediaDimensions?Number(player.videoWidth):(Number(player.dataset.introWidth)||9),sourceHeight=hasMediaDimensions?Number(player.videoHeight):(Number(player.dataset.introHeight)||16),parentWidth=player.parentElement?.clientWidth||window.innerWidth,maxWidth=Math.max(1,Math.min(parentWidth,520)),maxHeight=Math.max(1,Math.min(window.innerHeight*.62,480));let width=maxWidth,height=width*sourceHeight/sourceWidth;if(height>maxHeight){height=maxHeight;width=height*sourceWidth/sourceHeight;}player.style.width=Math.round(width)+"px";player.style.height=Math.round(height)+"px";player.style.maxWidth="100%";player.style.objectFit="contain";player.style.marginInline="auto";}function fitTutorIntroPlayers(){tutorList.querySelectorAll(".tutor-intro-player").forEach(fitTutorIntroPlayer);}function revealTutorIntroPlayer(player){if(player.dataset.introRevealTimer)window.clearTimeout(Number(player.dataset.introRevealTimer));player.dataset.introSeeking="false";player.style.opacity="1";fitTutorIntroPlayer(player);}tutorList.addEventListener("loadedmetadata",e=>{const player=e.target;if(!player.matches?.(".tutor-intro-player"))return;fitTutorIntroPlayer(player);if(player.tagName==="VIDEO"&&!player.dataset.introStartPositioned){player.dataset.introStartPositioned="true";const duration=Number(player.duration)||0,startAt=duration>1?Math.min(1,duration-.1):0;if(startAt>0&&player.seekable?.length){player.dataset.introSeeking="true";try{player.currentTime=startAt;player.dataset.introRevealTimer=String(window.setTimeout(()=>revealTutorIntroPlayer(player),1400));}catch(_){revealTutorIntroPlayer(player);}}else revealTutorIntroPlayer(player);}},true);tutorList.addEventListener("loadeddata",e=>{const player=e.target;if(player.matches?.(".tutor-intro-player")&&player.tagName==="VIDEO"&&player.dataset.introSeeking!=="true")revealTutorIntroPlayer(player);},true);tutorList.addEventListener("seeked",e=>{const player=e.target;if(player.matches?.(".tutor-intro-player")&&player.tagName==="VIDEO"&&player.dataset.introSeeking==="true")revealTutorIntroPlayer(player);},true);tutorList.addEventListener("error",e=>{const player=e.target;if(player.matches?.(".tutor-intro-player")&&player.tagName==="VIDEO"){const fallback=document.createElement("div");fallback.className="grid min-h-48 w-full place-items-center rounded-xl bg-gradient-to-br from-slate-950 via-violet-950/60 to-slate-900 p-5 text-center";fallback.innerHTML='<div><span class="text-2xl" aria-hidden="true">▶</span><p class="mt-2 text-sm font-bold text-white">Tutor video could not load</p><button type="button" data-retry-public-tutors class="mt-3 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">Refresh tutor videos</button></div>';player.replaceWith(fallback);}},true);window.addEventListener("resize",fitTutorIntroPlayers,{passive:true});
     tutorList.addEventListener('error',e=>{const photo=e.target.closest?.('img[data-tutor-photo]');if(photo){photo.classList.add('hidden');photo.nextElementSibling?.classList.remove('hidden');}},true);
     async function loadPublicTutors(){
       tutorList.innerHTML='<p class="text-sm text-slate-400">Loading approved tutors…</p>';
@@ -910,19 +854,20 @@
         const r=await fetch(Englishmates.api('student-bookings'),{cache:'no-store'}),data=await r.json();
         if(!r.ok||!data.ok)throw new Error(data.error||'Could not load tutors.');
         publicTutors=data.tutors||[];
+        window.dispatchEvent(new CustomEvent('em:public-tutors',{detail:publicTutors}));
         const tutorFeature=$('#preSignupTutorVisual');
-        if(tutorFeature&&!window.EMSiteContent?.hasPreviewMedia('tutor')){
+        if(tutorFeature){
           const sampleTutor=publicTutors.find(item=>safeTutorPhoto(item.photoUrl))||publicTutors[0];
-          if(sampleTutor){const photo=safeTutorPhoto(sampleTutor.photoUrl),name=sampleTutor.name||'Englishmates Tutor',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();tutorFeature.innerHTML='<div class="relative w-full h-full min-h-[190px]">'+(photo?'<img src="'+esc(photo)+'" alt="Approved Englishmates tutor '+esc(name)+'" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center">':'<div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-violet-600/40 via-cyan-500/20 to-slate-950"><span class="grid h-24 w-24 place-items-center rounded-full border border-white/20 bg-white/10 text-3xl font-black text-white">'+esc(initials)+'</span></div>')+'<div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent"></div><div class="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-widest text-violet-100">Approved tutor</p><p class="mt-1 text-lg font-black text-white">'+esc(name)+'</p><p class="text-xs text-slate-200">'+esc(sampleTutor.subjects||'English speaking practice')+'</p></div><span class="rounded-full border border-emerald-200/20 bg-emerald-200/10 px-3 py-1 text-[10px] font-bold text-emerald-100">View profile</span></div></div>';
+          if(sampleTutor){const photo=safeTutorPhoto(sampleTutor.photoUrl),poster=safeTutorPoster(sampleTutor.introVideoPosterUrl)||photo,name=sampleTutor.name||'Englishmates Tutor',initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();tutorFeature.innerHTML='<div class="relative w-full h-full min-h-[190px]">'+(poster?'<img src="'+esc(poster)+'" alt="Approved Englishmates tutor '+esc(name)+'" loading="lazy" class="absolute inset-0 w-full h-full object-cover object-center">':'<div class="absolute inset-0 grid place-items-center bg-gradient-to-br from-violet-600/40 via-cyan-500/20 to-slate-950"><span class="grid h-24 w-24 place-items-center rounded-full border border-white/20 bg-white/10 text-3xl font-black text-white">'+esc(initials)+'</span></div>')+'<div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent"></div><div class="pointer-events-none absolute inset-x-4 bottom-4 flex items-end justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-widest text-violet-100">Approved tutor</p><p class="mt-1 text-lg font-black text-white">'+esc(name)+'</p><p class="text-xs text-slate-200">'+esc(sampleTutor.subjects||'English speaking practice')+'</p></div><span class="rounded-full border border-emerald-200/20 bg-emerald-200/10 px-3 py-1 text-[10px] font-bold text-emerald-100">View profile</span></div></div>';const tutorVideo=safeTutorPlayback(sampleTutor.introVideoPlaybackUrl),signedTutorVideo=sampleTutor.introVideoPlaybackType==='storage'?safeTemporaryTutorPlayback(sampleTutor.introVideoPlaybackUrl):'';const tutorVisual=tutorFeature.firstElementChild;if(tutorVisual&&tutorVideo){const frame=document.createElement('iframe');frame.src=tutorVideo;frame.title=name+' introduction video';frame.className='absolute inset-0 z-10 h-full w-full border-0 bg-black';frame.loading='lazy';frame.allow='accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;tutorVisual.appendChild(frame);}else if(tutorVisual&&signedTutorVideo){const player=document.createElement('video');player.src=signedTutorVideo;if(poster)player.poster=poster;player.controls=true;player.preload='metadata';player.playsInline=true;player.className='absolute inset-0 z-10 h-full w-full bg-black object-contain opacity-0 transition-opacity';const play=document.createElement('button');play.type='button';play.className='absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-slate-950/85 px-5 py-3 text-sm font-extrabold text-white shadow-xl';play.textContent='▶ Watch tutor introduction';player.addEventListener('playing',()=>{player.style.opacity='1';play.hidden=true;},{once:true});player.addEventListener('error',()=>{player.remove();play.textContent='Tutor video unavailable · refresh to retry';play.disabled=true;},{once:true});play.addEventListener('click',async()=>{play.textContent='Loading introduction…';try{await player.play();}catch(_){play.textContent='▶ Tap to watch tutor introduction';}});tutorVisual.append(player,play);}
           } else tutorFeature.innerHTML='<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-violet-600/25 via-cyan-500/10 to-slate-950 p-6 text-center"><div><span class="text-4xl">👩‍🏫</span><p class="mt-3 text-sm font-bold text-white">Tutor profiles are being prepared</p><p class="mt-1 text-xs text-slate-400">Come back soon to meet approved tutors.</p></div></div>';
         }
-        if(!publicTutors.length){tutorList.innerHTML='<p class="text-sm text-slate-400">No approved tutor profiles are available right now.</p>';return;}
+        if(!publicTutors.length){tutorList.innerHTML='<p class="text-sm text-slate-400">No approved tutor profiles are available right now.</p>';window.EMSiteContent?.applyCurrent?.();return;}
         tutorList.innerHTML=publicTutors.map(t=>{
-          const name=t.name||'Englishmates Tutor',photo=safeTutorPhoto(t.photoUrl),video=safeTutorPlayback(t.introVideoPlaybackUrl),temporaryVideo=t.introVideoPlaybackType==='storage'?safeTemporaryTutorPlayback(t.introVideoPlaybackUrl):'',introWidth=Number(t.introVideoWidth)||0,introHeight=Number(t.introVideoHeight)||0,slots=Array.isArray(t.slots)?t.slots:[];
+          const name=t.name||'Englishmates Tutor',photo=safeTutorPhoto(t.photoUrl),poster=safeTutorPoster(t.introVideoPosterUrl)||photo,video=safeTutorPlayback(t.introVideoPlaybackUrl),temporaryVideo=t.introVideoPlaybackType==='storage'?safeTemporaryTutorPlayback(t.introVideoPlaybackUrl):'',introWidth=Number(t.introVideoWidth)||0,introHeight=Number(t.introVideoHeight)||0,slots=Array.isArray(t.slots)?t.slots:[];
           const player=video
             ?'<iframe src="'+esc(video)+'" title="'+esc(name)+' introduction video" data-intro-width="'+esc(introWidth)+'" data-intro-height="'+esc(introHeight)+'" class="tutor-intro-player bg-black" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
             :temporaryVideo
-              ?'<video src="'+esc(temporaryVideo)+'"'+(photo?' poster="'+esc(photo)+'"':'')+' title="'+esc(name)+' temporary introduction video" data-intro-width="'+esc(introWidth)+'" data-intro-height="'+esc(introHeight)+'" class="tutor-intro-player bg-gradient-to-br from-violet-950 to-slate-950 transition-opacity duration-150" style="opacity:0" controls controlsList="nodownload noplaybackrate" disablePictureInPicture preload="metadata" playsinline></video>'
+              ?'<video src="'+esc(temporaryVideo)+'"'+(poster?' poster="'+esc(poster)+'"':'')+' title="'+esc(name)+' temporary introduction video" data-intro-width="'+esc(introWidth)+'" data-intro-height="'+esc(introHeight)+'" class="tutor-intro-player bg-gradient-to-br from-violet-950 to-slate-950 transition-opacity duration-150" style="opacity:0" controls controlsList="nodownload noplaybackrate" disablePictureInPicture preload="metadata" playsinline></video>'
             :'<div class="w-full aspect-video bg-gradient-to-br from-slate-950 via-violet-950/50 to-slate-900 grid place-items-center text-center p-6" aria-label="Tutor introduction video not available yet"><div><span class="inline-grid place-items-center w-12 h-12 rounded-full bg-white/10 text-violet-200 text-xl">▶</span><p class="text-white font-bold mt-3">Introduction video coming soon</p><p class="text-slate-400 text-xs mt-1">A protected introduction video will appear here when ready.</p></div></div>';
           const experience=t.experience?'<span class="shrink-0 text-xs rounded-full bg-violet-400/10 text-violet-200 px-3 py-1">'+esc(t.experience)+'</span>':'';
           const avatar=photo?'<img data-tutor-photo src="'+esc(photo)+'" alt="'+esc(name)+'" loading="lazy" class="tutor-profile-photo rounded-2xl border border-white/10 bg-slate-900">':'';
@@ -932,14 +877,14 @@
           const fee=Number(t.sessionFeePaise||0),initialCounts=slots.length?(slots[0].availableSeriesCounts||[1]):[1],packageOptions=counts=>counts.map(count=>'<option value="'+count+'">'+(count===1?'One 30-minute class':count+' weekly classes')+' · ₹'+((fee*count)/100).toFixed(2)+(count===1?'':' total')+'</option>').join(''),booking=slots.length&&fee>0
             ?'<div class="mt-4 rounded-2xl border border-amber-200/15 bg-amber-200/[.04] p-4"><p class="text-xs font-extrabold uppercase tracking-wider text-amber-200">30-minute demo · ₹'+(fee/100).toFixed(2)+'</p><label class="block text-xs text-slate-300 mt-3" for="tutor-slot-'+esc(t.id)+'">Choose date and time · IST</label><select id="tutor-slot-'+esc(t.id)+'" data-tutor-slot="'+esc(t.id)+'" class="w-full mt-2 rounded-xl bg-[#080f1e] border border-white/10 p-3 text-white"><option value="">Select an available slot</option>'+slots.map(s=>'<option value="'+esc(s.date+'|'+s.startTime)+'" data-series="'+esc((s.availableSeriesCounts||[1]).join(','))+'">'+esc(s.date)+' · '+esc(s.startTime)+'–'+esc(s.endTime)+'</option>').join('')+'</select><label class="block text-xs text-slate-300 mt-3" for="tutor-series-'+esc(t.id)+'">Class option</label><select id="tutor-series-'+esc(t.id)+'" data-tutor-series="'+esc(t.id)+'" class="w-full mt-2 rounded-xl bg-[#080f1e] border border-white/10 p-3 text-white">'+packageOptions(initialCounts)+'</select><button type="button" data-book-tutor="'+esc(t.id)+'" class="tutor-demo-cta w-full rounded-xl px-4 py-3 text-sm font-extrabold mt-4">Book a demo session <span aria-hidden="true">→</span></button><p class="text-[11px] text-slate-400 mt-2">Secure payment is required. Your request goes to the tutor after payment verification.</p></div>'
             :'<div class="mt-4 rounded-2xl border border-white/10 bg-white/[.025] p-4"><p class="text-sm font-bold text-slate-200">'+(fee>0?'30-minute demo · ₹'+(fee/100).toFixed(2):'Tutor price coming soon')+'</p><p class="text-xs text-slate-400 mt-1">'+(fee>0?'This tutor has no bookable slots right now. Please check back soon.':'Booking opens once Englishmates sets this tutor’s price.')+'</p><button type="button" disabled class="w-full rounded-xl px-4 py-3 text-sm font-bold text-slate-500 bg-white/5 mt-3 cursor-not-allowed">Currently unavailable</button></div>';
-          return '<article class="tutor-profile-card rounded-3xl bg-gradient-to-br from-[#111b30] to-[#0a1020] p-4 md:p-5 shadow-xl"><div class="flex items-center gap-4">'+avatar+fallback+'<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h4 class="font-extrabold text-white text-lg">'+esc(name)+'</h4><span class="text-[10px] uppercase tracking-wider rounded-full bg-emerald-300/10 text-emerald-200 px-2 py-1">Approved</span></div><p class="text-sm text-violet-200 mt-1">'+esc(t.subjects||'Englishmates Tutor')+'</p><div class="flex flex-wrap items-center gap-2 mt-2">'+experience+slotsCaption+'</div></div></div>'+(t.bio?'<p class="text-sm text-slate-300 leading-6 mt-4 line-clamp-3">'+esc(t.bio)+'</p>':'')+'<div class="mt-4 rounded-2xl border border-white/10 bg-black/30 p-3"><div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Tutor video</span><span class="text-[11px] text-slate-400">Press play to watch</span></div><div class="w-full flex justify-center overflow-hidden rounded-xl">'+player+'</div></div>'+booking+'</article>';
+          return '<article id="publicTutor-'+esc(t.id)+'" class="tutor-profile-card rounded-3xl bg-gradient-to-br from-[#111b30] to-[#0a1020] p-4 md:p-5 shadow-xl"><div class="flex items-center gap-4">'+avatar+fallback+'<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><h4 class="font-extrabold text-white text-lg">'+esc(name)+'</h4><span class="text-[10px] uppercase tracking-wider rounded-full bg-emerald-300/10 text-emerald-200 px-2 py-1">Approved</span></div><p class="text-sm text-violet-200 mt-1">'+esc(t.subjects||'Englishmates Tutor')+'</p><div class="flex flex-wrap items-center gap-2 mt-2">'+experience+slotsCaption+'</div></div></div>'+(t.bio?'<p class="text-sm text-slate-300 leading-6 mt-4 line-clamp-3">'+esc(t.bio)+'</p>':'')+'<div class="mt-4 rounded-2xl border border-white/10 bg-black/30 p-3"><div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Tutor video</span><span class="text-[11px] text-slate-400">Press play to watch</span></div><div class="w-full flex justify-center overflow-hidden rounded-xl">'+player+'</div></div>'+booking+'</article>';
         }).join('');
         fitTutorIntroPlayers();
-      }catch(e){tutorList.innerHTML='<p class="text-sm text-rose-300">'+esc(e.message)+'</p>';}
+        window.EMSiteContent?.applyCurrent?.();
+      }catch(e){window.dispatchEvent(new CustomEvent('em:public-tutors',{detail:[]}));const tutorFeature=$('#preSignupTutorVisual');if(tutorFeature){tutorFeature.innerHTML='<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-violet-600/25 via-cyan-500/10 to-slate-950 p-6 text-center"><div><span class="text-4xl">👩‍🏫</span><p class="mt-3 text-sm font-bold text-white">Tutor profiles are temporarily unavailable</p><p class="mt-1 text-xs text-slate-300">Try again to reload approved tutors.</p></div></div>';window.EMSiteContent?.applyCurrent?.();}tutorList.innerHTML='<div class="panel rounded-2xl p-5 text-sm text-rose-200"><p>'+esc(e.message||'Could not load approved tutors.')+'</p><button type="button" data-retry-public-tutors class="mt-3 rounded-xl border border-rose-200/25 bg-rose-300/10 px-4 py-2 font-bold text-white">Try loading tutors again</button></div>';}
     }
-    $('#tutorCardsPrev').addEventListener('click',()=>tutorList.scrollBy({left:-Math.max(300,tutorList.clientWidth*.8),behavior:'smooth'}));
-    $('#tutorCardsNext').addEventListener('click',()=>tutorList.scrollBy({left:Math.max(300,tutorList.clientWidth*.8),behavior:'smooth'}));
     tutorList.addEventListener('click',e=>{
+      if(e.target.closest('[data-retry-public-tutors]')){loadPublicTutors();return;}
       const btn=e.target.closest('[data-book-tutor]');if(!btn||btn.disabled)return;
        const tutor=publicTutors.find(t=>t.id===btn.dataset.bookTutor),select=tutorList.querySelector('[data-tutor-slot="'+btn.dataset.bookTutor+'"]'),seriesSelect=tutorList.querySelector('[data-tutor-series="'+btn.dataset.bookTutor+'"]');
       if(!tutor||!select||!select.value){select?.focus();select?.classList.add('border-amber-300');window.setTimeout(()=>select?.classList.remove('border-amber-300'),1800);return;}
@@ -1044,7 +989,7 @@
           '<h3 class="text-xl font-bold mt-4">' + LMS.escape(c.title) + '</h3>' +
           '<p class="muted text-sm mt-2 min-h-10">' + LMS.escape(c.shortDescription || c.description || '') + '</p>' +
           '<div class="flex items-end justify-between mt-5"><div><p class="text-xs muted">Instructor</p><p class="font-semibold text-sm mt-1">' + LMS.escape(c.instructorName) + '</p></div><div class="text-right"><p class="text-xs muted">' + LMS.escape(c.duration || '') + '</p><p class="text-lg font-black text-white mt-1">' + price + '</p></div></div>' +
-          '<span class="inline-flex btn rounded-xl px-4 py-3 font-bold mt-5 w-full justify-center">View course &amp; enroll</span></div></a></article>';
+          '<span class="em-course-action">View course &amp; enroll</span></div></a></article>';
       }).join('') : '<div class="panel rounded-2xl p-8 md:col-span-3 text-center"><h3 class="font-bold text-xl">No courses found</h3><p class="muted mt-2">Try another search, or check back when the next course is published.</p></div>';
       byId('lmsCourseStatus').textContent = list.length + (list.length === 1 ? ' course' : ' courses');
     }
@@ -1052,8 +997,9 @@
     try {
       const result = await LMS.api('public-courses');
       courses = result.courses || [];
+      window.dispatchEvent(new CustomEvent('em:public-courses',{detail:{courses,sections:result.sections||[]}}));
       const courseFeature = byId('preSignupCourseVisual');
-      if (courseFeature && !window.EMSiteContent?.hasPreviewMedia('course')) {
+      if (courseFeature) {
         const sampleCourse = courses.find(course => course.status === 'published' && course.thumbnailUrl) || courses.find(course => course.status === 'published');
         if (sampleCourse) {
           const fit = sampleCourse.thumbnailFit === 'cover' ? 'cover' : 'contain';
@@ -1065,78 +1011,17 @@
       const categories = Array.from(new Set(courses.map(c => c.category).filter(Boolean))).sort();
       byId('lmsCourseCategory').innerHTML = '<option value="">All categories</option>' + categories.map(c => '<option value="' + LMS.escape(c) + '">' + LMS.escape(c) + '</option>').join('');
       render();
+      window.EMSiteContent?.applyCurrent?.();
     } catch (error) {
+      window.dispatchEvent(new CustomEvent('em:public-courses',{detail:{courses:[],sections:[]}}));
       byId('lmsCourseStatus').textContent = error.message;
-      byId('lmsCourseGrid').innerHTML = '<div class="panel rounded-2xl p-8 text-center text-rose-200">' + LMS.escape(error.message) + '</div>';
+      byId('lmsCourseGrid').innerHTML = '<div class="panel rounded-2xl p-8 text-center text-rose-200"><p>' + LMS.escape(error.message) + '</p><button type="button" onclick="window.location.reload()" class="mt-4 rounded-xl border border-rose-200/25 bg-rose-300/10 px-4 py-2 font-bold text-white">Reload published courses</button></div>';
+      const courseFeature = byId('preSignupCourseVisual');
+      if (courseFeature && !courseFeature.querySelector('[data-launch-media-layer]')) courseFeature.innerHTML = '<div class="grid h-full min-h-[190px] place-items-center bg-gradient-to-br from-blue-600/35 via-violet-600/25 to-cyan-500/15 p-6 text-center"><div><span class="text-5xl">📚</span><p class="mt-3 text-sm font-bold text-white">Course previews are temporarily unavailable</p><p class="mt-1 text-xs text-slate-300">Reload to fetch the published catalog.</p></div></div>';
     }
   });
 }());
 </script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const questions = [
-    { prompt: 'Your speaking partner asks: “How was your weekend?”', options: ['It was relaxing—I visited my cousin.', 'I weekend good.', 'Give me your weekend.'], correct: 0, explanation: 'That sounds natural and gives your partner something to ask about.' },
-    { prompt: 'Your partner says: “I’ve started learning guitar.” What’s a good follow-up?', options: ['Why are you so bad at it?', 'That sounds fun. What kind of music do you like?', 'Ok.'], correct: 1, explanation: 'A warm response plus a follow-up question keeps the conversation going.' },
-    { prompt: 'You didn’t catch someone’s name. What could you say?', options: ['Name again fast.', 'I don’t listen.', 'Sorry, could you say your name once more?'], correct: 2, explanation: 'A polite request makes it easy to clarify and continue confidently.' }
-  ];
-  const prompt = document.getElementById('launchQuizPrompt');
-  const answers = document.getElementById('launchQuizAnswers');
-  const feedback = document.getElementById('launchQuizFeedback');
-  const progress = document.getElementById('launchQuizProgress');
-  const bar = document.getElementById('launchQuizProgressBar');
-  const next = document.getElementById('launchQuizNext');
-  if (!prompt || !answers || !next) return;
-  let questionIndex = 0;
-  let score = 0;
-  let answered = false;
-  let finished = false;
-  function renderQuestion() {
-    const question = questions[questionIndex];
-    answered = false;
-    finished = false;
-    prompt.textContent = question.prompt;
-    progress.innerHTML = 'Question ' + (questionIndex + 1) + ' of ' + questions.length + ' <span class="float-right normal-case tracking-normal text-slate-400">Score <span id="launchQuizScore">' + score + '</span>/' + questions.length + '</span>';
-    if (bar) bar.style.width = ((questionIndex + 1) / questions.length * 100) + '%';
-    answers.innerHTML = question.options.map((option, index) => '<button type="button" class="launch-quiz-answer w-full rounded-xl border border-white/10 px-3 py-3 text-left text-sm text-slate-200 transition" data-quiz-choice="' + index + '" aria-pressed="false">' + option + '</button>').join('');
-    if (feedback) feedback.textContent = 'Pick the reply that sounds natural. The answer and score appear right away.';
-    next.classList.add('hidden');
-    next.textContent = questionIndex === questions.length - 1 ? 'See your result →' : 'Next question →';
-  }
-  answers.addEventListener('click', event => {
-    const button = event.target.closest('[data-quiz-choice]');
-    if (!button || answered || finished) return;
-    answered = true;
-    const choice = Number(button.dataset.quizChoice);
-    const question = questions[questionIndex];
-    const correct = choice === question.correct;
-    if (correct) score += 1;
-    answers.querySelectorAll('[data-quiz-choice]').forEach((item, index) => {
-      item.disabled = true;
-      item.setAttribute('aria-pressed', String(index === choice));
-      if (index === question.correct) item.dataset.correct = 'true';
-      else if (index === choice) item.dataset.wrong = 'true';
-    });
-    const updatedScore = document.getElementById('launchQuizScore');
-    if (updatedScore) updatedScore.textContent = String(score);
-    if (feedback) {
-      feedback.textContent = (correct ? 'Correct! ' : 'Good try. ') + question.explanation;
-      feedback.className = 'min-h-10 mt-3 text-xs leading-5 ' + (correct ? 'text-emerald-200' : 'text-amber-200');
-    }
-    next.classList.remove('hidden');
-  });
-  next.addEventListener('click', () => {
-    if (questionIndex < questions.length - 1) { questionIndex += 1; renderQuestion(); return; }
-    if (!finished) {
-      finished = true;
-      prompt.textContent = 'Nice work—you scored ' + score + ' out of ' + questions.length + '.';
-      answers.innerHTML = '<div class="rounded-xl border border-emerald-200/15 bg-emerald-300/[.06] p-4 text-sm text-emerald-100">You can try again, or explore live partner quiz challenges inside Englishmates.</div>';
-      if (feedback) { feedback.textContent = score === questions.length ? 'A perfect round. Keep the conversation flowing!' : 'Every round is a chance to practise and improve.'; feedback.className = 'min-h-10 mt-3 text-xs leading-5 text-slate-300'; }
-      next.textContent = 'Play again ↻';
-      return;
-    }
-    questionIndex = 0; score = 0; renderQuestion();
-  });
-});
-</script>
+
 </body>
 </html>

@@ -22,7 +22,7 @@
         eyebrow: 'Englishmates Learning Hub', title: 'Your next step starts here.', description: 'Courses, speaking practice and tutor support—connected in one place. Choose what you want to do and jump straight in.',
         intro: 'Find a course, practise speaking, meet a tutor, or continue a lesson.',
         learnerCourseTitle: 'Explore courses', learnerCourseDescription: 'Compare course details, levels and fees, then open a course to enroll.', learnerCourseAction: 'Browse courses',
-        learnerCommunityTitle: 'Calling Community', learnerCommunityDescription: 'Meet speaking partners and practise live voice conversations in a friendly space.', learnerCommunityAction: 'Practise speaking',
+        learnerCommunityTitle: 'Talk and practice', learnerCommunityDescription: 'Meet speaking partners and practise live voice conversations in a friendly space.', learnerCommunityAction: 'Practise speaking',
         learnerTutorTitle: 'Find a tutor', learnerTutorDescription: 'Watch tutor introductions, check availability and request a 30-minute session.', learnerTutorAction: 'Meet the tutors',
         learnerProgressTitle: 'My Learning', learnerProgressDescription: 'Return to your student dashboard to see enrollments and continue lessons.', learnerProgressAction: 'Open dashboard',
         tutorDashboardTitle: 'Teacher dashboard', tutorDashboardDescription: 'Update your introduction video, set teaching hours, manage blocked dates and respond to booking requests.', tutorDashboardAction: 'Open teacher dashboard',
@@ -53,7 +53,9 @@
         galleryImage3: './activity-group-discussion.jpg', galleryImage4: './activity-classroom-02.jpg', galleryImage5: './activity-batch-july-2025.jpg',
         galleryImage6: './activity-classroom-03.jpg', galleryImage7: './activity-batch-community.jpg', galleryImage8: './activity-student-session.jpg',
         heroImage: '', heroVideo: '', launchCourseImage: '', launchCourseVideo: '', launchTutorImage: '', launchTutorVideo: '',
-        launchTalkImage: '', launchTalkVideo: '', launchRoomsImage: '', launchRoomsVideo: '', launchQuizImage: '', launchQuizVideo: ''
+        launchTalkImage: '', launchTalkVideo: '', launchRoomsImage: '', launchRoomsVideo: '', launchQuizImage: '', launchQuizVideo: '',
+        learnerCourseImage: '', learnerCommunityImage: '', learnerTutorImage: '', learnerProgressImage: '',
+        tutorDashboardImage: '', tutorApplyImage: '', tutorListingImage: ''
       }
     }
   };
@@ -98,14 +100,27 @@
     Object.keys(launchMedia).forEach(key => {
       const spec = launchMedia[key], node = target.getElementById ? target.getElementById(spec.id) : target.querySelector('#' + spec.id);
       if (!node) return;
+      if (!node.dataset.emLaunchMediaBaseClass) node.dataset.emLaunchMediaBaseClass = node.className;
+      node.querySelector('[data-launch-media-layer]')?.remove();
+      node.className = node.dataset.emLaunchMediaBaseClass;
       const image = safeImageUrl(getPath(settings, 'home.media.' + spec.image));
       const video = safeVideoUrl(getPath(settings, 'home.media.' + spec.video));
       if (!image && !video) return;
-      node.replaceChildren();
       node.classList.remove('grid', 'place-items-center', 'p-4');
       node.classList.add('p-0');
       node.style.aspectRatio = '16 / 10';
       node.style.minHeight = '190px';
+      const layer = document.createElement('div');
+      layer.dataset.launchMediaLayer = 'true';
+      layer.className = 'absolute inset-0 z-10 overflow-hidden rounded-[inherit]';
+      if (image) {
+        const photo = document.createElement('img');
+        photo.src = image;
+        photo.alt = spec.alt;
+        photo.loading = 'lazy';
+        photo.className = 'absolute inset-0 h-full w-full object-cover';
+        layer.appendChild(photo);
+      }
       if (video) {
         const player = document.createElement('video');
         player.src = video;
@@ -114,16 +129,28 @@
         player.preload = 'metadata';
         player.playsInline = true;
         player.setAttribute('aria-label', spec.alt + ' cinematic video');
-        player.className = 'absolute inset-0 h-full w-full bg-black object-contain';
-        node.appendChild(player);
-      } else {
-        const photo = document.createElement('img');
-        photo.src = image;
-        photo.alt = spec.alt;
-        photo.loading = 'lazy';
-        photo.className = 'absolute inset-0 h-full w-full object-cover';
-        node.appendChild(photo);
+        player.className = 'absolute inset-0 h-full w-full bg-black object-contain opacity-0 transition-opacity';
+        player.addEventListener('playing', () => { player.style.opacity = '1'; play.hidden = true; }, { once: true });
+        player.addEventListener('error', () => {
+          player.remove();
+          play.textContent = 'Preview unavailable · refresh to retry';
+          play.disabled = true;
+          play.classList.add('cursor-not-allowed', 'opacity-90');
+          if (!image) window.setTimeout(() => layer.remove(), 1800);
+        }, { once: true });
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'absolute inset-x-4 bottom-4 z-20 mx-auto w-fit rounded-full border border-white/20 bg-slate-950/85 px-5 py-3 text-sm font-extrabold text-white shadow-xl backdrop-blur';
+        play.textContent = '▶ Play preview';
+        play.setAttribute('aria-label', 'Play ' + spec.alt + ' video');
+        play.addEventListener('click', async () => {
+          play.textContent = 'Loading preview…';
+          try { await player.play(); }
+          catch (_) { play.textContent = '▶ Tap to play preview'; }
+        });
+        layer.append(player, play);
       }
+      node.appendChild(layer);
     });
   }
   function applyHomeHeroMedia(settings, root) {
@@ -135,8 +162,9 @@
     const previous = stage.querySelector('#homeCinematicMedia');
     if (previous instanceof HTMLVideoElement) { previous.pause(); previous.removeAttribute('src'); previous.load(); }
     previous?.remove();
+    stage.querySelector('#homeCinematicPoster')?.remove();
     const fallback = stage.querySelector('[data-home-hero-fallback]');
-    if (fallback) fallback.classList.toggle('hidden', !!(image || video));
+    if (fallback) fallback.classList.toggle('hidden', !!image);
     const toggle = target.getElementById ? target.getElementById('homeHeroVideoToggle') : target.querySelector('#homeHeroVideoToggle');
     if (!image && !video) { if (toggle) toggle.hidden = true; return; }
     let media;
@@ -152,6 +180,11 @@
       media.setAttribute('playsinline', '');
       media.setAttribute('aria-hidden', 'true');
       media.className = 'absolute inset-0 h-full w-full object-cover';
+      media.style.opacity = '0';
+      media.addEventListener('loadeddata', () => {
+        media.style.opacity = '1';
+        if (fallback) fallback.classList.add('hidden');
+      }, { once: true });
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (toggle) {
         toggle.hidden = false;
@@ -164,9 +197,17 @@
       });
       media.addEventListener('error', () => {
         media.remove();
-        if (fallback) fallback.classList.remove('hidden');
+        if (fallback) fallback.classList.toggle('hidden', !!image);
         if (toggle) toggle.hidden = true;
       }, { once: true });
+      if (image) {
+        const poster = document.createElement('img');
+        poster.id = 'homeCinematicPoster';
+        poster.src = image;
+        poster.alt = '';
+        poster.className = 'absolute inset-0 h-full w-full object-cover';
+        stage.insertBefore(poster, stage.firstChild);
+      }
     } else {
       media = document.createElement('img');
       media.src = image;
@@ -205,8 +246,9 @@
     const previousMedia = stage.querySelector('#communityVisualMedia');
     if (previousMedia instanceof HTMLVideoElement) { previousMedia.pause(); previousMedia.removeAttribute('src'); previousMedia.load(); }
     previousMedia?.remove();
+    stage.querySelector('#communityVisualPoster')?.remove();
     const fallback = stage.querySelector('[data-community-visual-fallback]');
-    if (fallback) fallback.classList.toggle('hidden', !!(image || video));
+    if (fallback) fallback.classList.toggle('hidden', !!image);
     if (!image && !video) return;
     let media;
     if (video) {
@@ -219,6 +261,11 @@
       media.preload = 'metadata';
       media.setAttribute('muted', '');
       media.setAttribute('aria-label', spec.alt);
+      media.style.opacity = '0';
+      media.addEventListener('loadeddata', () => {
+        media.style.opacity = '1';
+        if (fallback) fallback.classList.add('hidden');
+      }, { once: true });
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion) media.controls = true;
       else {
@@ -226,7 +273,15 @@
         media.setAttribute('autoplay', '');
         media.play().catch(() => {});
       }
-      media.addEventListener('error', () => { media.remove(); if (fallback) fallback.classList.remove('hidden'); }, { once: true });
+      media.addEventListener('error', () => { media.remove(); if (fallback) fallback.classList.toggle('hidden', !!image); }, { once: true });
+      if (image) {
+        const poster = document.createElement('img');
+        poster.id = 'communityVisualPoster';
+        poster.src = image;
+        poster.alt = spec.alt;
+        poster.className = 'absolute inset-0 h-full w-full object-cover';
+        stage.insertBefore(poster, stage.firstChild);
+      }
     } else {
       media = document.createElement('img');
       media.src = image;
@@ -271,7 +326,8 @@
     const spec = launchMedia[String(key || '')];
     return !!(spec && (safeImageUrl(getPath(activeSettings, 'home.media.' + spec.image)) || safeVideoUrl(getPath(activeSettings, 'home.media.' + spec.video))));
   }
-  const api = { defaults, merge, apply, hasPreviewMedia, selectCommunityVisual };
+  const applyCurrent = root => apply(activeSettings, root || document);
+  const api = { defaults, merge, apply, applyCurrent, hasPreviewMedia, selectCommunityVisual };
   window.EMSiteContent = api;
 
   if (!document.body || document.body.hasAttribute('data-admin-auth')) return;

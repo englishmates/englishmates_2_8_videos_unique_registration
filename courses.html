@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="assets/appearance.js"></script><link rel="stylesheet" href="assets/appearance.css">
+  <script src="assets/appearance.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css">
 <title>Courses | Englishmates</title>
 <meta name="description" content="Explore Englishmates courses and learning programs.">
 <script src="assets/ui-feedback.js"></script>
@@ -68,8 +68,10 @@ document.addEventListener('DOMContentLoaded', async function () {
   const $ = id => document.getElementById(id);
   let courses = [];
   let sections = [];
-  let selectedMode = 'all';
-  let selectedProgramSection = 'all';
+  const initialSearch = new URLSearchParams(location.search);
+  const requestedMode = String(initialSearch.get('mode') || 'all').toLowerCase();
+  let selectedMode = ['all', 'recorded', 'online', 'offline'].includes(requestedMode) ? requestedMode : 'all';
+  let selectedProgramSection = initialSearch.get('section') || 'all';
   const tierOrder = ['basic', 'intermediate', 'advanced'];
   const tierTitles = { basic: 'Basic', intermediate: 'Intermediate', advanced: 'Advanced' };
   const sectionAccents = { cyan: 'text-cyan-100 bg-cyan-300/10 border-cyan-200/20', violet: 'text-violet-100 bg-violet-300/10 border-violet-200/20', emerald: 'text-emerald-100 bg-emerald-300/10 border-emerald-200/20', amber: 'text-amber-100 bg-amber-300/10 border-amber-200/20', rose: 'text-rose-100 bg-rose-300/10 border-rose-200/20' };
@@ -161,6 +163,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('status').textContent = totalShown + (totalShown === 1 ? ' published course' : ' published courses');
     renderRecordedTiers();
   }
+  function syncModeButtons() {
+    document.querySelectorAll('[data-course-mode]').forEach(card => {
+      const active = card.dataset.courseMode === selectedMode;
+      card.setAttribute('aria-pressed', String(active));
+      card.classList.toggle('ring-2', active);
+      card.classList.toggle('ring-violet-400', active);
+    });
+  }
   function renderModeCounts() {
     const inSelectedSection = course => selectedProgramSection === 'all' || programSectionOf(course) === selectedProgramSection;
     const allCount = courses.filter(course => course.status === 'published' && inSelectedSection(course)).length;
@@ -176,12 +186,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (!button) return;
     selectedProgramSection = button.dataset.programSection || 'all';
     selectedMode = 'all';
-    document.querySelectorAll('[data-course-mode]').forEach(card => {
-      const active = card.dataset.courseMode === 'all';
-      card.setAttribute('aria-pressed', String(active));
-      card.classList.toggle('ring-2', active);
-      card.classList.toggle('ring-violet-400', active);
-    });
+    syncModeButtons();
     renderProgramSections();
     renderModeCounts();
     render();
@@ -189,12 +194,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
   document.querySelectorAll('[data-course-mode]').forEach(button => button.addEventListener('click', () => {
     selectedMode = button.dataset.courseMode || 'all';
-    document.querySelectorAll('[data-course-mode]').forEach(card => {
-      const active = card === button;
-      card.setAttribute('aria-pressed', String(active));
-      card.classList.toggle('ring-2', active);
-      card.classList.toggle('ring-violet-400', active);
-    });
+    syncModeButtons();
     render();
     $('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
@@ -203,10 +203,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     const result = await LMS.api('public-courses');
     courses = result.courses || [];
     sections = result.sections || [];
-    const requestedSection = new URLSearchParams(location.search).get('section');
+    const requestedSection = initialSearch.get('section');
     if (requestedSection && sections.some(section => section.id === requestedSection)) selectedProgramSection = requestedSection;
+    else if (requestedSection) selectedProgramSection = 'all';
     renderProgramSections();
     renderModeCounts();
+    syncModeButtons();
     render();
   } catch (e) {
     $('status').textContent = e.message;

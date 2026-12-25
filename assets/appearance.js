@@ -118,6 +118,48 @@
     mode = validModes.has(event.newValue) ? event.newValue : 'system';
     applyMode();
   });
+  function mountClickLights() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function burst(x, y) {
+      if (reduced.matches) return;
+      for (let i = 0; i < 10; i++) {
+        const star = document.createElement('span');
+        const spread = (Math.random() - .5) * 90;
+        star.className = 'em-click-star';
+        star.setAttribute('aria-hidden', 'true');
+        star.style.left = x + 'px'; star.style.top = y + 'px';
+        star.style.setProperty('--size', (10 + Math.random() * 12) + 'px');
+        star.style.setProperty('--spread', spread + 'px');
+        star.style.setProperty('--drift', (spread * 1.5) + 'px');
+        star.style.setProperty('--fall', (45 + Math.random() * 55) + 'px');
+        star.style.setProperty('--star-color', ['#fff', '#a5eaff', '#c4b5fd'][i % 3]);
+        star.style.animationDelay = (i * 12) + 'ms';
+        document.body.appendChild(star);
+        star.addEventListener('animationend', () => star.remove(), { once:true });
+      }
+    }
+    document.addEventListener('click', event => {
+      const target = event.target.closest('a, button, summary');
+      if (!event.isTrusted || !target || target.disabled || reduced.matches) return;
+      const box = target.getBoundingClientRect();
+      burst(event.detail ? event.clientX : box.left + box.width / 2, event.detail ? event.clientY : box.top + box.height / 2);
+      if (target.tagName === 'A' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !target.target) {
+        try {
+          const destination = new URL(target.href, location.href);
+          if (destination.origin === location.origin && destination.pathname !== location.pathname) {
+            sessionStorage.setItem('em-next-page-lights', String(Date.now()));
+          }
+        } catch (_) {}
+      }
+    });
+    try {
+      const time = Number(sessionStorage.getItem('em-next-page-lights'));
+      sessionStorage.removeItem('em-next-page-lights');
+      if (time && Date.now() - time < 4000) burst(window.innerWidth * .5, 90);
+    } catch (_) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountClickLights, { once:true });
+  else mountClickLights();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountPicker, { once: true });
   else mountPicker();
 })();
