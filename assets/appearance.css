@@ -194,6 +194,33 @@ html[data-em-color-scheme="light"] .home-cinematic-hero #homeHeroVideoToggle {
   font: 600 13px/1.2 Inter, system-ui, sans-serif;
 }
 
+.em-home-link {
+  position: relative;
+  z-index: 80;
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid rgba(148, 163, 184, .42);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, .84);
+  color: #f8fafc;
+  font: 700 13px/1.2 Inter, system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.em-home-link svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.em-home-link:hover { border-color: #67e8f9; color: #fff; }
+.em-home-link:focus-visible { outline: 3px solid #22d3ee; outline-offset: 3px; }
+.em-utility-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
+html[data-em-color-scheme="light"] .em-home-link { border-color: #cbd5e1; background: rgba(255, 255, 255, .96); color: #172033; }
+html[data-em-color-scheme="light"] .em-home-link:hover { border-color: #4f46e5; color: #3730a3; }
+
 .em-appearance-picker > summary {
   min-width: 42px;
   min-height: 40px;
@@ -258,6 +285,12 @@ html[data-em-color-scheme="light"] .em-appearance-options button[aria-pressed="t
   header.glass > nav { gap: 8px; }
   header.glass > nav > a:first-child img { width: clamp(132px, 45vw, 168px) !important; }
   .em-appearance-picker > summary { width: 40px; padding: 0; }
+  .em-home-link { min-width: 60px; gap: 4px; padding: 0 6px; }
+}
+
+@media (max-width: 359px) {
+  .em-home-link { width: 40px; padding: 0; }
+  .em-home-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,12 +9,16 @@ const contentSecurity = require('../lib/content-security');
 function db() {
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-    if (!raw) throw new Error('LMS backend is not configured.');
-    admin.initializeApp({
-      credential: admin.credential.cert(JSON.parse(raw)),
-      projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1',
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'englishmates-ratangarh-933f1.firebasestorage.app'
-    });
+    if (!raw) throw fail(503, 'Firebase Admin configuration is missing.', 'LMS is unavailable. The administrator needs to configure FIREBASE_SERVICE_ACCOUNT_JSON in this Netlify deploy context.');
+    try {
+      admin.initializeApp({
+        credential: admin.credential.cert(JSON.parse(raw)),
+        projectId: process.env.FIREBASE_PROJECT_ID || 'englishmates-ratangarh-933f1',
+        storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'englishmates-ratangarh-933f1.firebasestorage.app'
+      });
+    } catch (_) {
+      throw fail(503, 'Firebase Admin initialization failed.', 'LMS is unavailable. The administrator needs to check the Firebase service-account JSON and project ID in Netlify.');
+    }
   }
   return admin.firestore();
 }
@@ -89,7 +93,14 @@ async function userFromEvent(event, required = true) {
     if (!required) return null;
     throw fail(401, 'Please sign in to continue.');
   }
-  const decoded = await admin.auth().verifyIdToken(token);
+  let decoded;
+  try { decoded = await admin.auth().verifyIdToken(token); }
+  catch (error) {
+    if (['auth/id-token-expired', 'auth/argument-error', 'auth/invalid-id-token', 'auth/user-disabled', 'auth/user-not-found'].includes(error.code)) {
+      throw fail(401, 'Your sign-in session has expired or is invalid. Sign in again to continue.');
+    }
+    throw error;
+  }
   if (!decoded.email || decoded.email_verified !== true) {
     throw fail(403, 'Verify your email address before continuing.');
   }
@@ -1320,18 +1331,29 @@ async function handle(event) {
       const enrollmentId = crypto.createHash('sha256').update(user.uid + ':' + courseId).digest('hex').slice(0, 40);
       const ref = col('enrollments').doc(enrollmentId);
       const attributionRef = col('referralAttributions').doc(user.uid);
-      const referralCode = clean(body.referralCode, 12).toUpperCase();
+      const referralCode = clean(body.referralCode, 100).toUpperCase();
+      if (referralCode && !/^[A-F0-9]{12}$/.test(referralCode)) throw fail(400, 'Enter a valid 12-character referral code or leave it blank.');
       const referralCodeRef = /^[A-F0-9]{12}$/.test(referralCode)
         ? col('referralCodes').doc(referralCode)
         : null;
       const recordedBenefits = p.courseMode === 'recorded' && p.courseTier ? p.benefits : null;
       let alreadyExists = false;
       let referralApplied = false;
+      let referralStatus = referralCode ? 'unrecognized' : 'not-provided';
       await db().runTransaction(async tx => {
+        alreadyExists = false;
+        referralApplied = false;
+        referralStatus = referralCode ? 'unrecognized' : 'not-provided';
         const reads = [tx.get(ref), tx.get(attributionRef)];
         if (referralCodeRef) reads.push(tx.get(referralCodeRef));
         const [snap, attributionSnap, referralCodeSnap] = await Promise.all(reads);
-        if (snap.exists) { alreadyExists = true; return; }
+        if (snap.exists) { alreadyExists = true; referralStatus = 'already-enrolled'; return; }
+        if (referralCode && !attributionSnap.exists && (!referralCodeSnap || !referralCodeSnap.exists)) {
+          throw fail(400, 'This referral code was not found. Check the code or leave it blank to continue.');
+        }
+        if (referralCode && !attributionSnap.exists && clean(referralCodeSnap?.data()?.ownerUid, 128) === user.uid) {
+          throw fail(400, 'You cannot use your own referral code. Remove it to continue.');
+        }
         const data = {
           uid: user.uid, studentId: profile.studentId, studentName: name,
           email: String(user.email).toLowerCase(), phone, qualification, city, state,
@@ -1350,17 +1372,20 @@ async function handle(event) {
           ? clean(attributionSnap.data().referrerUid, 128)
           : referralOwnerUid;
         const referredByUid = referrerCandidate !== user.uid ? referrerCandidate : '';
+        if (attributionSnap.exists) referralStatus = 'already-attributed';
+        else if (referralOwnerUid === user.uid) referralStatus = 'self-referral';
         if (!attributionSnap.exists && referredByUid) {
           tx.create(attributionRef, { referrerUid: referredByUid, referredUid: user.uid, createdAt: now() });
+          referralStatus = 'applied';
+          referralApplied = true;
         }
         if (referredByUid && referredByUid !== user.uid) {
           data.referredByUid = referredByUid;
-          referralApplied = true;
         }
         tx.create(ref, data);
       });
       const enrollment = serialize(await ref.get());
-      return response(event, 200, { ok: true, existing: alreadyExists, referralApplied: referralApplied && !alreadyExists, enrollment });
+      return response(event, 200, { ok: true, existing: alreadyExists, referralApplied: referralApplied && !alreadyExists, referralStatus, enrollment });
     }
 
     if (action === 'create-payment') {
@@ -1911,8 +1936,7 @@ async function handle(event) {
       }
       if (googlePlayProductId && !/^[A-Za-z0-9._-]{1,100}$/.test(googlePlayProductId)) throw fail(400, 'Google Play product ID may contain only letters, numbers, dots, underscores and hyphens.');
       const explicitCourseId = slug(body.courseId);
-      const baseCourseId = explicitCourseId || slug(title);
-      if (!baseCourseId) throw fail(400, 'Course ID could not be created.');
+      const baseCourseId = explicitCourseId || slug(title) || ('course-' + crypto.randomBytes(8).toString('hex'));
       let courseId = baseCourseId;
       let old;
       if (explicitCourseId) {
@@ -2040,9 +2064,18 @@ async function handle(event) {
         }
       }
       if (!old.exists) data.createdAt = now();
-      await ref.set(data, { merge: true });
-      if (instructorVideoUploadRef) await instructorVideoUploadRef.set({ consumedAt: now(), courseId }, { merge: true });
-      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-course', courseId, status: data.status, createdAt: now() });
+      // Save the course, upload ownership and audit record together. A failed audit
+      // write must not leave a successfully created course looking like a failure.
+      const batch = db().batch();
+      if (old.exists) batch.set(ref, data, { merge: true });
+      else batch.create(ref, data);
+      if (instructorVideoUploadRef) batch.set(instructorVideoUploadRef, { consumedAt: now(), courseId }, { merge: true });
+      batch.create(col('adminLogs').doc(), { actorUid: actor.uid, actorEmail: actor.email, action: 'save-course', courseId, status: data.status, createdAt: now() });
+      try { await batch.commit(); }
+      catch (error) {
+        if (error.code === 6 || error.code === 'already-exists') throw fail(409, 'A course with this ID was just created. Refresh the course list and edit it, or try again with a different ID.');
+        throw error;
+      }
       return response(event, 200, { ok: true, course: Object.assign({ id: courseId }, data), materialsRoot });
     }
 
@@ -2574,9 +2607,29 @@ async function handle(event) {
 
     return response(event, 400, { ok: false, error: 'Unknown LMS action.' });
   } catch (error) {
-    const status = Number(error.statusCode || 500);
-    if (status >= 500) console.error('LMS API failure:', error && error.message);
-    return response(event, status, { ok: false, error: error.publicMessage || (status < 500 ? error.message : 'The LMS request could not be completed.') });
+    const status = Number(error?.statusCode || 500);
+    const requestId = status >= 500 ? crypto.randomBytes(6).toString('hex').toUpperCase() : '';
+    if (status >= 500) {
+      console.error('LMS API failure:', JSON.stringify({
+        requestId,
+        action,
+        code: String(error && (error.code || error.errorInfo?.code) || '').slice(0, 80),
+        name: String(error && error.name || 'Error').slice(0, 80),
+        message: String(error && error.message || 'Unknown server error').slice(0, 300)
+      }));
+    }
+    const permissionError = ['permission-denied', 7].includes(error?.code);
+    const unavailable = ['unavailable', 'deadline-exceeded', 14, 4].includes(error?.code);
+    const fallback = status < 500
+      ? error?.message
+      : permissionError
+        ? 'Firebase denied the LMS server access. Check the service account permissions in the configured project. Reference ' + requestId + '.'
+        : unavailable
+          ? 'Firebase is temporarily unavailable. Refresh the course list before retrying. Reference ' + requestId + '.'
+          : (action === 'save-course'
+        ? 'Course saving failed in the LMS backend. Reference ' + requestId + '. The error is recorded in Netlify Function logs.'
+        : 'The LMS request could not be completed. Reference ' + requestId + '. The error is recorded in Netlify Function logs.');
+    return response(event, status, { ok: false, error: error?.publicMessage || fallback, ...(requestId ? { requestId } : {}) });
   }
 }
 

@@ -21,5 +21,12 @@
   }
   function clear() { try { localStorage.removeItem(KEY); } catch (_) {} }
   capture();
+  function fillInputs() {
+    document.querySelectorAll('[data-referral-input]').forEach(input => {
+      if (!input.value) input.value = read();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillInputs, { once: true });
+  else fillInputs();
   window.EMReferral = Object.freeze({ getCode: read, clear });
 }());

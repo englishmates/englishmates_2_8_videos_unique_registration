@@ -203,6 +203,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     const result = await LMS.api('public-courses');
     courses = result.courses || [];
     sections = result.sections || [];
+    const requestedSection = new URLSearchParams(location.search).get('section');
+    if (requestedSection && sections.some(section => section.id === requestedSection)) selectedProgramSection = requestedSection;
     renderProgramSections();
     renderModeCounts();
     render();

@@ -1,0 +1,26 @@
+.em-main-nav { gap:clamp(.7rem,1.6vw,1.8rem); }
+.em-main-nav .nav-link { white-space:nowrap; }
+.em-more-nav { position:relative; color:#cbd5e1; }
+.em-more-nav summary { cursor:pointer; list-style:none; padding:.55rem 0; }
+.em-more-nav summary::-webkit-details-marker { display:none; }
+.em-more-nav summary::after { content:' ▾'; }
+.em-more-nav > div { position:absolute; top:100%; right:0; min-width:190px; padding:.5rem; background:#111b30; border:1px solid #334155; border-radius:14px; box-shadow:0 16px 40px #0006; }
+.em-more-nav > div > * { display:block; width:100%; padding:.65rem .75rem; text-align:left; border-radius:8px; color:#e2e8f0; }
+.em-more-nav > div > *:hover { background:#ffffff15; }
+.home-cinematic-hero::before { content:""; position:absolute; z-index:2; inset:-40px 0; pointer-events:none; opacity:.42; background-image:radial-gradient(circle,rgba(255,255,255,.65) 1px,transparent 1.4px),radial-gradient(circle,rgba(165,220,255,.6) .8px,transparent 1.3px); background-size:43px 47px,71px 79px; background-position:0 0,19px 13px; mask-image:linear-gradient(90deg,transparent 22%,#000 82%); animation:em-dots-fall 18s linear infinite; }
+@keyframes em-dots-fall { from { transform:translateY(-47px); } to { transform:translateY(47px); } }
+.em-about { scroll-margin-top:84px; border-block:1px solid #94a3b822; }
+#programs, #visit-us, #tutor-preview { scroll-margin-top:84px; }
+.em-carousel-controls:not([hidden]) { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:1rem; color:#a5b4fc; font-size:.85rem; font-weight:700; }
+.em-carousel-controls > div { display:flex; gap:.4rem; }
+.em-carousel-controls button { min-width:40px; min-height:40px; padding:0 .7rem; border:1px solid #94a3b84d; border-radius:12px; background:#172238; color:#fff; cursor:pointer; }
+#lmsCourseGrid.em-course-carousel { display:flex; gap:1rem; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:#64748b transparent; padding:6px 2px 16px; }
+#lmsCourseGrid.em-course-carousel > * { flex:0 0 calc((100% - 2rem) / 3); min-width:0; scroll-snap-align:start; }
+#lmsCourseGrid.em-course-carousel > .panel { flex-basis:100%; }
+@media(max-width:900px) { #lmsCourseGrid.em-course-carousel > * { flex-basis:calc((100% - 1rem) / 2); } }
+@media(max-width:600px) { #lmsCourseGrid.em-course-carousel > * { flex-basis:86%; } }
+html[data-em-color-scheme="light"] .em-more-nav { color:#334155; }
+html[data-em-color-scheme="light"] .em-more-nav > div { background:#fff; border-color:#cbd5e1; }
+html[data-em-color-scheme="light"] .em-more-nav > div > * { color:#172033; }
+html[data-em-color-scheme="light"] .em-more-nav > div > *:hover { background:#e2e8f0; }
+@media(prefers-reduced-motion:reduce) { .home-cinematic-hero::before { animation:none; } }

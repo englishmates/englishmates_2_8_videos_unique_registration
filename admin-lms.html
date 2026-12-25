@@ -882,6 +882,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const doneBusy = EMUI.busy($('saveCourseBtn'), 'Saving…');
     const f = form.elements;
     if (f.published.checked && !previewReviewed) { doneBusy(); setMessage('Open and review the course preview before publishing.', true); return; }
+    if (f.courseMode.value === 'recorded' && f.published.checked && !f.courseId.value.trim()) {
+      doneBusy();
+      setMessage('Save this new recorded course as a draft first. Add a published video in Lessons & videos, then preview and publish the course.', true);
+      return;
+    }
     const pricePaise = Math.round(Number(f.price.value) * 100);
     let groupQaSessions = [];
     try { groupQaSessions = f.groupQaSessions.value.trim() ? JSON.parse(f.groupQaSessions.value) : []; }
@@ -925,19 +930,15 @@ document.addEventListener('DOMContentLoaded', function () {
         setInstructorVideoMessage('Video uploaded. Saving instructor profile with the course…');
       }
       let result = await LMS.api('save-course', body);
+      // Keep the server-assigned ID before any subsequent upload can fail.
+      // A retry must update this course rather than create another one.
+      if (!result.course?.id) throw new Error('The course was saved but its ID was not returned. Refresh the course list before retrying.');
+      f.courseId.value = result.course.id;
+      body.courseId = result.course.id;
       f.instructorVideoUid.value = result.course.instructorVideoUid || body.instructorVideoUid || '';
       if (body.instructorVideoUid) {
         f.instructorVideoWidth.value = String(body.instructorVideoWidth || '');
         f.instructorVideoHeight.value = String(body.instructorVideoHeight || '');
-      }
-      const file = f.thumbnail.files[0];
-      if (file) {
-        if (file.size > 3 * 1024 * 1024) throw new Error('Choose a course image up to 3 MB.');
-        const base64 = await LMS.fileBase64(file, 3 * 1024 * 1024);
-        const upload = await LMS.api('upload-course-thumbnail', { courseId: result.course.id, fileName: file.name, contentType: file.type, base64 });
-        body.thumbnailUrl = upload.thumbnailUrl;
-        body.courseId = result.course.id;
-        result = await LMS.api('save-course', body);
       }
       if (instructorVideoFile) {
         if (instructorVideoObjectUrl) URL.revokeObjectURL(instructorVideoObjectUrl);
@@ -945,6 +946,16 @@ document.addEventListener('DOMContentLoaded', function () {
         $('instructorVideoPreview').pause(); $('instructorVideoPreview').removeAttribute('src'); $('instructorVideoPreview').classList.add('hidden');
         $('instructorVideoProgress').classList.add('hidden'); $('instructorVideoProgress').value = 0;
         setInstructorVideoMessage('Instructor introduction saved. It will play on the published course page after Stream processing finishes.');
+      }
+      const file = f.thumbnail.files[0];
+      if (file) {
+        if (file.size > 3 * 1024 * 1024) throw new Error('Choose a course image up to 3 MB.');
+        const base64 = await LMS.fileBase64(file, 3 * 1024 * 1024);
+        const upload = await LMS.api('upload-course-thumbnail', { courseId: result.course.id, fileName: file.name, contentType: file.type, base64 });
+        body.thumbnailUrl = upload.thumbnailUrl;
+        result = await LMS.api('save-course', body);
+        editingThumbnailUrl = upload.thumbnailUrl;
+        f.thumbnail.value = '';
       }
       const materials = await saveCourseFiles(result.course.id, result.materialsRoot);
       resetFiles(materials || existingFiles);

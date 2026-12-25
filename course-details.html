@@ -56,6 +56,7 @@
       <input name="qualification" required maxlength="120" placeholder="Qualification" class="field rounded-xl px-3 py-3">
       <input name="city" required maxlength="100" placeholder="City" class="field rounded-xl px-3 py-3">
       <input name="state" required maxlength="100" placeholder="State" class="field rounded-xl px-3 py-3">
+      <label class="text-sm muted md:col-span-2">Friend’s referral code (optional)<input name="referralCode" maxlength="12" pattern="[A-Fa-f0-9]{12}" title="Enter the 12-character referral code" autocomplete="off" autocapitalize="characters" data-referral-input class="field mt-1 w-full rounded-xl px-3 py-3"><span class="block text-xs mt-1">If you received an invite link, the code is filled in automatically.</span></label>
       <button class="btn rounded-xl px-5 py-3 font-bold md:col-span-2">Submit enrollment request</button>
       <p id="formMessage" class="text-sm md:col-span-2" role="status"></p>
     </form>
@@ -220,11 +221,19 @@ document.addEventListener('DOMContentLoaded', async function () {
       if (!user.emailVerified) { msg.textContent = 'Verify your email from the link we sent, then sign in again.'; return; }
       const data = Object.fromEntries(new FormData(form).entries());
       data.courseId = courseId;
-      data.referralCode = window.EMReferral?.getCode() || '';
+      data.referralCode = String(data.referralCode || '').trim().toUpperCase();
       msg.textContent = 'Submitting…';
       const result = await LMS.api('enroll', data);
-      if (result.referralApplied) window.EMReferral?.clear();
-      msg.textContent = result.existing ? 'You already have an enrollment for this course. Opening your dashboard…' : 'Enrollment request saved. Opening your dashboard…';
+      if (!result.existing && data.referralCode) window.EMReferral?.clear();
+      const referralNote = result.referralStatus === 'applied'
+        ? ' Your friend’s invite is recorded; referral progress updates after payment is verified.'
+        : result.referralStatus === 'unrecognized'
+          ? ' The invite code was not recognized. Ask your friend to share their current invite link.'
+          : result.referralStatus === 'self-referral'
+            ? ' Your own invite code cannot be used for enrollment.'
+            : result.referralStatus === 'already-attributed'
+              ? ' A referral source was already recorded for this account.' : '';
+      msg.textContent = (result.existing ? 'You already have an enrollment for this course. Opening your dashboard…' : 'Enrollment request saved. Opening your dashboard…') + referralNote;
       redirecting = true;
       const checkout = result.enrollment && result.enrollment.status === 'pending_payment' ? '&checkout=1' : '';
       setTimeout(() => { location.href = './student-dashboard.html?courseId=' + encodeURIComponent(courseId) + checkout; }, 700);
