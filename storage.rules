@@ -22,6 +22,12 @@ service firebase.storage {
         || ((kind == 'workbook' || kind == 'vocabulary')
           && request.resource.contentType.matches('application/(pdf|msword|vnd\\.ms-excel|vnd\\.ms-powerpoint|zip|x-zip-compressed|vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet|presentationml\\.presentation))|text/csv|application/csv')));
   }
+  function isCourseAudio() {
+    return request.resource != null
+      && request.resource.size > 0
+      && request.resource.size <= 50 * 1024 * 1024
+      && request.resource.contentType.matches('audio/(mpeg|mp4|wav|x-wav|ogg|aac|x-m4a)');
+  }
 
   match /b/{bucket}/o {
     // Course artwork is public; only the verified owner account can upload it.
@@ -83,6 +89,15 @@ service firebase.storage {
       allow create, update: if isLmsAdmin()
                             && (kind == 'workbook' || kind == 'pdf' || kind == 'vocabulary')
                             && isCourseMaterial(kind);
+    }
+    // Audio lessons stay private to the admin. Active learners receive short-lived signed playback URLs.
+    match /course-materials/{courseId}/audio/{fileName} {
+      allow read, delete: if isLmsAdmin();
+      allow create, update: if isLmsAdmin() && isCourseAudio();
+    }
+    match /course-materials-preview/{courseId}/audio/{fileName} {
+      allow read, delete: if isLmsAdmin();
+      allow create, update: if isLmsAdmin() && isCourseAudio();
     }
 
     match /tutor-media/{userId}/{mediaType}/{fileName} {

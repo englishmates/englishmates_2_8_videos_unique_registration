@@ -112,13 +112,30 @@
 </form>
 </section>
 <section id="adminPanelVideos" data-admin-panel="videos" role="tabpanel" aria-labelledby="adminTabVideos" class="hidden panel rounded-2xl p-5 md:p-6">
-<h2 class="text-xl font-black">Add course videos</h2>
+<h2 class="text-xl font-black">Add course lessons</h2>
 <p class="muted text-sm mt-1">Choose a draft or published course to add lessons at any time. You can mark a lesson as the free demo; other lessons stay locked until the student has access.</p>
 <select id="lessonCourse" class="field rounded-xl px-3 py-3 mt-4"><option value="">Choose a course</option></select>
+<section id="recordedOutlineBuilder" class="hidden mt-4 rounded-2xl border border-violet-300/20 bg-violet-500/[.05] p-4" aria-labelledby="recordedOutlineTitle">
+  <h3 id="recordedOutlineTitle" class="font-black text-violet-100">Build the recorded course outline</h3>
+  <p class="muted text-xs mt-1">Create numbered class slots now. Each class gets its own PDF/workbook area; upload the audio or video later and the student outline will update automatically.</p>
+  <div class="mt-3 flex flex-wrap items-end gap-3"><label class="text-sm muted">Number of classes<input id="recordedOutlineCount" type="number" min="1" max="30" value="15" class="field rounded-xl px-3 py-2 mt-1 w-32"></label><button id="createRecordedOutline" type="button" class="rounded-xl bg-violet-500/20 border border-violet-300/30 px-4 py-2.5 text-sm font-bold text-violet-100">Create class slots</button></div>
+  <p id="recordedOutlineMessage" class="text-xs mt-2" role="status" aria-live="polite"></p>
+</section>
 <div class="mt-4"><p class="text-sm font-bold">YouTube videos (unlisted)</p>
 <textarea id="ytLinks" rows="4" placeholder="One per line:&#10;Day 1 lesson | https://youtu.be/XXXXXXXXXXX | 8 | 1&#10;Day 2 lesson | https://youtu.be/XXXXXXXXXXX | 10 | 2&#10;Format: title | link | minutes | day number (day optional)" class="field rounded-xl px-3 py-3 mt-2 text-sm"></textarea>
 <p class="muted text-xs mt-1">Set each video to <b>Unlisted</b> on YouTube. Students get the video only after they log in and are enrolled. Tap a badge below to make one a free demo.</p>
 <button id="addYoutube" type="button" class="btn rounded-xl px-5 py-3 font-bold mt-3">Add YouTube videos</button></div>
+<section class="mt-6 rounded-2xl border border-emerald-300/20 bg-emerald-500/[.04] p-4" aria-labelledby="audioLessonsTitle">
+  <h3 id="audioLessonsTitle" class="font-black text-emerald-100">Audio classes for recorded courses</h3>
+  <p class="muted text-xs mt-1">Add MP3, M4A, WAV, OGG or AAC files one by one or as a numbered batch. Private audio is stored in Firebase and learners receive a short-lived playback link after access checks. Up to 50 MB per class.</p>
+  <label id="audioDropZone" class="mt-3 flex flex-col items-center justify-center text-center rounded-xl border-2 border-dashed border-emerald-300/30 bg-slate-950/30 hover:bg-emerald-500/[.06] p-5 cursor-pointer">
+    <span class="text-2xl" aria-hidden="true">🎧</span><span class="font-bold mt-2">Drop audio classes here or browse</span>
+    <span class="muted text-xs mt-1">Names such as “Class 01” or “Day 1” set the lesson order automatically.</span>
+    <input id="audioFiles" type="file" accept=".mp3,.m4a,.wav,.ogg,.aac,audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/aac" multiple class="hidden" aria-label="Choose recorded audio class files">
+  </label>
+  <div id="audioUploadQueue" class="grid gap-2 mt-3"></div>
+  <div class="flex flex-wrap gap-2 mt-3"><button id="startAudioUpload" type="button" class="rounded-xl bg-emerald-500/15 border border-emerald-300/30 px-4 py-2.5 text-sm font-bold text-emerald-100" disabled>Upload audio classes</button><button id="clearAudioQueue" type="button" class="hidden rounded-xl border border-white/10 px-4 py-2.5 text-sm">Clear list</button></div>
+</section>
 <details class="mt-6 rounded-xl border border-white/10 p-4"><summary class="cursor-pointer text-sm muted">Secure video upload (Cloudflare Stream — set up later)</summary>
 <label id="dropZone" class="mt-4 flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-violet-400/40 bg-violet-500/5 hover:bg-violet-500/10 p-8 cursor-pointer">
   <span class="text-3xl" aria-hidden="true">🎬</span>
@@ -129,9 +146,9 @@
 <div id="uploadQueue" class="grid gap-2 mt-4"></div>
 <div class="flex flex-wrap gap-2 mt-4"><button id="startUpload" type="button" class="btn rounded-xl px-5 py-3 font-bold" disabled>Upload videos</button><button id="clearQueue" type="button" class="rounded-xl border border-white/10 px-5 py-3 hidden">Clear list</button></div>
 </details>
-<h3 class="font-black mt-8">Videos in this course</h3>
-<p class="muted text-xs mt-1">Tap the badge to switch a video between free demo and locked.</p>
-<div id="courseLessons" class="grid gap-2 mt-3"><p class="muted text-sm">Choose a course to see its videos.</p></div>
+<h3 class="font-black mt-8">Lessons in this course</h3>
+<p class="muted text-xs mt-1">Tap a badge to switch a lesson between free demo and locked.</p>
+<div id="courseLessons" class="grid gap-2 mt-3"><p class="muted text-sm">Choose a course to see its lessons.</p></div>
 </section>
 <section id="adminPanelAnnouncements" data-admin-panel="announcements" role="tabpanel" aria-labelledby="adminTabAnnouncements" class="hidden panel rounded-2xl p-5 md:p-6">
 <h2 class="text-xl font-black">Send course announcement</h2><p class="muted text-sm mt-1">Send an update to students with active access for one course.</p><form id="announcementForm" class="grid gap-3 mt-4"><select name="courseId" id="announcementCourse" required class="field rounded-xl px-3 py-3"><option value="">Choose a course</option></select><input name="title" required maxlength="140" placeholder="Announcement title" class="field rounded-xl px-3 py-3"><textarea name="message" required minlength="5" maxlength="600" rows="3" placeholder="Announcement message" class="field rounded-xl px-3 py-3"></textarea><button class="btn rounded-xl px-5 py-3 font-bold">Send announcement</button></form>
@@ -729,8 +746,8 @@ document.addEventListener('DOMContentLoaded', function () {
       const section = courseSections.find(item => item.id === c.programSectionId);
       return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(section?.title || 'Learning area not set') + ' · ' + LMS.escape(c.courseMode || c.category || '') + (c.courseTier ? ' · ' + LMS.escape(c.courseTier) : '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + (c.accessValidityDays ? ' · ' + c.accessValidityDays + ' days access' : '') + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>';
     }).join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
-    const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
-    const keepCourse = $('lessonCourse').value; $('lessonCourse').innerHTML = courseOptions; $('lessonCourse').value = keepCourse; $('announcementCourse').innerHTML = courseOptions; if (typeof refreshLessons === 'function') refreshLessons();
+    const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '" data-course-mode="' + LMS.escape(String(c.courseMode || '')) + '" data-course-days="' + Math.max(1, Math.min(30, Number(c.curriculumDays || 30))) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
+    const keepCourse = $('lessonCourse').value; $('lessonCourse').innerHTML = courseOptions; $('lessonCourse').value = keepCourse; $('announcementCourse').innerHTML = courseOptions; if (typeof updateRecordedOutlineControl === 'function') updateRecordedOutlineControl(); if (typeof refreshLessons === 'function') refreshLessons();
     const payments = {}; data.payments.forEach(p => { if (!payments[p.enrollmentId]) payments[p.enrollmentId] = p; });
     $('enrollmentList').innerHTML = data.enrollments.length ? '<table class="w-full text-sm"><thead><tr class="text-left muted border-b border-white/10"><th class="p-2">Student / course</th><th class="p-2">Status</th><th class="p-2">Progress</th><th class="p-2">Payment</th><th class="p-2">Review</th></tr></thead><tbody>' + data.enrollments.map(e => {
       const p = payments[e.id];
@@ -1150,17 +1167,17 @@ document.addEventListener('DOMContentLoaded', function () {
     const lines = $('ytLinks').value.split('\n').map(x => x.trim()).filter(Boolean);
     if (!lines.length) { setMessage('Paste at least one YouTube link.', true); return; }
     const done = EMUI.busy($('addYoutube'), 'Adding videos…');
-    let saved = 0; const failed = [];
+    let saved = 0; const failed = []; const assignedDays = [];
     try {
       for (let i = 0; i < lines.length; i++) {
         const parts = lines[i].split('|').map(x => x.trim());
         const withTitle = parts.length > 1;
         const url = withTitle ? parts[1] : parts[0];
-        const title = withTitle ? parts[0] : 'Lesson ' + (existingCount + saved + 1);
         const minutes = withTitle && parts[2] ? Number(parts[2]) : 0;
-        const dayNumber = withTitle && parts[3] ? Number(parts[3]) : 0;
+        const dayNumber = withTitle && parts[3] ? Number(parts[3]) : nextOpenRecordedDay(assignedDays.map(day => ({ dayNumber: day })));
+        const title = withTitle ? parts[0] : (dayNumber ? 'Class ' + dayNumber : 'Lesson ' + (existingCount + saved + 1));
         setMessage('Adding video ' + (i + 1) + ' of ' + lines.length + '…', false);
-        try { await LMS.api('save-lesson', { courseId, title, youtubeUrl: url, durationMinutes: minutes, dayNumber, moduleTitle: dayNumber ? 'Day ' + dayNumber : 'Course videos', preview: false, published: true }); saved++; }
+        try { await LMS.api('save-lesson', { courseId, title, youtubeUrl: url, durationMinutes: minutes, dayNumber, moduleTitle: dayNumber ? 'Day ' + dayNumber : 'Course videos', preview: false, published: true }); saved++; if (dayNumber) assignedDays.push(dayNumber); }
         catch (e) { failed.push('Line ' + (i + 1) + ': ' + e.message); }
       }
       $('ytLinks').value = failed.length ? lines.filter((_, i) => failed.some(f => f.startsWith('Line ' + (i + 1) + ':'))).join('\n') : '';
@@ -1193,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', function () {
     box.innerHTML = queue.map((q, i) =>
       '<div class="rounded-xl bg-white/[.03] border border-white/5 p-3">' +
         '<div class="grid sm:grid-cols-[44px_1fr_96px_90px_auto_36px] gap-3 items-center">' +
-          '<span class="font-black text-violet-300">#' + (existingCount + i + 1) + '</span>' +
+          '<span class="font-black text-violet-300">Class ' + (q.dayNumber || existingCount + i + 1) + '</span>' +
           '<input data-q-title="' + i + '" value="' + LMS.escape(q.title) + '" maxlength="180" aria-label="Video title" class="field rounded-lg px-3 py-2">' +
           '<input data-q-min="' + i + '" type="number" min="1" max="180" value="' + (q.minutes || '') + '" placeholder="Minutes" aria-label="Length in minutes" class="field rounded-lg px-3 py-2">' +
           '<input data-q-day="' + i + '" type="number" min="1" max="30" value="' + (q.dayNumber || '') + '" placeholder="Day" aria-label="Course day number" class="field rounded-lg px-3 py-2">' +
@@ -1220,6 +1237,15 @@ document.addEventListener('DOMContentLoaded', function () {
     if (status) { status.textContent = text; status.className = 'text-xs mt-2 ' + (isError ? 'text-rose-300' : 'muted'); }
     if (bar) { bar.classList.toggle('hidden', percent == null); if (percent != null) bar.value = percent; }
   }
+  function nextOpenRecordedDay(queuedItems) {
+    const option = $('lessonCourse').selectedOptions[0];
+    if (!option || option.dataset.courseMode !== 'recorded') return 0;
+    const max = Math.max(1, Math.min(30, Number(option.dataset.courseDays || 30)));
+    const occupied = new Set(courseModules.flatMap(module => module.lessons)
+      .filter(lesson => lesson.hasVideo || lesson.hasAudio).map(lesson => Number(lesson.dayNumber || 0)));
+    (queuedItems || []).forEach(item => { if (item.dayNumber > 0) occupied.add(Number(item.dayNumber)); });
+    return Array.from({ length: max }, (_, index) => index + 1).find(day => !occupied.has(day)) || max;
+  }
   async function addFiles(list) {
     const files = Array.from(list || []).filter(f => f.type.startsWith('video/'));
     if (!files.length) { setMessage('Choose video files (MP4 works best).', true); return; }
@@ -1227,18 +1253,156 @@ document.addEventListener('DOMContentLoaded', function () {
     setMessage('Reading video lengths…', false);
     for (const file of files) {
       const title = prettyTitle(file.name);
-      const dayMatch = title.match(/\bday\s*0*(\d{1,2})\b/i);
-      queue.push({ file, title, minutes: await readMinutes(file), dayNumber: dayMatch ? Number(dayMatch[1]) : 0, preview: false, status: 'ready', error: '' });
+      const dayMatch = title.match(/\b(?:class|day|lesson)\s*0*(\d{1,2})\b/i);
+      queue.push({ file, title, minutes: await readMinutes(file), dayNumber: dayMatch ? Number(dayMatch[1]) : nextOpenRecordedDay(queue), preview: false, status: 'ready', error: '' });
     }
     if (!courseHasDemo && !queue.some(q => q.preview) && queue.length) queue[0].preview = true;
     setMessage('', false);
     renderQueue();
   }
+  let audioQueue = [];
+  const audioMaxBytes = 50 * 1024 * 1024;
+  function audioType(file) {
+    const type = String(file.type || '').toLowerCase();
+    if (['audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/ogg','audio/aac','audio/x-m4a'].includes(type)) return type;
+    const ext = String(file.name || '').split('.').pop().toLowerCase();
+    return ({ mp3:'audio/mpeg', m4a:'audio/mp4', wav:'audio/wav', ogg:'audio/ogg', aac:'audio/aac' })[ext] || '';
+  }
+  function readAudioMinutes(file) {
+    return new Promise(resolve => {
+      const audio = document.createElement('audio');
+      const url = URL.createObjectURL(file);
+      audio.preload = 'metadata';
+      audio.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(Number.isFinite(audio.duration) ? Math.max(1, Math.round(audio.duration / 60)) : 0); };
+      audio.onerror = () => { URL.revokeObjectURL(url); resolve(0); };
+      audio.src = url;
+    });
+  }
+  function renderAudioQueue() {
+    const box = $('audioUploadQueue');
+    if (!box) return;
+    box.innerHTML = audioQueue.map((item, index) =>
+      '<article class="rounded-xl border border-white/10 bg-white/[.03] p-3"><div class="grid sm:grid-cols-[1fr_92px_92px_32px] gap-2 items-center">' +
+      '<input data-audio-title="' + index + '" value="' + LMS.escape(item.title) + '" maxlength="180" aria-label="Audio class title" class="field rounded-lg px-3 py-2 text-sm">' +
+      '<input data-audio-minutes="' + index + '" type="number" min="1" max="180" value="' + (item.minutes || '') + '" placeholder="Minutes" aria-label="Audio class length in minutes" class="field rounded-lg px-2 py-2 text-sm">' +
+      '<input data-audio-day="' + index + '" type="number" min="1" max="30" value="' + item.dayNumber + '" placeholder="Day" aria-label="Audio class day number" class="field rounded-lg px-2 py-2 text-sm">' +
+      '<button data-audio-remove="' + index + '" type="button" aria-label="Remove audio class" class="text-slate-400 hover:text-white">✕</button></div>' +
+      '<progress id="ap-' + index + '" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress><p id="as-' + index + '" class="text-xs mt-2 ' + (item.error ? 'text-rose-300' : 'muted') + '">' + LMS.escape(item.error || (Math.round(item.file.size / 1048576) + ' MB · ' + (item.minutes ? item.minutes + ' min' : 'reading duration…'))) + '</p></article>'
+    ).join('');
+    $('startAudioUpload').disabled = !audioQueue.length || !$('lessonCourse').value;
+    $('clearAudioQueue').classList.toggle('hidden', !audioQueue.length);
+    box.querySelectorAll('[data-audio-title]').forEach(el => el.addEventListener('input', () => { audioQueue[Number(el.dataset.audioTitle)].title = el.value; }));
+    box.querySelectorAll('[data-audio-minutes]').forEach(el => el.addEventListener('input', () => { audioQueue[Number(el.dataset.audioMinutes)].minutes = Number(el.value || 0); }));
+    box.querySelectorAll('[data-audio-day]').forEach(el => el.addEventListener('input', () => { audioQueue[Number(el.dataset.audioDay)].dayNumber = Number(el.value || 0); }));
+    box.querySelectorAll('[data-audio-remove]').forEach(el => el.addEventListener('click', () => { audioQueue.splice(Number(el.dataset.audioRemove), 1); renderAudioQueue(); }));
+  }
+  async function addAudioFiles(list) {
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    let added = 0;
+    for (const file of files) {
+      const type = audioType(file);
+      if (!type) { setMessage(file.name + ' is not a supported audio format.', true); continue; }
+      if (file.size < 1 || file.size > audioMaxBytes) { setMessage(file.name + ' must be no larger than 50 MB.', true); continue; }
+      const title = prettyTitle(file.name);
+      const classMatch = title.match(/\b(?:class|day|lesson)\s*0*(\d{1,2})\b/i);
+      const fallbackDay = nextOpenRecordedDay(audioQueue) || existingCount + audioQueue.length + 1;
+      audioQueue.push({ file, contentType: type, title, minutes: await readAudioMinutes(file), dayNumber: classMatch ? Number(classMatch[1]) : fallbackDay, error: '' });
+      added++;
+    }
+    if (added) setMessage(added + ' audio class file(s) ready. Check title, length and day, then upload.', false);
+    renderAudioQueue();
+  }
+  $('audioFiles').addEventListener('change', event => { addAudioFiles(event.target.files); event.target.value = ''; });
+  ['dragover','dragenter'].forEach(type => $('audioDropZone').addEventListener(type, event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; $('audioDropZone').classList.add('over'); }));
+  ['dragleave','drop'].forEach(type => $('audioDropZone').addEventListener(type, event => { event.preventDefault(); $('audioDropZone').classList.remove('over'); }));
+  $('audioDropZone').addEventListener('drop', event => addAudioFiles(event.dataTransfer && event.dataTransfer.files));
+  $('clearAudioQueue').addEventListener('click', () => { audioQueue = []; renderAudioQueue(); });
+  function updateRecordedOutlineControl() {
+    const option = $('lessonCourse').selectedOptions[0];
+    const isRecorded = option && option.dataset.courseMode === 'recorded';
+    $('recordedOutlineBuilder').classList.toggle('hidden', !isRecorded);
+    if (isRecorded) {
+      const max = Math.max(1, Math.min(30, Number(option.dataset.courseDays || 30)));
+      $('recordedOutlineCount').max = String(max);
+      $('recordedOutlineCount').value = String(Math.min(max, Math.max(1, Number($('recordedOutlineCount').value || 15))));
+    }
+  }
+  $('createRecordedOutline').addEventListener('click', async () => {
+    const courseId = $('lessonCourse').value, count = Number($('recordedOutlineCount').value || 0);
+    const button = $('createRecordedOutline'), message = $('recordedOutlineMessage');
+    if (!courseId) { message.textContent = 'Choose a recorded course first.'; message.className = 'text-xs mt-2 text-rose-300'; return; }
+    button.disabled = true; button.textContent = 'Creating…'; message.textContent = 'Building numbered class slots and their PDF areas…'; message.className = 'text-xs mt-2 muted';
+    try {
+      const result = await LMS.api('create-recorded-outline', { courseId, count });
+      message.textContent = result.created.length
+        ? 'Ready: ' + result.lectureCount + ' class slots are listed. ' + result.created.length + ' new slot(s) created; existing class content was preserved.'
+        : 'The requested class slots already exist. Existing lessons and PDFs were preserved.';
+      message.className = 'text-xs mt-2 text-emerald-200';
+      setMessage('Recorded course outline is ready. Add each class PDF here and upload audio/video whenever it is ready.', false);
+      await refreshLessons();
+    } catch (error) {
+      message.textContent = error.message || 'Could not create the class outline.';
+      message.className = 'text-xs mt-2 text-rose-300';
+      setMessage(message.textContent, true);
+    } finally { button.disabled = false; button.textContent = 'Create class slots'; }
+  });
+  function audioRow(index, message, percent, isError) {
+    const status = $('as-' + index), progress = $('ap-' + index);
+    if (status) { status.textContent = message; status.className = 'text-xs mt-2 ' + (isError ? 'text-rose-300' : 'muted'); }
+    if (progress) { progress.classList.toggle('hidden', percent == null); if (percent != null) progress.value = percent; }
+  }
+  function uploadAudioFile(path, file, contentType, progress) {
+    return new Promise((resolve, reject) => {
+      progress.classList.remove('hidden'); progress.value = 0;
+      const task = LMS.storage.ref(path).put(file, { contentType });
+      task.on('state_changed', snapshot => { progress.value = Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100); },
+        error => { progress.classList.add('hidden'); reject(new Error('Audio upload failed: ' + (error.code || error.message))); },
+        () => { progress.value = 100; resolve(); });
+    });
+  }
+  $('startAudioUpload').addEventListener('click', async () => {
+    const courseId = $('lessonCourse').value;
+    if (!courseId || !audioQueue.length) return;
+    const button = $('startAudioUpload'); button.disabled = true;
+    let saved = 0;
+    for (let index = 0; index < audioQueue.length; index++) {
+      const item = audioQueue[index];
+      let path = '';
+      try {
+        if (item.title.trim().length < 2) throw new Error('Enter a title for this audio class.');
+        if (!(item.minutes >= 1 && item.minutes <= 180)) throw new Error('Enter the audio class length (1–180 minutes).');
+        if (!(item.dayNumber >= 1 && item.dayNumber <= 30)) throw new Error('Enter a course day from 1 to 30.');
+        if (item.dayNumber > 30) throw new Error('The day number cannot exceed 30.');
+        const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+        const safeName = item.file.name.replace(/[^\w.\- ]+/g, '_').slice(-70);
+        path = LMS.storagePath('course-materials', courseId + '/audio/' + Date.now() + '-' + unique + '-' + safeName);
+        const lessonId = ('audio-day-' + item.dayNumber + '-' + unique).toLowerCase();
+        setMessage('Uploading audio class ' + (index + 1) + ' of ' + audioQueue.length + '. Keep this page open.', false);
+        audioRow(index, 'Uploading…', 0, false);
+        await uploadAudioFile(path, item.file, item.contentType, $('ap-' + index));
+        audioRow(index, 'Saving lesson…', 100, false);
+        await LMS.api('save-audio-lesson', { courseId, lessonId, title: item.title.trim(), dayNumber: Number(item.dayNumber), durationMinutes: Number(item.minutes), audioPath: path, preview: false });
+        item.status = 'done'; saved++;
+        audioRow(index, '✓ Audio lesson saved', 100, false);
+      } catch (error) {
+        if (path) await LMS.storage.ref(path).delete().catch(() => {});
+        item.error = error.message || 'Could not save this audio lesson.';
+        audioRow(index, '⚠ ' + item.error, null, true);
+      }
+    }
+    const failed = audioQueue.some(item => item.status !== 'done');
+    setMessage(saved + ' audio class(es) saved.' + (failed ? ' Fix the marked items and try again.' : ' Students can listen after their course access is active.'), failed);
+    audioQueue = audioQueue.filter(item => item.status !== 'done').map(item => Object.assign(item, { status: '', error: '' }));
+    await refreshLessons();
+    renderAudioQueue();
+  });
   $('videoFiles').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
   ['dragover', 'dragenter'].forEach(t => $('dropZone').addEventListener(t, e => { e.preventDefault(); }));
   $('dropZone').addEventListener('drop', e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
   $('clearQueue').addEventListener('click', () => { queue = []; renderQueue(); });
-  $('lessonCourse').addEventListener('change', () => { refreshLessons(); renderQueue(); });
+  $('lessonCourse').addEventListener('change', () => { updateRecordedOutlineControl(); refreshLessons(); renderQueue(); renderAudioQueue(); });
 
   async function refreshLessons() {
     const courseId = $('lessonCourse').value;
@@ -1258,7 +1422,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const key = m.id + '__' + l.id, saved = Array.isArray(l.pdfMaterials) ? l.pdfMaterials : [];
             lessonPdfStates.set(key, { moduleId: m.id, lessonId: l.id, existing: saved, removed: new Set(), pending: [] });
             const savedRows = saved.length ? saved.map(file => '<article role="listitem" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-950/40 p-2"><span class="min-w-0 text-xs break-all">📄 ' + LMS.escape(file.name || 'Lesson workbook.pdf') + ' · ' + fmtSize(file.size || 0) + '</span><button type="button" data-lesson-pdf-remove-saved="' + LMS.escape(file.path) + '" class="rounded border border-rose-300/30 px-2 py-1 text-xs text-rose-200">Remove</button></article>').join('') : '<p class="muted text-xs">No PDF/workbook attached to this lesson yet.</p>';
-            return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Day ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (l.durationMinutes || '?') + ' min' + (l.hasVideo ? ' · uploaded ' + formatUploadDate(l.videoUploadedAt) : ' · video missing') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button><button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button></div></div><section data-lesson-pdf-panel="' + LMS.escape(key) + '" class="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-500/[.03] p-3"><p class="text-xs font-bold text-cyan-100">PDFs / workbooks for this video</p><p class="muted text-xs mt-1">Add lesson-specific practice files. Enrolled learners see them below this lesson.</p><div data-lesson-pdf-drop class="dz mt-3 rounded-lg border border-dashed border-cyan-300/30 p-3 text-center"><p class="muted text-xs">Drop PDF files here or choose them from your device · up to 25 MB each</p><input data-lesson-pdf-input type="file" accept="application/pdf,.pdf" multiple class="material-input" aria-label="Choose PDFs for ' + LMS.escape(l.title) + '"><button type="button" data-lesson-pdf-browse class="mt-2 rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Browse PDFs / workbooks</button></div><progress data-lesson-pdf-progress class="hidden w-full h-1.5 mt-2" value="0" max="100"></progress><div data-lesson-pdf-list class="grid gap-2 mt-2" role="list">' + savedRows + '</div><button type="button" data-lesson-pdf-save class="mt-2 rounded-lg bg-cyan-500/15 border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Save lesson PDFs</button></section></article>';
+            const hasMedia = l.hasVideo || l.hasAudio;
+            const uploadedDate = l.hasAudio ? l.audioUploadedAt : l.videoUploadedAt;
+            const mediaLabel = l.hasAudio ? 'audio' : 'video';
+            const previewButton = hasMedia
+              ? '<button data-module="' + LMS.escape(m.id) + '" data-lesson="' + LMS.escape(l.id) + '" data-preview="' + (l.preview ? '1' : '0') + '" type="button" class="rounded-full px-3 py-1.5 text-xs font-bold ' + (l.preview ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/30' : 'bg-white/5 text-slate-300 border border-white/10') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</button>'
+              : '<span class="rounded-full border border-amber-300/20 bg-amber-400/5 px-3 py-1.5 text-xs font-bold text-amber-100">🔒 Awaiting audio/video</span>';
+            return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-3"><div class="flex flex-wrap items-center justify-between gap-3"><div class="min-w-0 flex-1"><p class="font-semibold text-sm break-words">' + (l.dayNumber ? 'Class ' + l.dayNumber + ' · ' : '') + LMS.escape(l.title) + '</p><p class="muted text-xs mt-0.5">' + (hasMedia ? (l.durationMinutes || '?') + ' min · ' + mediaLabel + ' uploaded ' + formatUploadDate(uploadedDate) : 'Upload this class’s audio or video when it is ready') + '</p></div><div class="flex flex-wrap items-center gap-1"><button type="button" data-move-lesson="up" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === 0 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↑</button><button type="button" data-move-lesson="down" data-module-index="' + mi + '" data-lesson-index="' + li + '" ' + (li === m.lessons.length - 1 ? 'disabled' : '') + ' class="rounded border border-white/10 px-2 py-1 text-xs">↓</button>' + previewButton + '</div></div><section data-lesson-pdf-panel="' + LMS.escape(key) + '" class="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-500/[.03] p-3"><p class="text-xs font-bold text-cyan-100">PDFs / workbooks for this lesson</p><p class="muted text-xs mt-1">Add lesson-specific practice files. Enrolled learners see them below this lesson.</p><div data-lesson-pdf-drop class="dz mt-3 rounded-lg border border-dashed border-cyan-300/30 p-3 text-center"><p class="muted text-xs">Drop PDF files here or choose them from your device · up to 25 MB each</p><input data-lesson-pdf-input type="file" accept="application/pdf,.pdf" multiple class="material-input" aria-label="Choose PDFs for ' + LMS.escape(l.title) + '"><button type="button" data-lesson-pdf-browse class="mt-2 rounded-lg border border-cyan-300/30 px-3 py-1.5 text-xs text-cyan-100">Browse PDFs / workbooks</button></div><progress data-lesson-pdf-progress class="hidden w-full h-1.5 mt-2" value="0" max="100"></progress><div data-lesson-pdf-list class="grid gap-2 mt-2" role="list">' + savedRows + '</div><button type="button" data-lesson-pdf-save class="mt-2 rounded-lg bg-cyan-500/15 border border-cyan-300/30 px-3 py-2 text-xs font-bold text-cyan-100">Save lesson PDFs</button></section></article>';
           }).join('') +
         '</div></section>').join('') : '<p class="muted text-sm">No videos yet. Add lessons above; use the arrows to reorder modules and lessons.</p>';
       box.querySelectorAll('[data-move-module],[data-move-lesson]').forEach(btn => btn.addEventListener('click', async () => {

@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     $('courseProgramSections').innerHTML = cards.map(section => {
       const active = section.id === selectedProgramSection;
       const accent = sectionAccents[section.accent] || sectionAccents.cyan;
-      const icon = sectionIcons[section.id] || '✦';
+      const icon = sectionIcons[section.id] || '···';
       return '<button type="button" data-program-section="' + LMS.escape(section.id) + '" aria-pressed="' + String(active) + '" class="program-section-card rounded-2xl p-5 text-left min-h-36"><span class="relative z-[2] inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ' + accent + '"><span aria-hidden="true">' + icon + '</span>' + LMS.escape(section.id === 'all' ? 'Explore' : 'Learning path') + '</span><span class="relative z-[2] mt-3 block text-lg font-black">' + LMS.escape(section.title) + '</span><span class="relative z-[2] mt-1 block text-sm text-slate-300 leading-5">' + LMS.escape(section.description) + '</span><span class="relative z-[2] mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">' + section.count + (section.count === 1 ? ' course' : ' courses') + ' <span class="ml-1" aria-hidden="true">→</span></span></button>';
     }).join('');
   }
@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       const image = c.thumbnailUrl
         ? '<img src="' + LMS.escape(c.thumbnailUrl) + '" alt="' + LMS.escape(c.title + ' course cover') + '" loading="lazy" class="thumb course-cover-img absolute inset-0" style="object-fit:' + fit + ';object-position:' + focal + '">'
         : '<div class="absolute inset-0 bg-gradient-to-br ' + tone + ' flex items-center justify-center"><span class="thumb text-8xl font-black opacity-80">' + LMS.escape((c.title || 'E').trim().charAt(0).toUpperCase()) + '</span></div>';
-      const facts = [c.duration ? '🗓 ' + c.duration : '', c.lectureCount ? '🎬 ' + c.lectureCount + ' videos' : '', hours ? '⏱ ' + hours : ''].filter(Boolean).map(t => '<span>' + LMS.escape(t) + '</span>').join('');
+      const facts = [c.duration ? '🗓 ' + c.duration : '', c.lectureCount ? '🎬 ' + c.lectureCount + ' lessons' : '', hours ? '⏱ ' + hours : ''].filter(Boolean).map(t => '<span>' + LMS.escape(t) + '</span>').join('');
       return '<article class="card em-live-card rounded-2xl overflow-hidden hover:-translate-y-1"><a href="./course-details.html?id=' + encodeURIComponent(c.id) + '" class="block">' +
         '<div class="relative aspect-video overflow-hidden bg-[#0b1221]">' + image +
           '<span class="absolute top-3 left-3 text-xs font-bold bg-black/55 backdrop-blur rounded-full px-3 py-1">' + LMS.escape(c.level) + '</span>' +

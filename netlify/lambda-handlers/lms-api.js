@@ -478,7 +478,10 @@ async function getContent(courseId, includeUnpublished = false) {
           resourceUrl: clean(lesson.resourceUrl, 700),
           assignment: clean(lesson.assignment, 1600),
           hasVideo: Boolean(lesson.videoUid || lesson.youtubeId),
-          videoUploadedAt: timestampValue(lesson.videoUploadedAt || lesson.createdAt),
+          hasAudio: Boolean(lesson.audioPath),
+          mediaStatus: lesson.videoUid || lesson.youtubeId || lesson.audioPath ? 'ready' : 'awaiting_upload',
+          audioUploadedAt: lesson.audioPath ? timestampValue(lesson.audioUploadedAt || lesson.createdAt) : null,
+          videoUploadedAt: lesson.videoUid || lesson.youtubeId ? timestampValue(lesson.videoUploadedAt || lesson.createdAt) : null,
           hasPdfMaterials: Array.isArray(lesson.pdfMaterials) && lesson.pdfMaterials.length > 0,
           pdfFiles: materialEntries(lesson.pdfMaterials).slice(0, 25).map(file => ({
             id: crypto.createHash('sha256').update(clean(file.path, 500)).digest('hex').slice(0, 24),
@@ -495,6 +498,28 @@ async function getContent(courseId, includeUnpublished = false) {
     }));
   }
   return modules;
+}
+
+async function findRecordedLessonForDay(courseId, dayNumber) {
+  const modules = await col('lmsCourseContent').doc(courseId).collection('modules').get();
+  const candidates = [];
+  for (const moduleDoc of modules.docs) {
+    const lessons = await moduleDoc.ref.collection('lessons').get();
+    for (const lessonDoc of lessons.docs) {
+      const lesson = lessonDoc.data();
+      if (Number(lesson.dayNumber || 0) !== Number(dayNumber)) continue;
+      candidates.push({
+        moduleId: moduleDoc.id,
+        moduleRef: moduleDoc.ref,
+        lessonId: lessonDoc.id,
+        lessonRef: lessonDoc.ref,
+        lesson,
+        hasMedia: Boolean(lesson.videoUid || lesson.youtubeId || lesson.audioPath)
+      });
+    }
+  }
+  candidates.sort((a, b) => Number(a.hasMedia) - Number(b.hasMedia));
+  return candidates[0] || null;
 }
 
 async function recountCourse(courseId) {
@@ -1710,7 +1735,7 @@ async function handle(event) {
       const content = await getContent(courseId);
       return response(event, 200, { ok: true, modules: content.map(m => ({
         id: m.id, title: m.title,
-        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview, hasVideo: l.hasVideo, videoUploadedAt: l.videoUploadedAt, locked: !l.preview }))
+        lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview && (l.hasVideo || l.hasAudio), hasVideo: l.hasVideo, hasAudio: l.hasAudio, mediaStatus: l.mediaStatus, videoUploadedAt: l.videoUploadedAt, audioUploadedAt: l.audioUploadedAt, locked: !(l.preview && (l.hasVideo || l.hasAudio)) }))
       })) });
     }
 
@@ -1729,8 +1754,10 @@ async function handle(event) {
       const progress = activeEnrollment ? await col('studentProgress').where('enrollmentId', '==', activeEnrollment.id).get() : { docs: [] };
       const completed = new Set(progress.docs.filter(p => p.data().completed === true).map(p => p.data().lessonId));
       const modules = content.map(m => Object.assign({}, m, { lessons: m.lessons.map(l => {
-        const locked = !hasAccess && !l.preview;
-        const lesson = Object.assign({}, l, { locked, completed: completed.has(l.id) });
+        const hasMedia = l.hasVideo || l.hasAudio;
+        const effectivePreview = l.preview && hasMedia;
+        const locked = !hasAccess && !effectivePreview;
+        const lesson = Object.assign({}, l, { preview: effectivePreview, mediaPending: !hasMedia, locked, completed: completed.has(l.id) });
         if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; lesson.pdfFiles = []; }
         return lesson;
       }) }));
@@ -1760,6 +1787,33 @@ async function handle(event) {
       const session = isAdmin ? null : await contentSessionRecord(user, event, courseId);
       if (session) await enforceContentRateLimit(user, 'lesson-playback', 40);
       if (session) await logContentSecurityEvent(user, 'lesson-playback-authorized', courseId, session.id, { resourceType: 'lesson', resourceId: lessonId });
+      if (lesson.audioPath && lesson.videoProvider === 'firebase-audio') {
+        const path = clean(lesson.audioPath, 500);
+        const prefix = materialsRoot + '/' + courseId + '/audio/';
+        const fileName = path.startsWith(prefix) ? path.slice(prefix.length) : '';
+        const audioTypes = new Set(['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/aac', 'audio/x-m4a']);
+        if (!fileName || fileName.includes('/') || fileName.includes('\\') || path.includes('..') || !/\.(mp3|m4a|wav|ogg|aac)$/i.test(fileName)) {
+          throw fail(409, 'This audio lesson has an invalid storage location. Ask the admin to upload it again.');
+        }
+        const file = admin.storage().bucket().file(path);
+        const [exists] = await file.exists();
+        if (!exists) throw fail(404, 'This audio lesson is not available yet. Please contact the instructor.');
+        const [metadata] = await file.getMetadata();
+        const contentType = String(metadata.contentType || '').toLowerCase();
+        if (!audioTypes.has(contentType) || Number(metadata.size || 0) < 1 || Number(metadata.size || 0) > 50 * 1024 * 1024) {
+          throw fail(409, 'This audio file did not pass the storage checks. Ask the admin to upload it again.');
+        }
+        const safeName = fileName.replace(/[^\w.\- ]/g, '_');
+        const [playbackUrl] = await file.getSignedUrl({
+          action: 'read', expires: Date.now() + 20 * 60 * 1000,
+          responseDisposition: 'inline; filename="' + safeName + '"',
+          responseType: contentType
+        });
+        return response(event, 200, {
+          ok: true, provider: 'firebase-audio', watermark: session ? watermarkPayload(session) : null,
+          playbackUrl, contentType, expiresInSeconds: 20 * 60
+        });
+      }
       if (lesson.videoProvider === 'youtube' && YT_ID.test(String(lesson.youtubeId || ''))) {
         // Unlisted YouTube video: the ID is released only after login + enrollment (or free-demo) checks.
         return response(event, 200, {
@@ -2089,6 +2143,63 @@ async function handle(event) {
       return response(event, 200, { ok: true });
     }
 
+    if (action === 'create-recorded-outline') {
+      const actor = await requireAdmin(event);
+      const courseId = slug(body.courseId);
+      const courseSnap = courseId ? await col('lmsCourses').doc(courseId).get() : null;
+      if (!courseSnap || !courseSnap.exists) throw fail(404, 'Choose a saved course first.');
+      const course = courseSnap.data();
+      if (String(course.courseMode || '').toLowerCase() !== 'recorded') throw fail(400, 'Lesson slots can only be created for a recorded course.');
+      const maxSlots = Math.max(1, Math.min(30, Number(course.curriculumDays || 30)));
+      const requestedCount = Number(body.count);
+      if (!Number.isInteger(requestedCount) || requestedCount < 1 || requestedCount > maxSlots) {
+        throw fail(400, 'Choose between 1 and ' + maxSlots + ' lesson slots for this course.');
+      }
+      const existing = await getContent(courseId, true);
+      const existingByDay = new Map();
+      for (const module of existing) for (const lesson of module.lessons) {
+        if (lesson.dayNumber && !existingByDay.has(lesson.dayNumber)) existingByDay.set(lesson.dayNumber, { moduleId: module.id, lesson });
+      }
+      const root = col('lmsCourseContent').doc(courseId).collection('modules');
+      const created = [], retained = [];
+      for (let dayNumber = 1; dayNumber <= requestedCount; dayNumber++) {
+        const already = existingByDay.get(dayNumber);
+        if (already) {
+          retained.push(dayNumber);
+          if (!already.lesson.hasVideo && !already.lesson.hasAudio) {
+            await root.doc(already.moduleId).collection('lessons').doc(already.lesson.id).set({
+              mediaStatus: 'awaiting_upload', published: true, preview: false, updatedAt: now()
+            }, { merge: true });
+          }
+          continue;
+        }
+        const moduleId = 'day-' + dayNumber;
+        const moduleRef = root.doc(moduleId);
+        await moduleRef.set({ title: 'Day ' + dayNumber, order: dayNumber, updatedAt: now() }, { merge: true });
+        const lessonId = 'lesson-slot-' + String(dayNumber).padStart(2, '0');
+        await moduleRef.collection('lessons').doc(lessonId).set({
+          title: 'Class ' + dayNumber,
+          description: '',
+          videoUid: null,
+          youtubeId: null,
+          videoProvider: null,
+          audioPath: null,
+          mediaStatus: 'awaiting_upload',
+          durationMinutes: 0,
+          dayNumber,
+          order: dayNumber,
+          preview: false,
+          published: true,
+          createdAt: now(),
+          updatedAt: now()
+        }, { merge: true });
+        created.push(dayNumber);
+      }
+      const totals = await recountCourse(courseId);
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'create-recorded-outline', courseId, requestedCount, createdCount: created.length, createdAt: now() });
+      return response(event, 200, { ok: true, requestedCount, created, retained, lectureCount: totals.lectureCount, maxSlots });
+    }
+
     if (action === 'create-stream-upload') {
       const actor = await requireAdmin(event);
       const origins = streamAllowedOrigins();
@@ -2139,20 +2250,30 @@ async function handle(event) {
           throw fail(403, 'This secure upload expired or was not created by your admin session. Upload the video again.');
         }
       }
-      const moduleId = slug(body.moduleId || moduleTitle);
+      const courseIsRecorded = String(courseSnap.data().courseMode || '').toLowerCase() === 'recorded';
+      const requestedDay = Number(body.dayNumber || 0);
+      if (requestedDay && (!Number.isInteger(requestedDay) || requestedDay < 1 || requestedDay > 30)) throw fail(400, 'Recorded lessons must use a day number from 1 to 30.');
+      const courseDays = Math.max(1, Math.min(30, Number(courseSnap.data().curriculumDays || 30)));
+      let dayNumber = courseIsRecorded ? requestedDay : 0;
+      if (courseIsRecorded && !dayNumber) {
+        const savedModules = await getContent(courseId, true);
+        const occupied = new Set(savedModules.flatMap(module => module.lessons)
+          .filter(lesson => lesson.hasVideo || lesson.hasAudio).map(lesson => lesson.dayNumber));
+        dayNumber = Array.from({ length: courseDays }, (_, index) => index + 1).find(day => !occupied.has(day)) || 0;
+        if (!dayNumber) throw fail(409, 'Every class slot already has media. Enter a class number if you intend to replace one.');
+      }
+      if (courseIsRecorded && dayNumber > courseDays) throw fail(400, 'This class number is beyond the course learning path.');
+      const recordedSlot = courseIsRecorded ? await findRecordedLessonForDay(courseId, dayNumber) : null;
+      const moduleId = recordedSlot?.moduleId || (courseIsRecorded ? 'day-' + dayNumber : slug(body.moduleId || moduleTitle));
       const moduleRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId);
-      await moduleRef.set({ title: moduleTitle, order: Math.max(1, Number(body.moduleOrder || 1)), updatedAt: now() }, { merge: true });
-      // Lesson number: use the one given, otherwise add after the last lesson in this module.
-      let lessonOrder = Math.round(Number(body.order));
+      const effectiveModuleTitle = recordedSlot ? clean((await moduleRef.get()).data()?.title, 120) || 'Day ' + dayNumber : (courseIsRecorded ? 'Day ' + dayNumber : moduleTitle);
+      await moduleRef.set({ title: effectiveModuleTitle, order: Math.max(1, Number(body.moduleOrder || dayNumber || 1)), updatedAt: now() }, { merge: true });
+      let lessonOrder = recordedSlot ? Number(recordedSlot.lesson.order || dayNumber || 1) : Math.round(Number(body.order));
       if (!Number.isFinite(lessonOrder) || lessonOrder < 1) {
         const existing = await moduleRef.collection('lessons').get();
         lessonOrder = existing.docs.reduce((max, d) => Math.max(max, Number(d.data().order || 0)), 0) + 1;
       }
-      const courseIsRecorded = String(courseSnap.data().courseMode || '').toLowerCase() === 'recorded';
-      const requestedDay = Number(body.dayNumber || 0);
-      if (requestedDay && (!Number.isInteger(requestedDay) || requestedDay < 1 || requestedDay > 30)) throw fail(400, 'Recorded lessons must use a day number from 1 to 30.');
-      const dayNumber = courseIsRecorded ? (requestedDay || Math.min(lessonOrder, Number(courseSnap.data().curriculumDays || 30))) : 0;
-      const lessonId = body.lessonId ? slug(body.lessonId) : (slug(title) + '-' + lessonOrder).slice(0, 80);
+      const lessonId = recordedSlot?.lessonId || (body.lessonId ? slug(body.lessonId) : (courseIsRecorded ? 'lesson-slot-' + String(dayNumber).padStart(2, '0') : (slug(title) + '-' + lessonOrder).slice(0, 80)));
       const lessonRef = moduleRef.collection('lessons').doc(lessonId);
       const existingLessonSnap = await lessonRef.get();
       const previousLesson = existingLessonSnap.exists ? existingLessonSnap.data() : {};
@@ -2166,11 +2287,13 @@ async function handle(event) {
         || String(previousLesson.youtubeId || '') !== youtubeId
         || String(previousLesson.videoProvider || '') !== (youtubeId ? 'youtube' : 'cloudflare-stream');
       const videoUploadedAt = videoChanged ? now() : (previousLesson.videoUploadedAt || previousLesson.createdAt || null);
+      const previousAudioPath = clean(previousLesson.audioPath, 500);
       await lessonRef.set({
         title, description,
         videoUid: youtubeId ? null : videoUid,
         videoProvider: youtubeId ? 'youtube' : 'cloudflare-stream',
         youtubeId: youtubeId || null,
+        audioPath: null, audioContentType: null, audioSize: 0, mediaStatus: 'ready',
         durationMinutes: youtubeId
           ? Math.max(0, Math.min(180, Math.round(Number(body.durationMinutes || 0))))
           : Math.max(1, Math.min(180, Number(body.durationMinutes || 1))),
@@ -2180,10 +2303,69 @@ async function handle(event) {
         notes: clean(body.notes, 3000), resourceUrl: clean(body.resourceUrl, 700), assignment: clean(body.assignment, 1600),
         videoUploadedAt, createdAt: previousLesson.createdAt || now(), updatedAt: now()
       }, { merge: true });
+      if (previousAudioPath && previousAudioPath.startsWith(materialsRoot + '/' + courseId + '/audio/')) await admin.storage().bucket().file(previousAudioPath).delete().catch(() => {});
       if (pendingRef) await pendingRef.delete();
       const { lectureCount } = await recountCourse(courseId);
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-lesson', courseId, moduleId, lessonId, videoProvider: youtubeId ? 'youtube' : 'cloudflare-stream', published: body.published !== false, createdAt: now() });
       return response(event, 200, { ok: true, moduleId, lessonId, order: lessonOrder, lectureCount });
+    }
+    if (action === 'save-audio-lesson') {
+      const actor = await requireAdmin(event);
+      const courseId = slug(body.courseId);
+      const title = clean(body.title, 180);
+      const audioPath = clean(body.audioPath, 500);
+      const durationMinutes = Math.round(Number(body.durationMinutes || 0));
+      const dayNumber = Math.round(Number(body.dayNumber || 0));
+      const requestedLessonId = slug(body.lessonId);
+      if (!courseId || title.length < 2) throw fail(400, 'Choose a course and enter a title for this audio class.');
+      if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 30) throw fail(400, 'Choose a course day from 1 to 30.');
+      if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180) throw fail(400, 'Audio classes must be 1 to 180 minutes long.');
+      const courseRef = col('lmsCourses').doc(courseId);
+      const courseSnap = await courseRef.get();
+      if (!courseSnap.exists) throw fail(404, 'Save the course before adding audio classes.');
+      const course = courseSnap.data();
+      if (String(course.courseMode || '').toLowerCase() !== 'recorded') throw fail(400, 'Audio lessons can only be added to a recorded course.');
+      if (dayNumber > Number(course.curriculumDays || 30)) throw fail(400, 'The class day is beyond this course’s learning path.');
+      const prefix = materialsRoot + '/' + courseId + '/audio/';
+      const fileName = audioPath.startsWith(prefix) ? audioPath.slice(prefix.length) : '';
+      if (!fileName || fileName.includes('/') || fileName.includes('\\') || audioPath.includes('..') || !/\.(mp3|m4a|wav|ogg|aac)$/i.test(fileName)) {
+        throw fail(400, 'Choose an audio file uploaded for this course.');
+      }
+      const file = admin.storage().bucket().file(audioPath);
+      const [exists] = await file.exists();
+      if (!exists) throw fail(400, 'The audio upload was not found. Upload it again.');
+      const [metadata] = await file.getMetadata();
+      const allowedTypes = new Set(['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/aac', 'audio/x-m4a']);
+      const contentType = String(metadata.contentType || '').toLowerCase();
+      const size = Number(metadata.size || 0);
+      if (!allowedTypes.has(contentType) || size < 1 || size > 50 * 1024 * 1024) throw fail(413, 'Choose an MP3, M4A, WAV, OGG or AAC audio file up to 50 MB.');
+      const moduleTitle = 'Day ' + dayNumber;
+      const recordedSlot = await findRecordedLessonForDay(courseId, dayNumber);
+      const moduleId = recordedSlot?.moduleId || 'day-' + dayNumber;
+      const moduleRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId);
+      const lessonsRef = moduleRef.collection('lessons');
+      const allModules = await col('lmsCourseContent').doc(courseId).collection('modules').get();
+      let lessonCount = 0;
+      for (const moduleDoc of allModules.docs) lessonCount += (await moduleDoc.ref.collection('lessons').get()).size;
+      const lessonId = recordedSlot?.lessonId || requestedLessonId || ('lesson-slot-' + String(dayNumber).padStart(2, '0'));
+      const lessonRef = lessonsRef.doc(lessonId);
+      const previousSnap = await lessonRef.get();
+      if (!previousSnap.exists && lessonCount >= 30) throw fail(400, 'This recorded course can contain up to 30 lessons.');
+      const previous = previousSnap.exists ? previousSnap.data() : {};
+      const previousPath = clean(previous.audioPath, 500);
+      const existing = await lessonsRef.get();
+      const order = previousSnap.exists ? Number(previous.order || 1) : existing.docs.reduce((max, doc) => Math.max(max, Number(doc.data().order || 0)), 0) + 1;
+      await moduleRef.set({ title: moduleTitle, order: Math.min(dayNumber, Number(course.curriculumDays || 30)), updatedAt: now() }, { merge: true });
+      await lessonRef.set({
+        title, description: clean(body.description, 1200), videoUid: null, youtubeId: null,
+        videoProvider: 'firebase-audio', audioPath, audioContentType: contentType, audioSize: size, mediaStatus: 'ready',
+        durationMinutes, dayNumber, order, preview: body.preview === true, published: true,
+        audioUploadedAt: now(), createdAt: previous.createdAt || now(), updatedAt: now()
+      }, { merge: true });
+      if (previousPath && previousPath !== audioPath && previousPath.startsWith(prefix)) await admin.storage().bucket().file(previousPath).delete().catch(() => {});
+      const { lectureCount } = await recountCourse(courseId);
+      await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'save-audio-lesson', courseId, moduleId, lessonId, fileSize: size, createdAt: now() });
+      return response(event, 200, { ok: true, moduleId, lessonId, order, lectureCount });
     }
     if (action === 'save-course-files') {
       // Admin uploads the file straight to Firebase Storage from the browser, then records it here.
@@ -2395,6 +2577,9 @@ async function handle(event) {
       const ref = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId);
       const snap = await ref.get();
       if (!snap.exists) throw fail(404, 'Lesson not found.');
+      const lesson = snap.data();
+      const hasMedia = Boolean(lesson.videoUid || lesson.youtubeId || lesson.audioPath);
+      if (body.preview === true && !hasMedia) throw fail(400, 'Add this class audio or video before enabling a free demo.');
       await ref.set({ preview: body.preview === true, updatedAt: now() }, { merge: true });
       await recountCourse(courseId);
       await col('adminLogs').add({ actorUid: actor.uid, actorEmail: actor.email, action: 'set-lesson-preview', courseId, moduleId, lessonId, preview: body.preview === true, createdAt: now() });

@@ -122,16 +122,16 @@
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     function burst(x, y) {
       if (reduced.matches) return;
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 8; i++) {
         const star = document.createElement('span');
-        const spread = (Math.random() - .5) * 90;
+        const spread = (Math.random() - .5) * 68;
         star.className = 'em-click-star';
         star.setAttribute('aria-hidden', 'true');
         star.style.left = x + 'px'; star.style.top = y + 'px';
-        star.style.setProperty('--size', (10 + Math.random() * 12) + 'px');
+        star.style.setProperty('--size', (2.5 + Math.random() * 2) + 'px');
         star.style.setProperty('--spread', spread + 'px');
         star.style.setProperty('--drift', (spread * 1.5) + 'px');
-        star.style.setProperty('--fall', (45 + Math.random() * 55) + 'px');
+        star.style.setProperty('--fall', (28 + Math.random() * 36) + 'px');
         star.style.setProperty('--star-color', ['#fff', '#a5eaff', '#c4b5fd'][i % 3]);
         star.style.animationDelay = (i * 12) + 'ms';
         document.body.appendChild(star);

@@ -1,0 +1,147 @@
+/* Englishmates Northern Lights visual theme. The home hero keeps its configured image/video above this fallback. */
+html body {
+  background-color:#050b12 !important;
+  background-image:
+    radial-gradient(ellipse at 10% 9%,rgba(20,245,122,.14),transparent 34%),
+    radial-gradient(ellipse at 89% 32%,rgba(6,180,112,.11),transparent 31%),
+    radial-gradient(ellipse at 52% 72%,rgba(14,116,144,.09),transparent 36%),
+    linear-gradient(160deg,#06111a 0%,#070b17 47%,#071118 76%,#050916 100%) !important;
+  background-size:155% 155% !important;
+  animation:aurora-drift 34s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  0% { background-position:0% 0%; }
+  55% { background-position:55% 30%; }
+  100% { background-position:100% 75%; }
+}
+
+html .em-home-header {
+  border-bottom-color:rgba(74,222,128,.2);
+  box-shadow:0 12px 40px -34px rgba(16,185,129,.5);
+}
+html .em-home-header.glass {
+  background:rgba(4,12,17,.82) !important;
+}
+html .em-home-search {
+  border-color:rgba(74,222,128,.34);
+  background:linear-gradient(105deg,rgba(5,20,21,.97),rgba(9,18,34,.97));
+  box-shadow:0 12px 32px -23px rgba(52,211,153,.65),inset 0 1px rgba(255,255,255,.05);
+}
+html .em-home-search:focus-within {
+  border-color:rgba(110,231,183,.76);
+  box-shadow:0 0 0 3px rgba(52,211,153,.12),0 15px 38px -23px rgba(52,211,153,.7);
+}
+
+html #homeCinematicVisual {
+  background-color:#061019 !important;
+  background-image:linear-gradient(90deg,rgba(2,9,14,.55),rgba(3,13,18,.34) 48%,rgba(2,9,14,.12)),url('./aurora-academy-wallpaper.png') !important;
+  background-size:cover !important;
+  background-position:center 52% !important;
+}
+html #homeCinematicVisual > div:not([data-home-hero-fallback]) { opacity:.11 !important; }
+html .home-cinematic-hero {
+  border-color:rgba(110,231,183,.24) !important;
+  box-shadow:0 28px 80px -44px rgba(16,185,129,.48),0 24px 75px -42px rgba(2,6,23,.92) !important;
+}
+html .home-cinematic-hero > .absolute.inset-0.bg-gradient-to-r {
+  background-image:linear-gradient(90deg,rgba(2,8,12,.93) 0%,rgba(2,9,14,.83) 36%,rgba(2,9,14,.51) 64%,rgba(2,9,14,.16) 100%) !important;
+}
+html .home-cinematic-hero > .absolute.inset-0.bg-gradient-to-t {
+  background-image:linear-gradient(0deg,rgba(2,8,12,.76),transparent 48%,rgba(2,8,12,.18)) !important;
+}
+html .home-cinematic-hero .inline-flex.rounded-full.border-cyan-200\/25 {
+  border-color:rgba(110,231,183,.34) !important;
+  color:#c6ffe1 !important;
+  box-shadow:0 0 24px -18px rgba(74,222,128,.9);
+}
+html .home-cinematic-hero h1 {
+  text-shadow:0 5px 32px rgba(0,0,0,.72);
+}
+html .home-cinematic-hero .btn-primary {
+  background:linear-gradient(115deg,#059669,#0e7490 55%,#4f46e5) !important;
+  box-shadow:0 12px 34px -17px rgba(52,211,153,.78);
+}
+html .home-cinematic-hero > div.pointer-events-none.absolute.bottom-0 {
+  background-image:linear-gradient(90deg,#34d399,#a3e635 45%,#22d3ee) !important;
+  opacity:.9;
+}
+html .home-cinematic-hero::before {
+  opacity:.36;
+  background-image:radial-gradient(circle,rgba(236,253,245,.82) .9px,transparent 1.7px),radial-gradient(circle,rgba(110,231,183,.72) .8px,transparent 1.6px) !important;
+}
+html .home-cinematic-hero::after {
+  opacity:.24;
+  background-image:radial-gradient(circle,rgba(167,243,208,.68) .75px,transparent 1.6px),radial-gradient(circle,rgba(103,232,249,.58) .7px,transparent 1.55px) !important;
+}
+
+html #preSignupPreview > div {
+  border-color:rgba(74,222,128,.18) !important;
+  background:radial-gradient(ellipse at 8% 0%,rgba(22,163,74,.1),transparent 38%),rgba(4,13,19,.76) !important;
+  box-shadow:0 20px 65px -46px rgba(16,185,129,.32);
+}
+html #siteTrustStrip {
+  border-color:rgba(74,222,128,.13) !important;
+  background:linear-gradient(90deg,rgba(16,185,129,.05),rgba(255,255,255,.015),rgba(6,182,212,.045)) !important;
+}
+html #programs,
+html #tutor-preview,
+html #ai-lab,
+html #gallery,
+html #visit-us,
+html .em-about {
+  border-color:rgba(74,222,128,.12) !important;
+  background-color:transparent !important;
+  background-image:radial-gradient(ellipse at 14% 18%,rgba(34,197,94,.075),transparent 31%),radial-gradient(ellipse at 90% 73%,rgba(8,145,128,.055),transparent 29%) !important;
+}
+html #programs h2,
+html #tutor-preview h2,
+html #ai-lab h2,
+html #gallery h2 {
+  text-shadow:0 4px 28px rgba(16,185,129,.14);
+}
+
+html .pre-signup-feature-card,
+html .learner-feature-card,
+html .tutor-profile-card,
+html .em-live-card,
+html .card {
+  border-color:rgba(110,231,183,.17) !important;
+  box-shadow:0 16px 45px -38px rgba(16,185,129,.44);
+}
+html .pre-signup-feature-card:hover,
+html .learner-feature-card:hover,
+html .tutor-profile-card:hover,
+html .em-live-card:hover,
+html .card:hover {
+  border-color:rgba(110,231,183,.42) !important;
+  box-shadow:0 22px 48px -31px rgba(16,185,129,.46),0 0 26px -21px rgba(52,211,153,.6);
+}
+html .pre-signup-feature-visual {
+  background-image:radial-gradient(circle at 78% 18%,rgba(74,222,128,.2),transparent 34%),linear-gradient(145deg,#0b2924,#0a1320 72%) !important;
+}
+html .em-feature-action.em-action-partner,
+html .em-feature-action.em-action-courses,
+html .em-feature-action.em-action-tutors,
+html .em-feature-action.em-action-quiz {
+  box-shadow:0 7px 22px -13px rgba(52,211,153,.7);
+}
+
+@media(max-width:680px) {
+  html #homeCinematicVisual { background-position:54% center !important; }
+  html .home-cinematic-hero > .absolute.inset-0.bg-gradient-to-r {
+    background-image:linear-gradient(90deg,rgba(2,8,12,.89),rgba(2,9,14,.66) 68%,rgba(2,9,14,.39)) !important;
+  }
+  html .home-cinematic-hero .relative.z-10 { padding:1.35rem !important; }
+  html .home-cinematic-hero .mt-8.flex.flex-wrap.gap-2 { margin-top:1.3rem !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body,
+  html .home-cinematic-hero::before,
+  html .home-cinematic-hero::after { animation:none !important; }
+}
+
+/* Keep configured video and poster visible; wallpaper is the resilient backdrop. */
+html #homeCinematicVisual [data-home-hero-fallback] { background:transparent !important; }
+html[data-em-color-scheme="light"] body { background-color:#f4f7fc !important; background-image:radial-gradient(ellipse at 9% 7%,rgba(34,197,94,.1),transparent 34%),radial-gradient(ellipse at 88% 34%,rgba(6,182,212,.07),transparent 31%),linear-gradient(155deg,#f8fbff,#f3f6fb 55%,#f7fbf8) !important; }
+html[data-em-color-scheme="light"] .em-home-header.glass { background:rgba(255,255,255,.92) !important; border-bottom-color:rgba(16,185,129,.14); }
+html[data-em-color-scheme="light"] #preSignupPreview > div { background:radial-gradient(ellipse at 8% 0%,rgba(34,197,94,.045),transparent 38%),rgba(255,255,255,.8) !important; }

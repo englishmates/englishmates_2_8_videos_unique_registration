@@ -128,27 +128,14 @@
         player.controls = true;
         player.preload = 'metadata';
         player.playsInline = true;
+        player.setAttribute('controlslist', 'nodownload noplaybackrate');
         player.setAttribute('aria-label', spec.alt + ' cinematic video');
-        player.className = 'absolute inset-0 h-full w-full bg-black object-contain opacity-0 transition-opacity';
-        player.addEventListener('playing', () => { player.style.opacity = '1'; play.hidden = true; }, { once: true });
+        player.className = 'absolute inset-0 h-full w-full bg-black object-contain';
         player.addEventListener('error', () => {
           player.remove();
-          play.textContent = 'Preview unavailable · refresh to retry';
-          play.disabled = true;
-          play.classList.add('cursor-not-allowed', 'opacity-90');
           if (!image) window.setTimeout(() => layer.remove(), 1800);
         }, { once: true });
-        const play = document.createElement('button');
-        play.type = 'button';
-        play.className = 'absolute inset-x-4 bottom-4 z-20 mx-auto w-fit rounded-full border border-white/20 bg-slate-950/85 px-5 py-3 text-sm font-extrabold text-white shadow-xl backdrop-blur';
-        play.textContent = '▶ Play preview';
-        play.setAttribute('aria-label', 'Play ' + spec.alt + ' video');
-        play.addEventListener('click', async () => {
-          play.textContent = 'Loading preview…';
-          try { await player.play(); }
-          catch (_) { play.textContent = '▶ Tap to play preview'; }
-        });
-        layer.append(player, play);
+        layer.appendChild(player);
       }
       node.appendChild(layer);
     });
