@@ -2469,7 +2469,7 @@ async function handle(event) {
           ).map(file => ({ path: clean(file.path, 500), name: clean(file.name, 140), size: Math.max(0, Number(file.size) || 0) })) : [];
         }
       }
-      return response(event, 200, { ok: true, modules });
+      return response(event, 200, { ok: true, courseId, storageCourseId: slug(courseId), materialsRoot, modules });
     }
 
     if (action === 'save-lesson-materials') {

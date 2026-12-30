@@ -1147,11 +1147,12 @@ document.addEventListener('DOMContentLoaded', function () {
     return result.materials;
   }
 
-  function uploadLessonPdf(courseId, moduleId, lessonId, file, progress) {
+  function uploadLessonPdf(courseId, moduleId, lessonId, file, progress, materialsRoot) {
     return new Promise((resolve, reject) => {
       const safe = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80);
       const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-      const path = LMS.storagePath('course-materials', courseId + '/pdf/lesson-' + moduleId + '-' + lessonId + '-' + Date.now() + '-' + unique + '-' + safe);
+      const root = ['course-materials', 'course-materials-preview'].includes(materialsRoot) ? materialsRoot : LMS.storagePath('course-materials');
+      const path = root + '/' + courseId + '/pdf/lesson-' + moduleId + '-' + lessonId + '-' + Date.now() + '-' + unique + '-' + safe;
       progress.classList.remove('hidden'); progress.value = 0;
       const task = LMS.storage.ref(path).put(file, { contentType: 'application/pdf' });
       task.on('state_changed', snap => { progress.value = Math.round(snap.bytesTransferred / snap.totalBytes * 100); },
@@ -1193,6 +1194,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let courseHasDemo = false;
   let courseModules = [];
   let lessonPdfStates = new Map();
+  let lessonStorageTarget = null;
   const maxBytes = 200 * 1024 * 1024;
   function prettyTitle(name) { return String(name).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function readMinutes(file) {
@@ -1371,19 +1373,20 @@ document.addEventListener('DOMContentLoaded', function () {
       const item = audioQueue[index];
       let path = '';
       try {
+        if (!lessonStorageTarget || lessonStorageTarget.selectedCourseId !== courseId) throw new Error('Refresh this course before uploading audio so the correct storage folder can be confirmed.');
         if (item.title.trim().length < 2) throw new Error('Enter a title for this audio class.');
         if (!(item.minutes >= 1 && item.minutes <= 180)) throw new Error('Enter the audio class length (1–180 minutes).');
         if (!(item.dayNumber >= 1 && item.dayNumber <= 30)) throw new Error('Enter a course day from 1 to 30.');
         if (item.dayNumber > 30) throw new Error('The day number cannot exceed 30.');
         const unique = window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
         const safeName = item.file.name.replace(/[^\w.\- ]+/g, '_').slice(-70);
-        path = LMS.storagePath('course-materials', courseId + '/audio/' + Date.now() + '-' + unique + '-' + safeName);
+        path = lessonStorageTarget.materialsRoot + '/' + lessonStorageTarget.courseId + '/audio/' + Date.now() + '-' + unique + '-' + safeName;
         const lessonId = ('audio-day-' + item.dayNumber + '-' + unique).toLowerCase();
         setMessage('Uploading audio class ' + (index + 1) + ' of ' + audioQueue.length + '. Keep this page open.', false);
         audioRow(index, 'Uploading…', 0, false);
         await uploadAudioFile(path, item.file, item.contentType, $('ap-' + index));
         audioRow(index, 'Saving lesson…', 100, false);
-        await LMS.api('save-audio-lesson', { courseId, lessonId, title: item.title.trim(), dayNumber: Number(item.dayNumber), durationMinutes: Number(item.minutes), audioPath: path, preview: false });
+        await LMS.api('save-audio-lesson', { courseId: lessonStorageTarget.courseId, lessonId, title: item.title.trim(), dayNumber: Number(item.dayNumber), durationMinutes: Number(item.minutes), audioPath: path, preview: false });
         item.status = 'done'; saved++;
         audioRow(index, '✓ Audio lesson saved', 100, false);
       } catch (error) {
@@ -1407,9 +1410,15 @@ document.addEventListener('DOMContentLoaded', function () {
   async function refreshLessons() {
     const courseId = $('lessonCourse').value;
     const box = $('courseLessons');
+    lessonStorageTarget = null;
     if (!courseId) { box.innerHTML = '<p class="muted text-sm">Choose a course to see its videos.</p>'; existingCount = 0; courseHasDemo = false; return; }
     try {
       const result = await LMS.api('admin-lessons', { courseId });
+      const storageCourseId = String(result.storageCourseId || courseId).trim();
+      const materialsRoot = String(result.materialsRoot || '');
+      if (/^[a-z0-9-]{1,72}$/.test(storageCourseId) && ['course-materials', 'course-materials-preview'].includes(materialsRoot)) {
+        lessonStorageTarget = { selectedCourseId: courseId, courseId: storageCourseId, materialsRoot };
+      }
       courseModules = result.modules || [];
       lessonPdfStates = new Map();
       const rows = [];
@@ -1492,9 +1501,10 @@ document.addEventListener('DOMContentLoaded', function () {
             const files = state.existing.filter(file => !state.removed.has(file.path)).map(file => ({ path: file.path, name: file.name }));
             for (let index = 0; index < state.pending.length; index++) {
               setMessage('Uploading lesson PDF ' + (index + 1) + ' of ' + state.pending.length + '…', false);
-              files.push(await uploadLessonPdf(courseId, state.moduleId, state.lessonId, state.pending[index], progress));
+              if (!lessonStorageTarget || lessonStorageTarget.selectedCourseId !== courseId) throw new Error('Refresh this course before uploading lesson files so the correct storage folder can be confirmed.');
+              files.push(await uploadLessonPdf(lessonStorageTarget.courseId, state.moduleId, state.lessonId, state.pending[index], progress, lessonStorageTarget.materialsRoot));
             }
-            await LMS.api('save-lesson-materials', { courseId, moduleId: state.moduleId, lessonId: state.lessonId, files });
+            await LMS.api('save-lesson-materials', { courseId: lessonStorageTarget?.courseId || courseId, moduleId: state.moduleId, lessonId: state.lessonId, files });
             setMessage('Lesson PDFs saved. Enrolled students will see them under this lesson.', false);
             await refreshLessons();
           } catch (error) { setMessage(error.message || 'Could not save lesson PDFs.', true); render(); }
