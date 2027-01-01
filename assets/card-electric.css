@@ -1,0 +1,35 @@
+.em-electric-card {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+}
+.em-electric-card > .em-electric-edge {
+  position:absolute;
+  z-index:5;
+  pointer-events:none;
+  top:-30%;
+  bottom:-30%;
+  left:0;
+  width:48%;
+  opacity:0;
+  background:linear-gradient(110deg,transparent 8%,rgba(103,232,249,.04) 23%,rgba(125,211,252,.16) 38%,rgba(255,255,255,.42) 48%,rgba(165,243,252,.21) 53%,rgba(129,140,248,.08) 65%,transparent 82%);
+  transform:translateX(-160%) skewX(-12deg);
+  visibility:hidden;
+  animation:em-card-shine 12s ease-in-out var(--em-electric-delay,0s) infinite both;
+}
+.em-electric-card.is-electric-visible > .em-electric-edge { visibility:visible; }
+html[data-em-color-scheme="light"] .em-electric-card > .em-electric-edge {
+  background:linear-gradient(110deg,transparent 8%,rgba(14,165,233,.05) 23%,rgba(59,130,246,.19) 38%,rgba(255,255,255,.62) 48%,rgba(56,189,248,.23) 53%,rgba(99,102,241,.09) 65%,transparent 82%);
+}
+.em-electric-card.tutor-profile-card::before,
+.em-electric-card.pre-signup-feature-card::before,
+.em-electric-card .pre-signup-feature-visual::after { animation:none;opacity:0; }
+@keyframes em-card-shine {
+  0% { transform:translateX(-160%) skewX(-12deg);opacity:0; }
+  2% { opacity:1; }
+  22% { transform:translateX(280%) skewX(-12deg);opacity:1; }
+  24%,100% { transform:translateX(280%) skewX(-12deg);opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .em-electric-card > .em-electric-edge { display:none;animation:none; }
+}

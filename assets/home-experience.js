@@ -7,8 +7,9 @@
     let paused = motion.matches, hovering = false, focused = false;
     const continuous = track.id === 'lmsCourseGrid';
     let position = null, lastFrame = null, manualUntil = 0, inView = true;
+    let courseOpened = false, touchStart = null, manualScrolling = false, settleTimer;
     function hold() {
-      manualUntil = performance.now() + 4000;
+      manualUntil = performance.now() + (continuous ? 650 : 4000);
       position = null;
       lastFrame = null;
       track.classList.remove('em-auto-scrolling');
@@ -40,7 +41,7 @@
     next.addEventListener('click', () => { hold(); move(1); });
     pause.addEventListener('click', () => { paused = !paused; hold(); if (!paused) manualUntil = 0; update(); });
     const regions = [track, ...controls];
-    regions.forEach(region => {
+    if (!continuous) regions.forEach(region => {
       region.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') hovering = true; });
       region.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') hovering = false; });
       region.addEventListener('focusin', () => { focused = continuous ? track.contains(document.activeElement) : true; });
@@ -52,15 +53,63 @@
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(entries => { inView = entries[0].isIntersecting; }, { threshold:0.05 }).observe(track);
       }
-      ['pointerdown', 'touchstart', 'wheel'].forEach(name => track.addEventListener(name, hold, { passive:true }));
+      // A tap can focus an anchor on Android. Only a real horizontal gesture
+      // should interrupt scrolling; opening a course is handled separately.
+      function settle() {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          manualScrolling = false;
+          position = null;
+          lastFrame = null;
+        }, 220);
+      }
+      function beginManualScroll() {
+        manualScrolling = true;
+        position = null;
+        lastFrame = null;
+      }
+      track.addEventListener('touchstart', event => {
+        const touch = event.touches[0];
+        touchStart = touch ? { x:touch.clientX, y:touch.clientY } : null;
+      }, { passive:true });
+      track.addEventListener('touchmove', event => {
+        const touch = event.touches[0];
+        if (!touchStart || !touch) return;
+        const dx = Math.abs(touch.clientX - touchStart.x), dy = Math.abs(touch.clientY - touchStart.y);
+        if (dx > 8 && dx > dy) { clearTimeout(settleTimer); beginManualScroll(); }
+      }, { passive:true });
+      ['touchend', 'touchcancel'].forEach(name => track.addEventListener(name, () => {
+        touchStart = null;
+        if (manualScrolling) settle();
+      }, { passive:true }));
+      track.addEventListener('wheel', event => {
+        if (Math.abs(event.deltaX) > 0 || (event.shiftKey && Math.abs(event.deltaY) > 0)) {
+          beginManualScroll(); settle();
+        }
+      }, { passive:true });
+      track.addEventListener('scroll', () => {
+        if (manualScrolling && !touchStart) settle();
+      }, { passive:true });
+      track.addEventListener('click', event => {
+        if (!event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.target.closest('a[href*="course-details.html"]')) {
+          courseOpened = true;
+          position = null;
+          lastFrame = null;
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        courseOpened = false;
+        position = null;
+        lastFrame = null;
+      });
       function frame(time) {
         const max = track.scrollWidth - track.clientWidth;
-        const running = inView && !paused && !hovering && !focused && !document.hidden && time >= manualUntil && max > 2;
+        const running = inView && !paused && !courseOpened && !manualScrolling && !document.hidden && time >= manualUntil && max > 2;
         if (running && !motion.matches) {
           if (position === null) position = track.scrollLeft;
           track.classList.add('em-auto-scrolling');
           if (lastFrame !== null) {
-            position += Math.min(40, time - lastFrame) * .026;
+            position += Math.min(40, time - lastFrame) * .065;
             if (position >= max) position = 0;
             track.scrollLeft = position;
           }

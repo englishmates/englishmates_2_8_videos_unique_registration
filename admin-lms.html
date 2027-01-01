@@ -74,7 +74,7 @@
 <label class="text-sm muted">Learning area<select name="programSectionId" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="spoken-english">Spoken English</option><option value="board-exam-prep">Board Exam Prep</option><option value="online-teaching">Online Teaching</option></select><span class="block text-xs mt-1">This subject area is separate from the delivery mode above.</span></label>
 <label class="text-sm muted">Recorded tier<select name="courseTier" class="field rounded-xl px-3 py-3 mt-1 w-full"><option value="">Not a tier course</option><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select><span class="block text-xs mt-1">Tiers can be reused across courses and learning areas.</span><span id="courseTierLockHint" class="hidden block text-xs mt-1">This course’s tier is fixed to preserve existing student access. Other courses can use the same tier.</span></label>
 <section class="md:col-span-2 rounded-2xl border border-cyan-300/20 bg-cyan-500/[.04] p-4" aria-labelledby="courseInstructorTitle"><p class="text-xs uppercase tracking-widest text-cyan-200 font-black">Meet the teacher</p><h3 id="courseInstructorTitle" class="text-lg font-black mt-1">Course instructor profile &amp; video</h3><p class="muted text-xs mt-1">Add the teacher’s name and profile photo, then drop a short introduction video. Students can play it on this course’s detail page.</p><div class="grid md:grid-cols-2 gap-3 mt-4"><label class="text-sm muted">Instructor name<input name="instructorName" maxlength="100" placeholder="Teacher name" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><label class="text-sm muted">Instructor profile photo URL<input name="instructorPhoto" maxlength="500" placeholder="https://… (optional)" class="field rounded-xl px-3 py-3 mt-1 w-full"></label><input name="instructorVideoUid" type="hidden"><input name="instructorVideoWidth" type="hidden"><input name="instructorVideoHeight" type="hidden"><div id="instructorVideoDrop" class="dz md:col-span-2 rounded-xl border-2 border-dashed border-cyan-300/30 bg-slate-950/30 p-4" role="group" aria-label="Course instructor video upload"><p class="font-semibold text-sm">Drop the instructor introduction video here</p><p class="muted text-xs mt-1">MP4, WebM or MOV · up to 50 MB · 60 seconds maximum · hosted with protected Cloudflare Stream playback</p><div class="flex flex-wrap items-center gap-2 mt-3"><button id="browseInstructorVideo" type="button" class="rounded-lg border border-cyan-300/30 px-3 py-2 text-sm">Browse video</button><span id="instructorVideoStatus" class="muted text-xs" role="status" aria-live="polite">No instructor video attached.</span></div><input id="instructorVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" class="material-input" aria-label="Choose a course instructor introduction video"><video id="instructorVideoPreview" class="hidden mt-3 max-h-80 max-w-full rounded-xl bg-black" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline preload="metadata" aria-label="Instructor introduction video preview"></video><progress id="instructorVideoProgress" class="hidden w-full h-1.5 mt-3" value="0" max="100"></progress></div></div></section>
-<label class="text-sm muted">Learning path length (days)<input name="curriculumDays" type="number" min="1" max="30" value="30" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
+<label class="text-sm muted">Classes shown in the student outline<input name="classCount" type="number" min="1" max="30" value="30" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Students see every numbered class and its PDF/workbook area. Upload class media and PDFs whenever they are ready.</span></label><input name="curriculumDays" type="hidden" value="30">
 <label class="text-sm muted">Content access validity (days)<input name="accessValidityDays" type="number" min="1" max="3650" value="365" class="field rounded-xl px-3 py-3 mt-1 w-full"><span class="block text-xs mt-1">Separate from the 30-day curriculum. Leave set to the policy you want learners to see.</span></label>
 <label class="text-sm muted">Bonus audio minutes per 30-day entitlement<input name="audioBonusMinutes" type="number" min="0" max="600" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
 <label class="text-sm muted">Course topic rooms hosted per entitlement cycle<input name="roomHostLimit" type="number" min="0" max="30" value="0" class="field rounded-xl px-3 py-3 mt-1 w-full"></label>
@@ -115,9 +115,9 @@
 <h2 class="text-xl font-black">Add course lessons</h2>
 <p class="muted text-sm mt-1">Choose a draft or published course to add lessons at any time. You can mark a lesson as the free demo; other lessons stay locked until the student has access.</p>
 <select id="lessonCourse" class="field rounded-xl px-3 py-3 mt-4"><option value="">Choose a course</option></select>
-<section id="recordedOutlineBuilder" class="hidden mt-4 rounded-2xl border border-violet-300/20 bg-violet-500/[.05] p-4" aria-labelledby="recordedOutlineTitle">
-  <h3 id="recordedOutlineTitle" class="font-black text-violet-100">Build the recorded course outline</h3>
-  <p class="muted text-xs mt-1">Create numbered class slots now. Each class gets its own PDF/workbook area; upload the audio or video later and the student outline will update automatically.</p>
+<section id="recordedOutlineBuilder" class="mt-4 rounded-2xl border border-violet-300/20 bg-violet-500/[.05] p-4" aria-labelledby="recordedOutlineTitle">
+  <h3 id="recordedOutlineTitle" class="font-black text-violet-100">Build the course class outline</h3>
+  <p class="muted text-xs mt-1">Create numbered class slots for any course. Every class gets its own PDF/workbook area; upload its audio or video later. Students will see locked classes until course access is active.</p>
   <div class="mt-3 flex flex-wrap items-end gap-3"><label class="text-sm muted">Number of classes<input id="recordedOutlineCount" type="number" min="1" max="30" value="15" class="field rounded-xl px-3 py-2 mt-1 w-32"></label><button id="createRecordedOutline" type="button" class="rounded-xl bg-violet-500/20 border border-violet-300/30 px-4 py-2.5 text-sm font-bold text-violet-100">Create class slots</button></div>
   <p id="recordedOutlineMessage" class="text-xs mt-2" role="status" aria-live="polite"></p>
 </section>
@@ -746,7 +746,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const section = courseSections.find(item => item.id === c.programSectionId);
       return '<article class="rounded-xl bg-white/[.03] border border-white/5 p-4 flex flex-wrap justify-between gap-3"><div><p class="font-bold">' + LMS.escape(c.title || c.name) + '</p><p class="muted text-xs mt-1">' + LMS.escape(section?.title || 'Learning area not set') + ' · ' + LMS.escape(c.courseMode || c.category || '') + (c.courseTier ? ' · ' + LMS.escape(c.courseTier) : '') + ' · ' + LMS.escape(c.status || 'draft') + '</p><p class="text-sm mt-2">' + (c.pricePaise == null ? 'Fee not set' : LMS.formatMoney(c.pricePaise)) + (c.accessValidityDays ? ' · ' + c.accessValidityDays + ' days access' : '') + '</p></div><div class="flex gap-2"><button data-edit="' + LMS.escape(c.id) + '" class="rounded-lg border border-white/10 px-3 py-2 text-sm">Edit</button><button data-archive="' + LMS.escape(c.id) + '" class="rounded-lg border border-rose-400/20 text-rose-200 px-3 py-2 text-sm">Archive</button></div></article>';
     }).join('') : '<p class="muted text-sm">No LMS courses yet. Copy the existing catalog or add the first course.</p>';
-    const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '" data-course-mode="' + LMS.escape(String(c.courseMode || '')) + '" data-course-days="' + Math.max(1, Math.min(30, Number(c.curriculumDays || 30))) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
+    const courseOptions = '<option value="">Choose a course</option>' + data.courses.map(c => '<option value="' + LMS.escape(c.id) + '" data-course-mode="' + LMS.escape(String(c.courseMode || '')) + '" data-course-days="' + Math.max(1, Math.min(30, Number(c.classCount || c.curriculumDays || c.lectureCount || 30))) + '" data-course-classes="' + Math.max(1, Math.min(30, Number(c.classCount || c.curriculumDays || c.lectureCount || 30))) + '">' + LMS.escape(c.title || c.name) + '</option>').join('');
     const keepCourse = $('lessonCourse').value; $('lessonCourse').innerHTML = courseOptions; $('lessonCourse').value = keepCourse; $('announcementCourse').innerHTML = courseOptions; if (typeof updateRecordedOutlineControl === 'function') updateRecordedOutlineControl(); if (typeof refreshLessons === 'function') refreshLessons();
     const payments = {}; data.payments.forEach(p => { if (!payments[p.enrollmentId]) payments[p.enrollmentId] = p; });
     $('enrollmentList').innerHTML = data.enrollments.length ? '<table class="w-full text-sm"><thead><tr class="text-left muted border-b border-white/10"><th class="p-2">Student / course</th><th class="p-2">Status</th><th class="p-2">Progress</th><th class="p-2">Payment</th><th class="p-2">Review</th></tr></thead><tbody>' + data.enrollments.map(e => {
@@ -833,7 +833,8 @@ document.addEventListener('DOMContentLoaded', function () {
     f.courseTier.disabled = Boolean(c.courseTier);
     $('courseTierLockHint').classList.toggle('hidden', !c.courseTier);
     f.level.value = c.level || 'Beginner'; f.language.value = c.language || 'English'; f.duration.value = c.duration || '';
-    f.curriculumDays.value = c.curriculumDays || (/recorded/i.test(c.category || '') ? 30 : '');
+    f.classCount.value = c.classCount || c.curriculumDays || c.lectureCount || 30;
+    f.curriculumDays.value = c.curriculumDays || c.classCount || 30;
     f.accessValidityDays.value = c.accessValidityDays || '';
     f.audioBonusMinutes.value = c.benefits?.audioBonusMinutes || 0; f.roomHostLimit.value = c.benefits?.roomHostLimit || 0; f.groupQaCount.value = c.benefits?.groupQaCount || 0;
     f.instructorVideoUid.value = c.instructorVideoUid || ''; f.instructorVideoWidth.value = c.instructorVideoWidth || ''; f.instructorVideoHeight.value = c.instructorVideoHeight || '';
@@ -854,7 +855,7 @@ document.addEventListener('DOMContentLoaded', function () {
     activateAdminTab('editor');
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); clearInstructorVideoDraft(); updateCourseSectionOptions('spoken-english'); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
+  $('newCourse').addEventListener('click', () => { hasUserSelectedAdminTab = true; form.reset(); clearInstructorVideoDraft(); updateCourseSectionOptions('spoken-english'); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); form.elements.courseId.value = ''; form.elements.language.value = 'English'; form.elements.order.value = '1'; form.elements.accessValidityDays.value = '365'; form.elements.classCount.value = '30'; form.elements.curriculumDays.value = '30'; activateAdminTab('editor'); form.scrollIntoView({ behavior: 'smooth' }); });
   $('clearCourse').addEventListener('click', () => { form.reset(); clearInstructorVideoDraft(); updateCourseSectionOptions('spoken-english'); form.elements.courseTier.disabled = false; $('courseTierLockHint').classList.add('hidden'); previewReviewed = false; editingThumbnailUrl = ''; $('adminCoursePreview').classList.add('hidden'); resetFiles(); });
   form.elements.courseTier.addEventListener('change', () => {
     if (form.elements.courseId.value.trim()) return;
@@ -863,7 +864,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const defaults = { basic: [30, 0, 0], intermediate: [60, 2, 1], advanced: [120, 4, 2] }[tier];
     form.elements.courseMode.value = 'recorded'; form.elements.category.value = 'Recorded Courses';
     form.elements.level.value = tier === 'basic' ? 'Beginner' : tier.charAt(0).toUpperCase() + tier.slice(1);
-    form.elements.duration.value = '30 days'; form.elements.curriculumDays.value = '30';
+    form.elements.duration.value = '30 days'; form.elements.classCount.value = '30'; form.elements.curriculumDays.value = '30';
     if (!form.elements.accessValidityDays.value) form.elements.accessValidityDays.value = '365';
     form.elements.audioBonusMinutes.value = defaults[0]; form.elements.roomHostLimit.value = defaults[1]; form.elements.groupQaCount.value = defaults[2];
     if (!form.elements.title.value.trim()) {
@@ -891,7 +892,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ? '<video class="mt-3 max-h-56 w-full rounded-xl bg-black object-contain" src="' + LMS.escape(instructorVideoObjectUrl) + '" controls controlsList="nodownload" playsinline aria-label="Instructor video preview"></video>'
       : (f.instructorVideoUid.value ? '<p class="muted mt-2 text-xs">Protected instructor video attached · plays on the course detail page.</p>' : '');
     const instructorCard = '<div class="mt-4 rounded-xl border border-cyan-300/15 bg-cyan-500/[.04] p-3"><div class="flex items-center gap-3">' + (instructorPhoto ? '<img src="' + LMS.escape(instructorPhoto) + '" class="h-10 w-10 rounded-full object-cover" alt="Instructor profile">' : '<span class="grid h-10 w-10 place-items-center rounded-full bg-violet-500/20 font-black">' + LMS.escape(instructorName.trim().charAt(0).toUpperCase()) + '</span>') + '<div><p class="text-[10px] uppercase tracking-wider text-cyan-100">Course instructor</p><p class="font-bold">' + LMS.escape(instructorName) + '</p></div></div>' + instructorVideoPreview + '</div>';
-    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-cyan-100">' + LMS.escape(sectionName) + ' · ' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.curriculumDays.value || '—') + ' day path · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + instructorCard + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
+    $('adminCoursePreviewCard').innerHTML = '<article class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-950/50"><div class="relative aspect-video bg-gradient-to-br from-violet-600/30 to-cyan-500/15">' + (image ? '<img src="' + LMS.escape(image) + '" alt="Course cover preview" class="course-cover-img" style="object-fit:' + (f.thumbnailFit.value === 'cover' ? 'cover' : 'contain') + ';object-position:' + Number(f.thumbnailFocalX.value || 50) + '% ' + Number(f.thumbnailFocalY.value || 50) + '%">' : '<div class="grid h-full place-items-center text-3xl font-black">' + LMS.escape(tier ? tier.toUpperCase() : 'COURSE') + '</div>') + '</div><div class="p-4"><p class="text-xs uppercase tracking-wider text-cyan-100">' + LMS.escape(sectionName) + ' · ' + LMS.escape(tier || f.courseMode.value || 'Course') + ' · ' + LMS.escape(f.classCount.value || '—') + ' classes · ' + LMS.escape(f.accessValidityDays.value || 'No expiry') + (f.accessValidityDays.value ? ' days access' : '') + '</p><h3 class="mt-2 text-xl font-black break-words">' + LMS.escape(title) + '</h3><p class="muted mt-2 text-sm">' + LMS.escape(f.description.value || 'Add a course description to preview it.') + '</p>' + instructorCard + (perks.length ? '<p class="mt-3 text-xs text-cyan-100">' + LMS.escape(perks.join(' · ')) + '</p>' : '') + '<div class="mt-4 flex flex-wrap items-center justify-between gap-3"><strong class="text-2xl">' + LMS.escape(price) + '</strong><span class="rounded-xl bg-violet-700 px-4 py-2 font-bold">Enroll</span></div></div></article>';
   }
   $('previewCourseBtn').addEventListener('click', () => { makeLocalCoursePreview(); previewReviewed = false; $('adminCoursePreview').classList.remove('hidden'); });
   $('confirmCoursePreview').addEventListener('click', () => { previewReviewed = true; setMessage('Preview reviewed. You can publish this course when ready.', false); });
@@ -930,7 +931,7 @@ document.addEventListener('DOMContentLoaded', function () {
       title: f.title.value.trim(), category: f.category.value.trim(), level: f.level.value,
       programSectionId: f.programSectionId.value,
       courseMode: f.courseMode.value, courseTier: f.courseTier.value,
-      curriculumDays: Number(f.curriculumDays.value || 0), accessValidityDays: Number(f.accessValidityDays.value || 0),
+      curriculumDays: Number(f.classCount.value || 30), classCount: Number(f.classCount.value || 30), accessValidityDays: Number(f.accessValidityDays.value || 0),
       thumbnailFocalX: Number(f.thumbnailFocalX.value || 50), thumbnailFocalY: Number(f.thumbnailFocalY.value || 50), thumbnailFit: f.thumbnailFit.value,
       benefits: { audioBonusMinutes: Number(f.audioBonusMinutes.value || 0), roomHostLimit: Number(f.roomHostLimit.value || 0), groupQaCount: Number(f.groupQaCount.value || 0) },
       groupQaSessions,
@@ -1241,8 +1242,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function nextOpenRecordedDay(queuedItems) {
     const option = $('lessonCourse').selectedOptions[0];
-    if (!option || option.dataset.courseMode !== 'recorded') return 0;
-    const max = Math.max(1, Math.min(30, Number(option.dataset.courseDays || 30)));
+    if (!option || !option.value) return 0;
+    const max = Math.max(1, Math.min(30, Number(option.dataset.courseClasses || option.dataset.courseDays || 30)));
     const occupied = new Set(courseModules.flatMap(module => module.lessons)
       .filter(lesson => lesson.hasVideo || lesson.hasAudio).map(lesson => Number(lesson.dayNumber || 0)));
     (queuedItems || []).forEach(item => { if (item.dayNumber > 0) occupied.add(Number(item.dayNumber)); });
@@ -1323,18 +1324,18 @@ document.addEventListener('DOMContentLoaded', function () {
   $('clearAudioQueue').addEventListener('click', () => { audioQueue = []; renderAudioQueue(); });
   function updateRecordedOutlineControl() {
     const option = $('lessonCourse').selectedOptions[0];
-    const isRecorded = option && option.dataset.courseMode === 'recorded';
-    $('recordedOutlineBuilder').classList.toggle('hidden', !isRecorded);
-    if (isRecorded) {
-      const max = Math.max(1, Math.min(30, Number(option.dataset.courseDays || 30)));
+    const hasCourse = option && Boolean(option.value);
+    $('recordedOutlineBuilder').classList.toggle('hidden', !hasCourse);
+    if (hasCourse) {
+      const max = Math.max(1, Math.min(30, Number(option.dataset.courseClasses || option.dataset.courseDays || 30)));
       $('recordedOutlineCount').max = String(max);
-      $('recordedOutlineCount').value = String(Math.min(max, Math.max(1, Number($('recordedOutlineCount').value || 15))));
+      $('recordedOutlineCount').value = String(max);
     }
   }
   $('createRecordedOutline').addEventListener('click', async () => {
     const courseId = $('lessonCourse').value, count = Number($('recordedOutlineCount').value || 0);
     const button = $('createRecordedOutline'), message = $('recordedOutlineMessage');
-    if (!courseId) { message.textContent = 'Choose a recorded course first.'; message.className = 'text-xs mt-2 text-rose-300'; return; }
+    if (!courseId) { message.textContent = 'Choose a course first.'; message.className = 'text-xs mt-2 text-rose-300'; return; }
     button.disabled = true; button.textContent = 'Creating…'; message.textContent = 'Building numbered class slots and their PDF areas…'; message.className = 'text-xs mt-2 muted';
     try {
       const result = await LMS.api('create-recorded-outline', { courseId, count });
@@ -1342,7 +1343,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ? 'Ready: ' + result.lectureCount + ' class slots are listed. ' + result.created.length + ' new slot(s) created; existing class content was preserved.'
         : 'The requested class slots already exist. Existing lessons and PDFs were preserved.';
       message.className = 'text-xs mt-2 text-emerald-200';
-      setMessage('Recorded course outline is ready. Add each class PDF here and upload audio/video whenever it is ready.', false);
+      setMessage('Course outline is ready. Add each class PDF here and upload its audio/video whenever it is ready.', false);
       await refreshLessons();
     } catch (error) {
       message.textContent = error.message || 'Could not create the class outline.';

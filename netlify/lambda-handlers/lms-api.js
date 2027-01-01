@@ -349,6 +349,7 @@ function publicCourse(id, c, source) {
     language: clean(c.language || 'English', 60),
     duration: clean(c.duration, 80),
     curriculumDays: Math.max(0, Math.min(30, Number(c.curriculumDays || (courseMode === 'recorded' ? 30 : 0)))),
+    classCount: courseClassCount(c),
     accessValidityDays: Math.max(0, Math.min(3650, Number(c.accessValidityDays || 0))),
     thumbnailFocalX: Math.max(0, Math.min(100, Number(c.thumbnailFocalX ?? 50))),
     thumbnailFocalY: Math.max(0, Math.min(100, Number(c.thumbnailFocalY ?? 50))),
@@ -500,26 +501,94 @@ async function getContent(courseId, includeUnpublished = false) {
   return modules;
 }
 
-async function findRecordedLessonForDay(courseId, dayNumber) {
-  const modules = await col('lmsCourseContent').doc(courseId).collection('modules').get();
-  const candidates = [];
-  for (const moduleDoc of modules.docs) {
-    const lessons = await moduleDoc.ref.collection('lessons').get();
-    for (const lessonDoc of lessons.docs) {
-      const lesson = lessonDoc.data();
-      if (Number(lesson.dayNumber || 0) !== Number(dayNumber)) continue;
-      candidates.push({
-        moduleId: moduleDoc.id,
-        moduleRef: moduleDoc.ref,
-        lessonId: lessonDoc.id,
-        lessonRef: lessonDoc.ref,
-        lesson,
-        hasMedia: Boolean(lesson.videoUid || lesson.youtubeId || lesson.audioPath)
-      });
+function courseClassCount(course, modules = []) {
+  const lessons = modules.flatMap(module => Array.isArray(module.lessons) ? module.lessons : []);
+  const configured = Math.round(Number(course?.classCount || course?.curriculumDays || 0));
+  const existing = Math.max(
+    Number(course?.lectureCount || 0),
+    lessons.length,
+    lessons.reduce((max, lesson) => Math.max(max, Number(lesson.dayNumber || 0)), 0)
+  );
+  return Math.max(1, Math.min(30, Math.max(configured, existing) || 30));
+}
+
+function expandCourseClassOutline(course, modules = []) {
+  const count = courseClassCount(course, modules);
+  const assigned = new Set();
+  const unnumbered = [];
+  const expanded = modules.map((module, moduleIndex) => ({
+    ...module,
+    lessons: [],
+    __moduleIndex: moduleIndex,
+    __outlineOrder: Number(module.order || moduleIndex + 1)
+  }));
+  modules.forEach((module, moduleIndex) => {
+    (module.lessons || []).forEach(lesson => {
+      const day = Math.round(Number(lesson.dayNumber || 0));
+      if (day >= 1 && day <= count && !assigned.has(day)) {
+        assigned.add(day);
+        expanded[moduleIndex].lessons.push({ ...lesson, dayNumber: day });
+      } else {
+        unnumbered.push({ moduleIndex, lesson });
+      }
+    });
+  });
+  for (const item of unnumbered) {
+    let day = 1;
+    while (day <= count && assigned.has(day)) day += 1;
+    if (day <= count) {
+      assigned.add(day);
+      expanded[item.moduleIndex].lessons.push({ ...item.lesson, dayNumber: day });
     }
   }
-  candidates.sort((a, b) => Number(a.hasMedia) - Number(b.hasMedia));
-  return candidates[0] || null;
+  for (let day = 1; day <= count; day += 1) {
+    if (assigned.has(day)) continue;
+    expanded.push({
+      id: 'day-' + day,
+      title: 'Day ' + day,
+      order: day,
+      __moduleIndex: expanded.length,
+      __outlineOrder: day,
+      plannedSlot: true,
+      lessons: [{
+        id: 'lesson-slot-' + String(day).padStart(2, '0'),
+        title: 'Class ' + day,
+        description: '',
+        notes: '',
+        resourceUrl: '',
+        assignment: '',
+        hasVideo: false,
+        hasAudio: false,
+        mediaStatus: 'awaiting_upload',
+        audioUploadedAt: null,
+        videoUploadedAt: null,
+        hasPdfMaterials: false,
+        pdfFiles: [],
+        durationMinutes: 0,
+        dayNumber: day,
+        order: day,
+        preview: false,
+        plannedSlot: true
+      }]
+    });
+  }
+  return expanded
+    .filter(module => module.lessons.length)
+    .map(module => {
+      module.lessons.sort((a, b) => Number(a.dayNumber || a.order || 0) - Number(b.dayNumber || b.order || 0));
+      const firstDay = module.lessons.reduce((min, lesson) => Math.min(min, Number(lesson.dayNumber || lesson.order || 999)), 999);
+      return { id: module.id, title: module.title, order: firstDay < 999 ? firstDay : module.__outlineOrder, plannedSlot: module.plannedSlot === true, lessons: module.lessons };
+    })
+    .sort((a, b) => Number(a.order || 999) - Number(b.order || 999));
+}
+
+async function findCourseLessonForDay(courseId, dayNumber, course = {}) {
+  const modules = expandCourseClassOutline(course, await getContent(courseId, true));
+  for (const module of modules) {
+    const lesson = module.lessons.find(item => Number(item.dayNumber || 0) === Number(dayNumber));
+    if (lesson) return { moduleId: module.id, lessonId: lesson.id, lesson };
+  }
+  return null;
 }
 
 async function recountCourse(courseId) {
@@ -1732,7 +1801,7 @@ async function handle(event) {
       if (!courseId) throw fail(400, 'Choose a course.');
       const found = await findCourse(courseId);
       if (!found || publicCourse(found.id, found.data, found.source).status !== 'published') throw fail(404, 'Course not found.');
-      const content = await getContent(courseId);
+      const content = expandCourseClassOutline(found.data, await getContent(courseId));
       return response(event, 200, { ok: true, modules: content.map(m => ({
         id: m.id, title: m.title,
         lessons: m.lessons.map(l => ({ id: l.id, title: l.title, durationMinutes: l.durationMinutes, dayNumber: l.dayNumber, preview: l.preview && (l.hasVideo || l.hasAudio), hasVideo: l.hasVideo, hasAudio: l.hasAudio, mediaStatus: l.mediaStatus, videoUploadedAt: l.videoUploadedAt, audioUploadedAt: l.audioUploadedAt, locked: !(l.preview && (l.hasVideo || l.hasAudio)) }))
@@ -1750,7 +1819,7 @@ async function handle(event) {
       if (session) await enforceContentRateLimit(user, 'lesson-list', 30);
       const course = await findCourse(courseId);
       if (!course) throw fail(404, 'Course not found.');
-      const content = await getContent(courseId);
+      const content = expandCourseClassOutline(course.data, await getContent(courseId));
       const progress = activeEnrollment ? await col('studentProgress').where('enrollmentId', '==', activeEnrollment.id).get() : { docs: [] };
       const completed = new Set(progress.docs.filter(p => p.data().completed === true).map(p => p.data().lessonId));
       const modules = content.map(m => Object.assign({}, m, { lessons: m.lessons.map(l => {
@@ -1758,7 +1827,7 @@ async function handle(event) {
         const effectivePreview = l.preview && hasMedia;
         const locked = !hasAccess && !effectivePreview;
         const lesson = Object.assign({}, l, { preview: effectivePreview, mediaPending: !hasMedia, locked, completed: completed.has(l.id) });
-        if (locked) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; lesson.pdfFiles = []; }
+        if (!hasAccess) { lesson.notes = ''; lesson.assignment = ''; lesson.resourceUrl = ''; lesson.hasPdfMaterials = false; lesson.pdfFiles = []; }
         return lesson;
       }) }));
       return response(event, 200, {
@@ -2056,6 +2125,7 @@ async function handle(event) {
         language: clean(body.language || 'English', 60),
         duration: clean(body.duration, 80),
         curriculumDays: Math.max(0, Math.min(30, Math.round(Number(body.curriculumDays || 0)))),
+        classCount: Math.max(1, Math.min(30, Math.round(Number(body.classCount || body.curriculumDays || 30)))),
         accessValidityDays: Math.max(0, Math.min(3650, Math.round(Number(body.accessValidityDays || 0)))),
         thumbnailFocalX: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalX ?? 50)))),
         thumbnailFocalY: Math.max(0, Math.min(100, Math.round(Number(body.thumbnailFocalY ?? 50)))),
@@ -2108,6 +2178,7 @@ async function handle(event) {
       }
       if (data.courseMode === 'recorded') {
         data.curriculumDays = data.curriculumDays || 30;
+        data.classCount = data.classCount || data.curriculumDays;
         if (!data.courseTier) throw fail(400, 'Choose Basic, Intermediate or Advanced for this recorded course.');
         if (data.status === 'published' && data.accessValidityDays < 1) throw fail(400, 'Set course access validity in days before publishing a recorded course.');
         if (data.groupQaSessions.some(session => !session.sessionId || !Number.isFinite(Date.parse(session.date)) || !session.teacher || !session.capacity || !(/^https:\/\//i.test(session.bookingUrl) || /^\/(?!\/)/.test(session.bookingUrl)))) throw fail(400, 'Each group Q&A needs a date, teacher, seat limit and secure booking URL.');
@@ -2146,24 +2217,31 @@ async function handle(event) {
     if (action === 'create-recorded-outline') {
       const actor = await requireAdmin(event);
       const courseId = slug(body.courseId);
-      const courseSnap = courseId ? await col('lmsCourses').doc(courseId).get() : null;
-      if (!courseSnap || !courseSnap.exists) throw fail(404, 'Choose a saved course first.');
-      const course = courseSnap.data();
-      if (String(course.courseMode || '').toLowerCase() !== 'recorded') throw fail(400, 'Lesson slots can only be created for a recorded course.');
-      const maxSlots = Math.max(1, Math.min(30, Number(course.curriculumDays || 30)));
+      const found = courseId ? await findCourse(courseId) : null;
+      if (!found) throw fail(404, 'Choose a saved course first.');
+      const course = found.data;
+      const existing = await getContent(courseId, true);
+      const maxSlots = courseClassCount(course, existing);
       const requestedCount = Number(body.count);
       if (!Number.isInteger(requestedCount) || requestedCount < 1 || requestedCount > maxSlots) {
         throw fail(400, 'Choose between 1 and ' + maxSlots + ' lesson slots for this course.');
       }
-      const existing = await getContent(courseId, true);
       const existingByDay = new Map();
       for (const module of existing) for (const lesson of module.lessons) {
         if (lesson.dayNumber && !existingByDay.has(lesson.dayNumber)) existingByDay.set(lesson.dayNumber, { moduleId: module.id, lesson });
       }
       const root = col('lmsCourseContent').doc(courseId).collection('modules');
       const created = [], retained = [];
+      const unnumbered = existing.flatMap(module => module.lessons.filter(lesson => !lesson.dayNumber).map(lesson => ({ moduleId: module.id, lesson })));
       for (let dayNumber = 1; dayNumber <= requestedCount; dayNumber++) {
-        const already = existingByDay.get(dayNumber);
+        let already = existingByDay.get(dayNumber);
+        if (!already && unnumbered.length) {
+          already = unnumbered.shift();
+          const moduleRef = root.doc(already.moduleId);
+          await moduleRef.collection('lessons').doc(already.lesson.id).set({ dayNumber, updatedAt: now() }, { merge: true });
+          already.lesson.dayNumber = dayNumber;
+          existingByDay.set(dayNumber, already);
+        }
         if (already) {
           retained.push(dayNumber);
           if (!already.lesson.hasVideo && !already.lesson.hasAudio) {
@@ -2250,38 +2328,32 @@ async function handle(event) {
           throw fail(403, 'This secure upload expired or was not created by your admin session. Upload the video again.');
         }
       }
-      const courseIsRecorded = String(courseSnap.data().courseMode || '').toLowerCase() === 'recorded';
+      const course = courseSnap.data();
       const requestedDay = Number(body.dayNumber || 0);
-      if (requestedDay && (!Number.isInteger(requestedDay) || requestedDay < 1 || requestedDay > 30)) throw fail(400, 'Recorded lessons must use a day number from 1 to 30.');
-      const courseDays = Math.max(1, Math.min(30, Number(courseSnap.data().curriculumDays || 30)));
-      let dayNumber = courseIsRecorded ? requestedDay : 0;
-      if (courseIsRecorded && !dayNumber) {
-        const savedModules = await getContent(courseId, true);
-        const occupied = new Set(savedModules.flatMap(module => module.lessons)
-          .filter(lesson => lesson.hasVideo || lesson.hasAudio).map(lesson => lesson.dayNumber));
-        dayNumber = Array.from({ length: courseDays }, (_, index) => index + 1).find(day => !occupied.has(day)) || 0;
-        if (!dayNumber) throw fail(409, 'Every class slot already has media. Enter a class number if you intend to replace one.');
-      }
-      if (courseIsRecorded && dayNumber > courseDays) throw fail(400, 'This class number is beyond the course learning path.');
-      const recordedSlot = courseIsRecorded ? await findRecordedLessonForDay(courseId, dayNumber) : null;
-      const moduleId = recordedSlot?.moduleId || (courseIsRecorded ? 'day-' + dayNumber : slug(body.moduleId || moduleTitle));
+      if (requestedDay && (!Number.isInteger(requestedDay) || requestedDay < 1 || requestedDay > 30)) throw fail(400, 'Class number must be from 1 to 30.');
+      const savedModules = await getContent(courseId, true);
+      const courseDays = courseClassCount(course, savedModules);
+      const expanded = expandCourseClassOutline(course, savedModules);
+      const occupied = new Set(expanded.flatMap(module => module.lessons)
+        .filter(lesson => lesson.hasVideo || lesson.hasAudio).map(lesson => Number(lesson.dayNumber)));
+      const dayNumber = requestedDay || Array.from({ length: courseDays }, (_, index) => index + 1).find(day => !occupied.has(day)) || 0;
+      if (!dayNumber) throw fail(409, 'Every class slot already has a recording. Choose a class number to replace one.');
+      if (dayNumber > courseDays) throw fail(400, 'This class number is beyond the course outline.');
+      const existingSlot = await findCourseLessonForDay(courseId, dayNumber, course);
+      const moduleId = existingSlot?.moduleId || 'day-' + dayNumber;
       const moduleRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId);
-      const effectiveModuleTitle = recordedSlot ? clean((await moduleRef.get()).data()?.title, 120) || 'Day ' + dayNumber : (courseIsRecorded ? 'Day ' + dayNumber : moduleTitle);
+      const moduleSnap = await moduleRef.get();
+      const effectiveModuleTitle = moduleSnap.exists ? clean(moduleSnap.data()?.title, 120) || 'Class ' + dayNumber : 'Class ' + dayNumber;
       await moduleRef.set({ title: effectiveModuleTitle, order: Math.max(1, Number(body.moduleOrder || dayNumber || 1)), updatedAt: now() }, { merge: true });
-      let lessonOrder = recordedSlot ? Number(recordedSlot.lesson.order || dayNumber || 1) : Math.round(Number(body.order));
+      let lessonOrder = existingSlot ? Number(existingSlot.lesson.order || dayNumber || 1) : Math.round(Number(body.order || dayNumber));
       if (!Number.isFinite(lessonOrder) || lessonOrder < 1) {
         const existing = await moduleRef.collection('lessons').get();
         lessonOrder = existing.docs.reduce((max, d) => Math.max(max, Number(d.data().order || 0)), 0) + 1;
       }
-      const lessonId = recordedSlot?.lessonId || (body.lessonId ? slug(body.lessonId) : (courseIsRecorded ? 'lesson-slot-' + String(dayNumber).padStart(2, '0') : (slug(title) + '-' + lessonOrder).slice(0, 80)));
+      const lessonId = existingSlot?.lessonId || 'lesson-slot-' + String(dayNumber).padStart(2, '0');
       const lessonRef = moduleRef.collection('lessons').doc(lessonId);
       const existingLessonSnap = await lessonRef.get();
       const previousLesson = existingLessonSnap.exists ? existingLessonSnap.data() : {};
-      if (courseIsRecorded && !existingLessonSnap.exists) {
-        const savedModules = await getContent(courseId, true);
-        const lessonCount = savedModules.reduce((count, module) => count + module.lessons.length, 0);
-        if (lessonCount >= 30) throw fail(400, 'A 30-day recorded course can contain up to 30 lessons.');
-      }
       const videoChanged = !existingLessonSnap.exists
         || String(previousLesson.videoUid || '') !== videoUid
         || String(previousLesson.youtubeId || '') !== youtubeId
@@ -2325,7 +2397,7 @@ async function handle(event) {
       if (!courseSnap.exists) throw fail(404, 'Save the course before adding audio classes.');
       const course = courseSnap.data();
       if (String(course.courseMode || '').toLowerCase() !== 'recorded') throw fail(400, 'Audio lessons can only be added to a recorded course.');
-      if (dayNumber > Number(course.curriculumDays || 30)) throw fail(400, 'The class day is beyond this course’s learning path.');
+      if (dayNumber > courseClassCount(course, await getContent(courseId, true))) throw fail(400, 'The class number is beyond this course outline.');
       const prefix = materialsRoot + '/' + courseId + '/audio/';
       const fileName = audioPath.startsWith(prefix) ? audioPath.slice(prefix.length) : '';
       if (!fileName || fileName.includes('/') || fileName.includes('\\') || audioPath.includes('..') || !/\.(mp3|m4a|wav|ogg|aac)$/i.test(fileName)) {
@@ -2340,7 +2412,7 @@ async function handle(event) {
       const size = Number(metadata.size || 0);
       if (!allowedTypes.has(contentType) || size < 1 || size > 50 * 1024 * 1024) throw fail(413, 'Choose an MP3, M4A, WAV, OGG or AAC audio file up to 50 MB.');
       const moduleTitle = 'Day ' + dayNumber;
-      const recordedSlot = await findRecordedLessonForDay(courseId, dayNumber);
+      const recordedSlot = await findCourseLessonForDay(courseId, dayNumber, course);
       const moduleId = recordedSlot?.moduleId || 'day-' + dayNumber;
       const moduleRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId);
       const lessonsRef = moduleRef.collection('lessons');
@@ -2355,7 +2427,7 @@ async function handle(event) {
       const previousPath = clean(previous.audioPath, 500);
       const existing = await lessonsRef.get();
       const order = previousSnap.exists ? Number(previous.order || 1) : existing.docs.reduce((max, doc) => Math.max(max, Number(doc.data().order || 0)), 0) + 1;
-      await moduleRef.set({ title: moduleTitle, order: Math.min(dayNumber, Number(course.curriculumDays || 30)), updatedAt: now() }, { merge: true });
+      await moduleRef.set({ title: moduleTitle, order: Math.min(dayNumber, courseClassCount(course, await getContent(courseId, true))), updatedAt: now() }, { merge: true });
       await lessonRef.set({
         title, description: clean(body.description, 1200), videoUid: null, youtubeId: null,
         videoProvider: 'firebase-audio', audioPath, audioContentType: contentType, audioSize: size, mediaStatus: 'ready',
@@ -2460,7 +2532,9 @@ async function handle(event) {
       await requireAdmin(event);
       const courseId = clean(body.courseId, 120);
       if (!courseId) throw fail(400, 'Choose a course.');
-      const modules = await getContent(courseId, true);
+      const found = await findCourse(courseId);
+      if (!found) throw fail(404, 'Course not found.');
+      const modules = expandCourseClassOutline(found.data, await getContent(courseId, true));
       for (const module of modules) {
         for (const lesson of module.lessons) {
           const snap = await col('lmsCourseContent').doc(courseId).collection('modules').doc(module.id).collection('lessons').doc(lesson.id).get();
@@ -2479,8 +2553,22 @@ async function handle(event) {
       const lessonId = slug(body.lessonId);
       const prefix = materialsRoot + '/' + courseId + '/pdf/lesson-' + moduleId + '-' + lessonId + '-';
       const lessonRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId).collection('lessons').doc(lessonId);
-      const lessonSnap = await lessonRef.get();
-      if (!courseId || !moduleId || !lessonId || !lessonSnap.exists) throw fail(404, 'Save the lesson before adding its PDF or workbook.');
+      let lessonSnap = await lessonRef.get();
+      if (!courseId || !moduleId || !lessonId) throw fail(400, 'Choose a class first.');
+      if (!lessonSnap.exists) {
+        const courseFound = await findCourse(courseId);
+        const lessonMatch = /^lesson-slot-(\d{2})$/.exec(lessonId);
+        const moduleMatch = /^day-(\d{1,2})$/.exec(moduleId);
+        const dayNumber = lessonMatch ? Number(lessonMatch[1]) : moduleMatch ? Number(moduleMatch[1]) : 0;
+        const maxSlots = courseFound ? courseClassCount(courseFound.data, await getContent(courseId, true)) : 0;
+        if (!courseFound || !dayNumber || dayNumber > maxSlots || moduleId !== 'day-' + dayNumber || lessonId !== 'lesson-slot-' + String(dayNumber).padStart(2, '0')) {
+          throw fail(404, 'Save the course outline before adding its PDF or workbook.');
+        }
+        const moduleRef = col('lmsCourseContent').doc(courseId).collection('modules').doc(moduleId);
+        await moduleRef.set({ title: 'Class ' + dayNumber, order: dayNumber, updatedAt: now() }, { merge: true });
+        await lessonRef.set({ title: 'Class ' + dayNumber, dayNumber, order: dayNumber, mediaStatus: 'awaiting_upload', published: true, preview: false, createdAt: now(), updatedAt: now() }, { merge: true });
+        lessonSnap = await lessonRef.get();
+      }
       const incoming = Array.isArray(body.files) ? body.files : [];
       if (incoming.length > 25) throw fail(400, 'A lesson can have up to 25 PDFs or workbooks.');
       const bucket = admin.storage().bucket(), normalized = [], seen = new Set();

@@ -73,11 +73,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (!Number.isFinite(date.getTime())) return 'Upload date not recorded';
     return 'Uploaded ' + new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(date);
   }
-  function renderCurriculum(modules, curriculumDays) {
+  function renderCurriculum(modules, classCount) {
     const rows = modules.flatMap(m => m.lessons);
     if (!rows.length) {
-      if (curriculumDays) {
-        $('curriculumSummary').textContent = 'The instructor is adding the recorded lessons for this course.';
+      if (classCount) {
+        $('curriculumSummary').textContent = classCount + ' numbered classes · each class has a PDF/workbook area';
         $('curriculumList').replaceChildren();
         $('curriculum').classList.remove('hidden');
       }
@@ -88,12 +88,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     const pending = rows.length - ready;
     const free = rows.filter(l => l.preview).length;
     const hours = minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min' : minutes + ' min';
-    $('curriculumSummary').textContent = rows.length + ' classes' + (curriculumDays ? ' · ' + curriculumDays + '-day learning path' : '') + (ready ? ' · ' + ready + ' recording' + (ready === 1 ? '' : 's') + ' ready' : '') + (pending ? ' · ' + pending + ' class' + (pending === 1 ? '' : 'es') + ' coming soon' : (minutes ? ' · ' + hours : '')) + (free ? ' · ' + free + ' free demo' : '') + ' · lessons unlock with course access';
+    $('curriculumSummary').textContent = rows.length + ' numbered classes' + (ready ? ' · ' + ready + ' class file' + (ready === 1 ? '' : 's') + ' ready' : '') + (pending ? ' · ' + pending + ' class file' + (pending === 1 ? '' : 's') + ' not uploaded yet' : (minutes ? ' · ' + hours : '')) + (free ? ' · ' + free + ' free demo' : '') + ' · each class includes a PDF/workbook area';
     $('curriculumList').innerHTML = rows.map((l, i) =>
       '<' + (l.preview ? 'a href="./learning-room.html?courseId=' + encodeURIComponent(courseId) + '"' : 'button type="button" data-locked="1"') + ' class="text-left flex items-center gap-4 rounded-xl border p-3.5 ' + (l.preview ? 'border-emerald-300/30 bg-emerald-400/5 hover:bg-emerald-400/10' : 'border-white/5 bg-white/[.03] hover:bg-white/[.07]') + '">' +
         '<span class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-sm font-black ' + (l.preview ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/5 text-slate-300') + '">' + (l.preview ? '▶' : (i + 1)) + '</span>' +
-        '<span class="min-w-0 flex-1"><span class="block font-semibold text-sm">' + LMS.escape(l.title) + '</span><span class="text-xs muted">' + (l.dayNumber ? 'Class ' + l.dayNumber + ' · ' : '') + ((l.hasVideo || l.hasAudio) ? (l.durationMinutes ? l.durationMinutes + ' min · ' : '') + (l.hasAudio ? 'Audio class' : 'Video lesson') + ' · ' + LMS.escape(formatUploadDate(l.hasAudio ? l.audioUploadedAt : l.videoUploadedAt)) : 'Recording and class materials are being prepared') + '</span></span>' +
-        '<span class="shrink-0 text-xs font-bold ' + (l.preview ? 'text-emerald-200' : 'text-slate-400') + '">' + (l.preview ? '🔓 Free demo' : (l.hasVideo || l.hasAudio) ? '🔒 Enroll to unlock' : '🔒 Coming soon') + '</span>' +
+        '<span class="min-w-0 flex-1"><span class="block font-semibold text-sm">' + LMS.escape(l.title || (l.dayNumber ? 'Class ' + l.dayNumber : 'Course class')) + '</span><span class="block text-xs muted">' + ((l.hasVideo || l.hasAudio) ? (l.durationMinutes ? l.durationMinutes + ' min · ' : '') + (l.hasAudio ? 'Audio class' : 'Video lesson') + ' · ' + LMS.escape(formatUploadDate(l.hasAudio ? l.audioUploadedAt : l.videoUploadedAt)) : 'Class file not uploaded yet') + '</span><span class="block text-xs text-cyan-100/80 mt-1">📄 PDF / workbook area · ' + (l.preview ? 'available with this demo' : 'opens with course access') + '</span></span>' +
+        '<span class="shrink-0 text-xs font-bold ' + (l.preview ? 'text-emerald-200' : 'text-slate-400') + '">' + (l.preview ? '🔓 Free demo' : '🔒 Locked') + '</span>' +
       '</' + (l.preview ? 'a' : 'button') + '>').join('');
     $('curriculum').classList.remove('hidden');
     $('curriculumList').querySelectorAll('[data-locked]').forEach(b => b.addEventListener('click', () => { $('enrollNow').click(); }));
@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
     if (c.demoVideoId) { $('demo').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(c.demoVideoId); $('demoWrap').classList.remove('hidden'); }
     list('outcomes', c.outcomes); list('features', c.features); list('syllabus', c.syllabus);
-    LMS.api('public-lessons', { courseId }).then(res => renderCurriculum(res.modules || [], c.courseMode === 'recorded' ? (c.curriculumDays || 30) : 0)).catch(() => {});
+    LMS.api('public-lessons', { courseId }).then(res => renderCurriculum(res.modules || [], c.classCount || c.curriculumDays || 30)).catch(() => {});
     $('faqs').innerHTML = (c.faqs || []).map(f => '<details class="rounded-xl bg-white/5 p-4"><summary class="font-bold cursor-pointer">' + LMS.escape(f.question) + '</summary><p class="muted mt-3">' + LMS.escape(f.answer) + '</p></details>').join('') || '<p class="muted">Questions? Contact Englishmates for details.</p>';
   } catch (e) { $('loadStatus').textContent = e.message; }
   $('closeEnrollment').addEventListener('click', () => $('enrollmentPanel').classList.add('hidden'));

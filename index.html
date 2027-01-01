@@ -75,10 +75,12 @@
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
   <link rel="stylesheet" href="assets/site-dynamic.css">
+  <link rel="stylesheet" href="assets/card-electric.css?v=20270101-2">
+  <script src="assets/card-electric.js?v=20270101-2" defer></script>
   <script src="assets/site-content.js?v=20261225-content-media-search" defer></script>
-  <link rel="stylesheet" href="assets/home-experience.css?v=20261225-search-media">
+  <link rel="stylesheet" href="assets/home-experience.css?v=20270101-tutor-size">
   <link rel="stylesheet" href="assets/aurora-skin.css?v=20261230-aurora">
-  <script src="assets/home-experience.js" defer></script>
+  <script src="assets/home-experience.js?v=20270101-course-motion" defer></script>
   <script src="assets/home-search.js?v=20261225-search" defer></script>
     <script src="assets/lms.js" defer></script>
   <link rel="manifest" href="manifest.webmanifest">
@@ -130,29 +132,15 @@
       <div class="max-w-7xl mx-auto px-4 lg:px-8 relative">
         <div class="grid gap-5 lg:grid-cols-12 lg:items-center">
           <div class="reveal lg:col-span-12">
-          <section class="home-cinematic-hero relative isolate min-h-[540px] overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl shadow-violet-950/30 md:min-h-[660px]" aria-labelledby="homeHeroTitle">
+          <nav class="hero-quick-links" aria-label="Explore Englishmates">
+            <a href="./courses.html"><i data-lucide="book-open" aria-hidden="true"></i><span>Explore Courses</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+            <a href="./calling-community.html"><i data-lucide="mic-2" aria-hidden="true"></i><span>Try Speaking Practice</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+            <a href="#tutor-preview"><i data-lucide="users-round" aria-hidden="true"></i><span>Meet Tutors</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+          </nav>
+          <section class="home-cinematic-hero relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl shadow-violet-950/30" aria-label="Englishmates welcome video">
             <div id="homeCinematicVisual" class="absolute inset-0 overflow-hidden" aria-hidden="true">
               <div data-home-hero-fallback class="absolute inset-0 bg-[radial-gradient(circle_at_75%_28%,rgba(139,92,246,.36),transparent_28%),radial-gradient(circle_at_22%_78%,rgba(6,182,212,.24),transparent_32%),linear-gradient(120deg,#101a32,#070b17_72%)]"></div>
               <div class="absolute inset-0 opacity-30" style="background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:48px 48px"></div>
-            </div>
-            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/20"></div>
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/20"></div>
-            <div class="relative z-10 flex min-h-[540px] flex-col justify-center p-6 sm:p-10 md:min-h-[660px] md:p-14 lg:p-16">
-              <div class="max-w-3xl">
-                <div class="inline-flex items-center gap-2 rounded-full border border-cyan-200/25 bg-slate-950/45 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-cyan-100 backdrop-blur"><i data-lucide="sparkles" class="h-4 w-4"></i><span data-site-copy="home.hero.badge">WELCOME TO ENGLISHMATES</span></div>
-                <h1 id="homeHeroTitle" class="mt-6 max-w-3xl text-4xl font-black leading-[1.04] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl" data-site-copy="home.hero.welcomeTitle">Learn English. Speak freely. Grow confidently.</h1>
-                <p class="serif mt-5 max-w-2xl text-base leading-7 text-slate-200 sm:text-lg sm:leading-8" data-site-copy="home.hero.description">Explore practical courses, meet experienced tutors, practise with speaking partners and try interactive English challenges.</p>
-                <div class="mt-7 flex flex-wrap gap-3">
-                  <a href="./courses.html" class="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-extrabold text-white transition-card">Explore courses <i data-lucide="arrow-up-right" class="h-5 w-5"></i></a>
-                  <a href="./calling-community.html" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/15"><i data-lucide="mic-2" class="h-5 w-5"></i>Try speaking practice</a>
-                  <a href="#tutor-preview" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-950/35 px-5 py-3.5 font-bold text-white backdrop-blur transition hover:bg-white/10"><i data-lucide="users-round" class="h-5 w-5"></i>Meet tutors</a>
-                </div>
-                <div class="mt-8 flex flex-wrap gap-2 text-xs font-bold text-white sm:gap-3 sm:text-sm">
-                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof1">Courses for every goal</span></span>
-                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof2">Learn with tutors</span></span>
-                  <span class="rounded-full border border-white/15 bg-slate-950/45 px-3 py-2 backdrop-blur">✦ <span data-site-copy="home.hero.proof3">Practise and play</span></span>
-                </div>
-              </div>
             </div>
             <button id="homeHeroVideoToggle" type="button" hidden aria-pressed="true" aria-label="Pause welcome video" class="absolute bottom-4 right-4 z-20 rounded-full border border-white/20 bg-slate-950/70 px-3 py-2 text-xs font-bold text-white backdrop-blur hover:bg-slate-900">Ⅱ Pause video</button>
             <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-300 via-violet-400 to-rose-300 opacity-80"></div>
@@ -849,10 +837,10 @@
     function safeTutorPhoto(value){try{const url=new URL(String(value||''));const path=decodeURIComponent(url.pathname);return url.protocol==='https:'&&url.hostname==='firebasestorage.googleapis.com'&&/\/o\/(?:tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/profile-photo\//i.test(path)?url.href:'';}catch(_){return '';}}
     function safeTemporaryTutorPlayback(value){try{const url=new URL(String(value||'')),bucket=String(firebaseConfig.storageBucket||'').toLowerCase(),prefix='/'+bucket+'/';const objectPath=decodeURIComponent(url.pathname.startsWith(prefix)?url.pathname.slice(prefix.length):'');return url.protocol==='https:'&&url.hostname==='storage.googleapis.com'&&Boolean(bucket)&&url.searchParams.has('X-Goog-Signature')&&/^(tutor-media|tutor-media-preview)\/[A-Za-z0-9_-]{8,128}\/intro-video\/[a-f0-9]{36}\.(mp4|webm|mov)$/i.test(objectPath)?url.href:'';}catch(_){return '';}}
     function fitTutorIntroPlayer(player){if(!player)return;player.style.width="100%";player.style.height="100%";player.style.maxWidth="100%";player.style.objectFit="contain";player.style.margin="0";}
-    function fitTutorIntroFrame(frame){if(!frame)return;frame.style.width="100%";frame.style.height="auto";frame.style.maxWidth="100%";frame.style.aspectRatio="16 / 9";}
+    function fitTutorIntroFrame(frame){if(!frame)return;const player=frame.querySelector('video');const w=Number(player?.videoWidth||frame.dataset.introWidth),h=Number(player?.videoHeight||frame.dataset.introHeight);const ratio=w>0&&h>0?w/h:16/9;frame.style.width='min(100%, '+Math.round(720*ratio)+'px, '+(75*ratio)+'vh)';frame.style.height="auto";frame.style.maxWidth="100%";frame.style.aspectRatio=String(ratio);}
     function fitTutorIntroPlayers(){document.querySelectorAll("[data-tutor-video-frame]").forEach(fitTutorIntroFrame);document.querySelectorAll(".tutor-intro-player").forEach(fitTutorIntroPlayer);}
     function prepareTutorIntroVideo(player){if(!player||player.dataset.introPreviewPrepared==="true")return;player.dataset.introPreviewPrepared="true";player.preload="metadata";player.muted=true;player.defaultMuted=true;player.playsInline=true;player.controls=true;player.style.opacity="0";const reveal=()=>{if(player.dataset.introPreviewReady==="true"||player.readyState<2)return;if(player.dataset.introSeeking==="true"&&Number(player.currentTime)<.85&&player.dataset.introPreviewFallback!=="true")return;player.pause();player.dataset.introPreviewReady="true";player.dataset.introSeeking="false";player.style.opacity="1";fitTutorIntroPlayer(player);};const seekToPreview=()=>{if(player.dataset.introPreviewReady==="true"||player.dataset.introSeeking==="true")return;const duration=Number(player.duration)||0;if(duration<=1){player.dataset.introSeeking="false";reveal();return;}player.dataset.introSeeking="true";try{player.currentTime=1;if(Number(player.currentTime)>=.85)reveal();}catch(_){player.dataset.introSeeking="false";player.dataset.introPreviewFallback="true";reveal();return;}player.dataset.introPreviewTimer=String(window.setTimeout(()=>{if(player.dataset.introPreviewReady!=="true"){player.dataset.introPreviewFallback="true";reveal();}},2400));};player.addEventListener("loadedmetadata",seekToPreview);player.addEventListener("loadeddata",()=>{if(player.dataset.introSeeking!=="true"||Number(player.currentTime)>=.85)reveal();});player.addEventListener("seeked",reveal);player.addEventListener("error",()=>{const frame=player.closest("[data-tutor-video-frame]");if(frame)frame.innerHTML='<div class="grid h-full min-h-40 w-full place-items-center bg-gradient-to-br from-slate-950 via-violet-950/60 to-slate-900 p-5 text-center"><div><span class="text-2xl" aria-hidden="true">▶</span><p class="mt-2 text-sm font-bold text-white">Tutor video could not load</p><button type="button" data-retry-public-tutors class="mt-3 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">Refresh tutor videos</button></div></div>';});if(player.readyState>=1)seekToPreview();fitTutorIntroPlayer(player);}
-    function prepareTutorIntroPreviews(root){root?.querySelectorAll("[data-tutor-preview-video]").forEach(prepareTutorIntroVideo);}
+    function prepareTutorIntroPreviews(root){root?.querySelectorAll("[data-tutor-preview-video]").forEach(player=>{player.addEventListener('loadedmetadata',()=>fitTutorIntroFrame(player.closest('[data-tutor-video-frame]')),{once:true});prepareTutorIntroVideo(player);});}
     tutorList.addEventListener("error",e=>{const player=e.target;if(!player.matches?.(".tutor-intro-player"))return;const frame=player.closest("[data-tutor-video-frame]");if(frame)frame.innerHTML='<div class="grid h-full min-h-40 w-full place-items-center bg-gradient-to-br from-slate-950 via-violet-950/60 to-slate-900 p-5 text-center"><div><span class="text-2xl" aria-hidden="true">▶</span><p class="mt-2 text-sm font-bold text-white">Tutor video could not load</p><button type="button" data-retry-public-tutors class="mt-3 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-xs font-bold text-white">Refresh tutor videos</button></div></div>';},true);window.addEventListener("resize",fitTutorIntroPlayers,{passive:true});
     tutorList.addEventListener('error',e=>{const photo=e.target.closest?.('img[data-tutor-photo]');if(photo){photo.classList.add('hidden');photo.nextElementSibling?.classList.remove('hidden');}},true);
     async function loadPublicTutors(){
@@ -875,7 +863,7 @@
           const streamFrame=video?'<iframe src="'+esc(video)+'" title="'+esc(name)+' introduction video" data-intro-width="'+esc(introWidth||16)+'" data-intro-height="'+esc(introHeight||9)+'" class="tutor-intro-player tutor-intro-media" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>':'';
           const player=video||temporaryVideo
             ?'<div data-tutor-video-frame data-intro-width="'+esc(introWidth||16)+'" data-intro-height="'+esc(introHeight||9)+'" class="tutor-intro-frame"><div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-white/[.04]"></div>'+(poster?'<img src="'+esc(poster)+'" alt="'+esc(name)+' tutor video poster" loading="lazy" class="tutor-intro-poster">':'<div class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(139,92,246,.32),transparent_55%),linear-gradient(145deg,#111b30,#020617)]"></div>')+previewVideo+streamFrame+'</div>'
-            :'<div class="w-full aspect-video bg-gradient-to-br from-slate-950 via-violet-950/50 to-slate-900 grid place-items-center text-center p-6" aria-label="Tutor introduction video not available yet"><div><span class="inline-grid place-items-center w-12 h-12 rounded-full bg-white/10 text-violet-200 text-xl">▶</span><p class="text-white font-bold mt-3">Introduction video coming soon</p><p class="text-slate-400 text-xs mt-1">A protected introduction video will appear here when ready.</p></div></div>';
+            :poster?'<img src="'+esc(poster)+'" alt="'+esc(name)+' tutor profile" loading="lazy" class="tutor-full-photo">':'<div class="w-full aspect-video bg-gradient-to-br from-slate-950 via-violet-950/50 to-slate-900 grid place-items-center text-center p-6" aria-label="Tutor introduction video not available yet"><div><span class="inline-grid place-items-center w-12 h-12 rounded-full bg-white/10 text-violet-200 text-xl">▶</span><p class="text-white font-bold mt-3">Introduction video coming soon</p></div></div>';
           const experience=t.experience?'<span class="shrink-0 text-xs rounded-full bg-violet-400/10 text-violet-200 px-3 py-1">'+esc(t.experience)+'</span>':'';
           const avatar=photo?'<img data-tutor-photo src="'+esc(photo)+'" alt="'+esc(name)+'" loading="lazy" class="tutor-profile-photo rounded-2xl border border-white/10 bg-slate-900">':'';
           const initials=name.trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();
