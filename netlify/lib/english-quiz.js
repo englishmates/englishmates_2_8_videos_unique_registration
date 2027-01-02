@@ -181,7 +181,7 @@ function selectQuestions(count, recentIds = []) {
   for (const allowRecent of [false, true]) {
     const buckets = shuffle(categories).map(topic => ({
       topic,
-      levels: Object.fromEntries(levels.map(level => [level, shuffle(QUESTION_BANK.filter(q => q.category === topic && q.level === level && !used.has(q.id) && (allowRecent || !recent.has(q.id)))]))
+      levels: Object.fromEntries(levels.map(level => [level, shuffle(QUESTION_BANK.filter(q => q.category === topic && q.level === level && !used.has(q.id) && (allowRecent || !recent.has(q.id))))]))
     }));
     let added = true;
     while (selected.length < target && added) {
