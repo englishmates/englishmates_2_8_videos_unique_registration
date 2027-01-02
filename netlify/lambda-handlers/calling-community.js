@@ -5,6 +5,7 @@ const {
 } = require('../lib/calling');
 const cors = require('../lib/cors');
 const { pairId, isOnline, publicPartner } = require('../lib/partner-community');
+const { selectQuestions } = require('../lib/english-quiz');
 
 const LEVELS = ['Beginner', 'Elementary', 'Intermediate', 'Upper Intermediate', 'Advanced'];
 const TOPICS = ['Daily conversation', 'Interview', 'Public speaking', 'Grammar', 'Vocabulary', 'Travel', 'Personality development'];
@@ -17,32 +18,6 @@ const SESSION_MS = 15 * 60 * 1000;
 const QUIZ_BATTLE_QUESTION_MS = 15 * 1000;
 const QUIZ_BATTLE_REVEAL_MS = 4 * 1000;
 const QUIZ_BATTLE_QUESTION_COUNT = 10;
-const QUIZ_BATTLE_QUESTIONS = [
-  { prompt: 'She ___ to work by bus every day.', options: ['goes', 'go', 'going', 'went'], correctIndex: 0, explanation: 'Use “goes” with he, she, or it in the simple present.' },
-  { prompt: 'I have lived here ___ 2021.', options: ['since', 'for', 'from', 'during'], correctIndex: 0, explanation: 'Use “since” with a point in time.' },
-  { prompt: 'If I ___ more time, I would take a public-speaking course.', options: ['had', 'have', 'will have', 'am having'], correctIndex: 0, explanation: 'The second conditional uses “if + past simple” and “would + verb”.' },
-  { prompt: 'Choose the most natural reply: “Would you mind opening the window?”', options: ['Not at all.', 'Yes, I mind.', 'I open it.', 'No, I would.'], correctIndex: 0, explanation: '“Not at all” politely means you are happy to do it.' },
-  { prompt: 'The meeting was put ___ until Friday.', options: ['off', 'out', 'away', 'up'], correctIndex: 0, explanation: '“Put off” means to postpone.' },
-  { prompt: 'Neither of the students ___ finished the assignment.', options: ['has', 'have', 'are', 'were'], correctIndex: 0, explanation: '“Neither” is singular here, so use “has”.' },
-  { prompt: 'I look forward to ___ from you.', options: ['hearing', 'hear', 'heard', 'hears'], correctIndex: 0, explanation: 'The phrase “look forward to” is followed by a gerund.' },
-  { prompt: 'She asked me where ___.', options: ['I was going', 'was I going', 'I am going', 'am I going'], correctIndex: 0, explanation: 'Reported questions use statement word order: subject before verb.' },
-  { prompt: 'Despite ___ tired, he completed his presentation.', options: ['being', 'be', 'was', 'to be'], correctIndex: 0, explanation: '“Despite” is followed by a noun or gerund.' },
-  { prompt: 'What does “concise” mean?', options: ['Brief and clear', 'Loud and confident', 'Vague and indirect', 'Complicated and formal'], correctIndex: 0, explanation: 'A concise message is short and clear.' },
-  { prompt: 'Which is the most polite professional request?', options: ['Could you please send the report by 3 p.m.?', 'Send the report now.', 'Why have you not sent it?', 'I want that report.'], correctIndex: 0, explanation: 'A polite request uses “Could you please…?”' },
-  { prompt: 'The results ___ announced tomorrow.', options: ['will be', 'will', 'are being', 'have'], correctIndex: 0, explanation: 'Use “will be announced” for a future passive action.' },
-  { prompt: 'She has ___ experience in customer support.', options: ['a lot of', 'many', 'few', 'several'], correctIndex: 0, explanation: '“Experience” is uncountable in this meaning, so “a lot of” fits.' },
-  { prompt: 'I would rather you ___ me earlier.', options: ['told', 'tell', 'have told', 'will tell'], correctIndex: 0, explanation: '“Would rather” about another person’s present or future action takes a past form.' },
-  { prompt: 'The train had left by the time we ___ at the station.', options: ['arrived', 'arrive', 'have arrived', 'arriving'], correctIndex: 0, explanation: 'Use the past simple for the later action after past perfect.' },
-  { prompt: 'Can you ___ the main idea in one sentence?', options: ['summarize', 'summary', 'summarizing', 'summarized'], correctIndex: 0, explanation: 'After “can”, use the base verb “summarize”.' },
-  { prompt: 'He is responsible ___ managing the project.', options: ['for', 'to', 'at', 'of'], correctIndex: 0, explanation: 'The correct collocation is “responsible for”.' },
-  { prompt: 'If she had prepared more, she ___ the interview.', options: ['would have passed', 'would pass', 'will pass', 'passed'], correctIndex: 0, explanation: 'The third conditional uses “would have + past participle”.' },
-  { prompt: 'Which sentence is grammatically correct?', options: ['The information is useful.', 'The informations are useful.', 'An information is useful.', 'The information are useful.'], correctIndex: 0, explanation: '“Information” is an uncountable noun and takes a singular verb.' },
-  { prompt: 'What does “Could we reschedule?” mean?', options: ['Can we choose a different time?', 'Can we cancel forever?', 'Can we shorten the meeting?', 'Can we change the topic?'], correctIndex: 0, explanation: '“Reschedule” means to arrange for a different time.' },
-  { prompt: 'By next June, they ___ the new course.', options: ['will have completed', 'complete', 'completed', 'are completing'], correctIndex: 0, explanation: 'Use future perfect for an action finished before a future point.' },
-  { prompt: 'Choose the correct article: She is ___ honest person.', options: ['an', 'a', 'the', 'no article'], correctIndex: 0, explanation: '“Honest” begins with a vowel sound, so use “an”.' },
-  { prompt: 'I am interested ___ learning another language.', options: ['in', 'on', 'at', 'for'], correctIndex: 0, explanation: 'The correct phrase is “interested in”.' },
-  { prompt: 'Which phrase is best for politely interrupting in a meeting?', options: ['May I add one point?', 'Stop, I talk now.', 'You are wrong.', 'Listen to me.'], correctIndex: 0, explanation: '“May I add one point?” is a polite way to enter the discussion.' }
-];
 
 function now() { return Date.now(); }
 function timestampMs(value) { return value?.toMillis?.() || Number(value) || 0; }
@@ -92,9 +67,24 @@ function partnerId(userId, session) {
   return session.participants.find(uid => uid !== userId);
 }
 
-function newQuizBattle(participants) {
-  const questions = [...QUIZ_BATTLE_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, QUIZ_BATTLE_QUESTION_COUNT);
-  return { status: 'ready', questions, questionIndex: 0, answersByUid: {}, scoresByUid: Object.fromEntries(participants.map(uid => [uid, 0])), questionEndsAt: null, revealUntil: null };
+function newQuizBattle(participants, recentIds = []) {
+  const questions = selectQuestions(QUIZ_BATTLE_QUESTION_COUNT, recentIds);
+  return { status: 'ready', questions, questionIndex: 0, answersByUid: {}, reviewByUid: {}, scoresByUid: Object.fromEntries(participants.map(uid => [uid, 0])), questionEndsAt: null, revealUntil: null };
+}
+
+function quizSummary(rows) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const levels = {};
+  const topics = {};
+  for (const row of rows) {
+    for (const [groups, key] of [[levels, row.level], [topics, row.category]]) {
+      if (!key) continue;
+      if (!groups[key]) groups[key] = { name: key, correct: 0, total: 0 };
+      groups[key].total++;
+      if (row.correct) groups[key].correct++;
+    }
+  }
+  return { correct: rows.filter(row => row.correct).length, total: rows.length, levels: Object.values(levels), topics: Object.values(topics) };
 }
 
 function publicQuizBattle(battle, userId, participants, ownAlias, partnerAlias) {
@@ -111,7 +101,7 @@ function publicQuizBattle(battle, userId, participants, ownAlias, partnerAlias) 
     questionCount: Array.isArray(battle.questions) ? battle.questions.length : QUIZ_BATTLE_QUESTION_COUNT,
     questionEndsAt: iso(battle.questionEndsAt),
     revealUntil: iso(battle.revealUntil),
-    currentQuestion: question ? { prompt: question.prompt, options: question.options, ...(reveal ? { correctIndex: question.correctIndex, explanation: question.explanation } : {}) } : null,
+    currentQuestion: question ? { prompt: question.prompt, options: question.options, category: question.category || 'English practice', level: question.level || '', ...(reveal ? { correctIndex: question.correctIndex, explanation: question.explanation } : {}) } : null,
     scores: participants.map(uid => ({ alias: aliases[uid] || 'Learner', isMe: uid === userId, score: Number(battle.scoresByUid?.[uid] || 0) })),
     answeredCount: Object.keys(answers).length,
     hasAnswered: Object.prototype.hasOwnProperty.call(answers, userId),
@@ -119,7 +109,8 @@ function publicQuizBattle(battle, userId, participants, ownAlias, partnerAlias) 
     myPoints: reveal ? Number(answers[userId]?.points || 0) : null,
     partnerAnswered: reveal ? Object.prototype.hasOwnProperty.call(answers, partnerId(userId, { participants })) : null,
     winnerIsMe: battle.status === 'completed' ? battle.winnerUid === userId : null,
-    isDraw: battle.status === 'completed' ? !battle.winnerUid : null
+    isDraw: battle.status === 'completed' ? !battle.winnerUid : null,
+    skillSummary: battle.status === 'completed' ? quizSummary(battle.reviewByUid?.[userId]) : null
   };
 }
 
@@ -137,7 +128,15 @@ async function advanceQuizBattle(db, sessionRef) {
       const allAnswered = session.participants.every(uid => Object.prototype.hasOwnProperty.call(answers, uid));
       if (!timedOut && !allAnswered) return;
       for (const uid of session.participants) if (!Object.prototype.hasOwnProperty.call(answers, uid)) answers[uid] = { choiceIndex: null, points: 0, answeredAt: null };
-      tx.update(sessionRef, { quizBattle: { ...battle, status: 'revealing', answersByUid: answers, revealUntil: admin.firestore.Timestamp.fromMillis(currentTime + QUIZ_BATTLE_REVEAL_MS), updatedAt: admin.firestore.FieldValue.serverTimestamp() } });
+      const question = battle.questions?.[Number(battle.questionIndex || 0)];
+      const reviewByUid = { ...(battle.reviewByUid || {}) };
+      if (question) {
+        for (const uid of session.participants) {
+          const previous = Array.isArray(reviewByUid[uid]) ? reviewByUid[uid] : [];
+          reviewByUid[uid] = [...previous, { category: question.category || 'English practice', level: question.level || '', correct: Number.isInteger(answers[uid]?.choiceIndex) && answers[uid].choiceIndex === question.correctIndex }];
+        }
+      }
+      tx.update(sessionRef, { quizBattle: { ...battle, status: 'revealing', answersByUid: answers, reviewByUid, revealUntil: admin.firestore.Timestamp.fromMillis(currentTime + QUIZ_BATTLE_REVEAL_MS), updatedAt: admin.firestore.FieldValue.serverTimestamp() } });
       return;
     }
     if (timestampMs(battle.revealUntil) > currentTime) return;
@@ -159,6 +158,7 @@ async function advanceQuizBattle(db, sessionRef) {
         const history = Array.isArray(ownProfile.recentQuizBattles) ? ownProfile.recentQuizBattles : [];
         const entry = {
           sessionId: sessionRef.id,
+          questionIds: (battle.questions || []).map(question => question.id).filter(Boolean),
           partnerAlias: clean(otherProfile.alias, 32) || 'Learner',
           score: Number(scores[uid] || 0),
           opponentScore: Number(scores[other] || 0),
@@ -295,7 +295,7 @@ async function findMatch(db, user) {
       const ref = db.collection(COLLECTIONS.sessions).doc();
       const inviteExpiresAt = admin.firestore.Timestamp.fromMillis(now() + INVITE_MS);
       const participants = [user.uid, candidate.uid];
-      tx.set(ref, { participants, status: 'invited', acceptedBy: [], createdAt: admin.firestore.FieldValue.serverTimestamp(), inviteExpiresAt, expiresAt: admin.firestore.Timestamp.fromMillis(now() + SESSION_MS), channelId: ref.id, pausedBy: [], callType: 'audio', activityType, ...(activityType === 'quiz-battle' ? { quizBattle: newQuizBattle(participants) } : {}), source: candidate.viaQueue ? 'queue' : 'online-match' });
+      tx.set(ref, { participants, status: 'invited', acceptedBy: [], createdAt: admin.firestore.FieldValue.serverTimestamp(), inviteExpiresAt, expiresAt: admin.firestore.Timestamp.fromMillis(now() + SESSION_MS), channelId: ref.id, pausedBy: [], callType: 'audio', activityType, ...(activityType === 'quiz-battle' ? { quizBattle: newQuizBattle(participants, [ownSnap.data(), otherSnap.data()].flatMap(profile => (profile.recentQuizBattles || []).slice(0, 2).flatMap(entry => entry.questionIds || []))) } : {}), source: candidate.viaQueue ? 'queue' : 'online-match' });
       tx.delete(ownQueueRef); if (otherQueue.exists) tx.delete(otherQueueRef);
       tx.update(ownRef, { activeSessionId: ref.id, availability: 'invited', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
       tx.update(otherRef, { activeSessionId: ref.id, availability: 'invited', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
@@ -355,6 +355,20 @@ exports.handler = async event => {
     const db = store();
     const user = await authenticatedUser(event);
     requireCommunityLearner(user);
+    if (event.httpMethod === 'GET' && event.queryStringParameters?.quiz === '1') {
+      let { profile, ref, data: session } = await activeSession(db, user);
+      if (!session || session.activityType !== 'quiz-battle' || session.status !== 'active' || !session.participants.includes(user.uid)) return reply(200, { ok: true, sessionId: null, quizBattle: null });
+      const battle = session.quizBattle;
+      const due = battle && ((battle.status === 'active' && (timestampMs(battle.questionEndsAt) <= now() || session.participants.every(uid => Object.prototype.hasOwnProperty.call(battle.answersByUid || {}, uid)))) || (battle.status === 'revealing' && timestampMs(battle.revealUntil) <= now()));
+      if (due) {
+        await advanceQuizBattle(db, ref);
+        const snapshot = await ref.get();
+        session = snapshot.exists ? snapshot.data() : null;
+      }
+      if (!session || session.status !== 'active') return reply(200, { ok: true, sessionId: null, quizBattle: null });
+      const partner = await db.collection(COLLECTIONS.profiles).doc(partnerId(user.uid, session)).get();
+      return reply(200, { ok: true, sessionId: ref.id, quizBattle: publicQuizBattle(session.quizBattle, user.uid, session.participants, profile.data?.alias, partner.data()?.alias) });
+    }
     if (event.httpMethod === 'GET') return reply(200, await dashboard(db, user));
     if (event.httpMethod !== 'POST') return reply(405, { ok: false, error: 'Method not allowed.' });
     const body = JSON.parse(event.body || '{}');

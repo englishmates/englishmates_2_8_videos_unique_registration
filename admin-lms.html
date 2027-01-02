@@ -18,9 +18,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Englishmates">
   <script src="assets/pwa.js" defer></script>
+  <link rel="stylesheet" href="/assets/brand.css">
 </head>
 <body data-admin-auth="password">
-<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between"><a href="./" class="font-black text-xl">ENGLISHMATES</a><a href="./courses.html" class="text-sm text-violet-300">View course marketplace</a></nav></header>
+<header class="border-b border-white/10 bg-slate-950/80"><nav class="max-w-7xl mx-auto px-4 py-5 flex justify-between"><a href="./" class="font-black text-xl em-brand-link"><img src="/assets/englishmates-official-logo.jpg" alt="Englishmates" class="em-brand-logo"></a><a href="./courses.html" class="text-sm text-violet-300">View course marketplace</a></nav></header>
 <main class="max-w-7xl mx-auto px-4 py-8 md:py-12">
 <div><p class="text-xs uppercase tracking-widest text-violet-300 font-bold">Restricted administration</p><h1 class="text-3xl md:text-4xl font-black mt-2">Englishmates Management Studio</h1><p class="muted mt-3">Edit website content, courses and learning records through guided controls.</p></div>
 <section id="loginPanel" class="panel rounded-2xl p-6 max-w-xl mt-7"><h2 class="text-xl font-black">Admin sign in</h2><p class="muted text-sm mt-2">Use the verified Englishmates owner account.</p><form id="loginForm" class="grid gap-3 mt-5"><input id="adminEmail" type="email" required placeholder="Admin email" class="field rounded-xl px-3 py-3"><input id="adminPassword" type="password" required placeholder="Password" class="field rounded-xl px-3 py-3"><button class="btn rounded-xl px-4 py-3 font-bold">Sign in</button></form><p id="loginMessage" class="text-sm mt-3" role="status"></p></section>

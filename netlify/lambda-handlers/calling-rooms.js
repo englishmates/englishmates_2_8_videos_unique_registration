@@ -5,6 +5,7 @@ const {
   requireEligible, ownProfile, reply, safeAvatar, store
 } = require('../lib/calling');
 const cors = require('../lib/cors');
+const { selectQuestions, shuffleQuestion } = require('../lib/english-quiz');
 
 const TOPICS = ['Daily conversation', 'Travel stories', 'Job interviews', 'Public speaking', 'Debate club', 'Everyday English', 'Study and careers', 'Custom topic'];
 const LEVELS = ['Beginner', 'Elementary', 'Intermediate', 'Upper Intermediate', 'Advanced', 'All levels'];
@@ -16,38 +17,6 @@ const MIN_CUSTOM_QUIZ_QUESTIONS = 3;
 const STALE_MEMBER_MS = 180000;
 const STALE_HOST_MS = 300000;
 
-const CURATED_QUIZ_BANK = [
-  { prompt: 'She ___ to work by bus every morning.', options: ['go', 'goes', 'going', 'gone'], correctIndex: 1, explanation: 'Use “goes” with he, she, or it in the simple present.' },
-  { prompt: 'Choose the correct sentence.', options: ['He don’t like tea.', 'He doesn’t likes tea.', 'He doesn’t like tea.', 'He not like tea.'], correctIndex: 2, explanation: 'After “doesn’t”, use the base verb “like”.' },
-  { prompt: 'I have lived here ___ 2020.', options: ['for', 'since', 'during', 'from'], correctIndex: 1, explanation: 'Use “since” with a starting point in time.' },
-  { prompt: 'If I ___ more time, I would practise every day.', options: ['have', 'had', 'will have', 'am having'], correctIndex: 1, explanation: 'The second conditional uses “if + past simple”.' },
-  { prompt: 'The meeting was cancelled ___ the heavy rain.', options: ['because', 'because of', 'although', 'despite of'], correctIndex: 1, explanation: 'Use “because of” before a noun phrase.' },
-  { prompt: 'Please ___ the lights before you leave.', options: ['turn off', 'turn out', 'turn down', 'turn up'], correctIndex: 0, explanation: '“Turn off” means to switch something off.' },
-  { prompt: 'What does “reliable” mean?', options: ['Easy to replace', 'Can be trusted', 'Very expensive', 'Hard to notice'], correctIndex: 1, explanation: 'A reliable person or thing can be trusted to work well.' },
-  { prompt: 'She gave me ___ useful advice.', options: ['a', 'an', 'the', 'no article'], correctIndex: 3, explanation: '“Advice” is uncountable, so no article is needed here.' },
-  { prompt: 'By next week, we ___ the project.', options: ['finish', 'finished', 'will have finished', 'have finish'], correctIndex: 2, explanation: 'Use the future perfect for an action completed before a future time.' },
-  { prompt: 'I am looking forward ___ you.', options: ['to meet', 'meeting', 'to meeting', 'meet'], correctIndex: 2, explanation: 'In “look forward to”, “to” is a preposition, so use a gerund.' },
-  { prompt: 'Could you tell me where ___?', options: ['is the station', 'the station is', 'was station', 'does the station'], correctIndex: 1, explanation: 'Indirect questions use statement word order: subject before verb.' },
-  { prompt: 'Choose the best ending: “Although she was tired, …”', options: ['but she finished her work.', 'she finished her work.', 'because she finished her work.', 'so she was tired.'], correctIndex: 1, explanation: '“Although” already shows contrast; do not add “but”.' },
-  { prompt: 'What is closest in meaning to “accurate”?', options: ['Correct and exact', 'Quick and loud', 'Old and familiar', 'Simple to carry'], correctIndex: 0, explanation: '“Accurate” means correct and free from mistakes.' },
-  { prompt: 'If you “put off” a meeting, you …', options: ['cancel it forever', 'move it to a later time', 'attend it early', 'forget its location'], correctIndex: 1, explanation: '“Put off” means postpone or delay.' },
-  { prompt: 'Which is the most polite request?', options: ['Give me your notes.', 'You give me the notes.', 'Could you share your notes, please?', 'Share notes now.'], correctIndex: 2, explanation: '“Could you …, please?” is a polite way to make a request.' },
-  { prompt: 'Neither the coach nor the players ___ ready.', options: ['is', 'are', 'was', 'be'], correctIndex: 1, explanation: 'With “neither … nor”, the verb commonly agrees with the nearer subject: “players”.' },
-  { prompt: 'The report ___ yesterday.', options: ['sent', 'was sent', 'is sending', 'has send'], correctIndex: 1, explanation: 'Use “was + past participle” for the past simple passive.' },
-  { prompt: 'Which phrase is correct?', options: ['less people', 'fewer people', 'fewest people than', 'little people'], correctIndex: 1, explanation: 'Use “fewer” with countable plural nouns such as “people”.' },
-  { prompt: 'If you need help, don’t hesitate ___ me.', options: ['ask', 'asking', 'to ask', 'asked'], correctIndex: 2, explanation: '“Hesitate” is followed by the infinitive: “to ask”.' },
-  { prompt: 'The idiom “break the ice” means to …', options: ['start a friendly conversation', 'end a friendship', 'make a serious mistake', 'avoid meeting people'], correctIndex: 0, explanation: '“Break the ice” means to make people feel more comfortable at the start of a conversation.' },
-  { prompt: 'Which sentence is in the present perfect?', options: ['I finish my work yesterday.', 'I have finished my work.', 'I am finish my work.', 'I will finished my work.'], correctIndex: 1, explanation: 'The present perfect uses “have/has + past participle”.' },
-  { prompt: 'Choose the correct word: “This is the ___ route to the station.”', options: ['more short', 'shortest', 'most short', 'shorterest'], correctIndex: 1, explanation: 'Use “the shortest” for the superlative form of a short adjective.' },
-  { prompt: 'What does “once in a blue moon” mean?', options: ['Very often', 'At night', 'Very rarely', 'At the right time'], correctIndex: 2, explanation: '“Once in a blue moon” means very rarely.' },
-  { prompt: 'Choose the correct sentence.', options: ['I wish I was more confident.', 'I wish I were more confident.', 'I wish I am more confident.', 'I wish I will be more confident.'], correctIndex: 1, explanation: '“I wish I were …” is a standard form for an unreal present situation.' },
-  { prompt: 'Which sentence uses “used to” correctly?', options: ['I used to live near the school.', 'I use to lived near the school.', 'I used living near the school.', 'I am used to live near the school.'], correctIndex: 0, explanation: 'Use “used to + base verb” for a past habit or situation.' },
-  { prompt: 'Choose the correct connector: “I studied hard, ___ I passed the exam.”', options: ['because', 'so', 'although', 'unless'], correctIndex: 1, explanation: '“So” introduces the result.' },
-  { prompt: 'What is a “colleague”?', options: ['A person you work with', 'A person who lives next door', 'A person who sells a house', 'A person who teaches music'], correctIndex: 0, explanation: 'A colleague is someone you work with.' },
-  { prompt: 'Which is the correct indirect question?', options: ['Do you know what time is it?', 'Do you know what time it is?', 'Do you know what is time?', 'Do you know what time does it?'], correctIndex: 1, explanation: 'Indirect questions use statement word order: “what time it is”.' },
-  { prompt: '“I would rather ___ at home tonight.”', options: ['stay', 'to stay', 'staying', 'stayed'], correctIndex: 0, explanation: '“Would rather” is followed by the base verb.' },
-  { prompt: 'What does “take responsibility” mean?', options: ['Accept that something is your duty', 'Avoid making a choice', 'Ask someone else to decide', 'Finish a task quickly'], correctIndex: 0, explanation: 'To take responsibility is to accept ownership of a duty or action.' }
-];
 
 function now() { return Date.now(); }
 function stampMs(value) {
@@ -118,7 +87,7 @@ function publicQuiz(quiz, members, viewerUid) {
     answeredCount: members.filter(member => Number(answers[member.uid]?.questionIndex) === index).length,
     hasAnswered: Boolean(ownAnswer),
     yourChoiceIndex: ownAnswer ? Number(ownAnswer.choiceIndex) : null,
-    currentQuestion: currentQuestion ? { prompt: currentQuestion.prompt, options: currentQuestion.options } : null,
+    currentQuestion: currentQuestion ? { prompt: currentQuestion.prompt, options: currentQuestion.options, category: currentQuestion.category || 'English practice', level: currentQuestion.level || '' } : null,
     lastResult: last ? {
       questionNumber: Number(last.questionIndex || 0) + 1,
       correctAnswer: clean(last.correctAnswer, 120),
@@ -373,14 +342,15 @@ exports.handler = async event => {
       let questionCount = QUIZ_QUESTION_COUNT;
       let isCustom = Array.isArray(body.customQuestions);
       let questions;
-      if (isCustom) questions = customQuizQuestions(body.customQuestions);
+      if (isCustom) {
+        questions = customQuizQuestions(body.customQuestions).map(question => {
+          // Preserve authored choices that refer to other option letters or their position.
+          const positional = /\b(?:all|none|both|any)\s+(?:of\s+)?(?:the\s+)?(?:above|below)\b|\b[A-D]\s*(?:and|or|&)\s*[A-D]\b|\b(?:option|answer|choice)\s+[A-D]\b/i;
+          return [question.prompt, ...question.options].some(value => positional.test(value)) ? question : shuffleQuestion(question);
+        });
+      }
       else {
-        const pool = [...CURATED_QUIZ_BANK];
-        for (let index = pool.length - 1; index > 0; index--) {
-          const otherIndex = crypto.randomInt(index + 1);
-          [pool[index], pool[otherIndex]] = [pool[otherIndex], pool[index]];
-        }
-        questions = pool.slice(0, QUIZ_QUESTION_COUNT);
+        questions = selectQuestions(QUIZ_QUESTION_COUNT);
       }
       questionCount = questions.length;
       await db.runTransaction(async tx => {

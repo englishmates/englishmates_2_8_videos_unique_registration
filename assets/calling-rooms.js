@@ -162,6 +162,7 @@
       return;
     }
     const question = quiz.currentQuestion;
+    setText('roomQuizCategory', [question.category || 'English practice', question.level].filter(Boolean).join(' · '));
     const index = Number(quiz.questionIndex || 0);
     setText('roomQuizQuestionNumber', 'Question ' + (index + 1) + ' of ' + quiz.questionCount + (quiz.type === 'custom' ? ' · Host-created' : ' · English quick quiz'));
     setText('roomQuizQuestion', question.prompt);
@@ -172,8 +173,8 @@
       options.replaceChildren();
       const tones = ['border-sky-300/25 bg-sky-400/[.06] hover:bg-sky-400/[.14]', 'border-violet-300/25 bg-violet-400/[.06] hover:bg-violet-400/[.14]', 'border-fuchsia-300/25 bg-fuchsia-400/[.06] hover:bg-fuchsia-400/[.14]', 'border-cyan-300/25 bg-cyan-400/[.06] hover:bg-cyan-400/[.14]'];
       question.options.forEach((option, choiceIndex) => {
-        const answerButton = button('', 'min-h-12 rounded-xl border px-3 py-3 text-left text-sm font-semibold text-white transition ' + tones[choiceIndex], () => submitRoomQuizAnswer(quiz, choiceIndex), quiz.hasAnswered);
-        const label = make('span', 'inline-flex w-6 h-6 items-center justify-center rounded-full border border-white/15 text-[11px] font-black mr-2', String.fromCharCode(65 + choiceIndex));
+        const answerButton = button('', 'quiz-choice min-h-12 rounded-xl border px-3 py-3 text-left text-sm font-semibold text-white transition ' + tones[choiceIndex], () => submitRoomQuizAnswer(quiz, choiceIndex), quiz.hasAnswered);
+        const label = make('span', 'quiz-choice-letter', String.fromCharCode(65 + choiceIndex));
         const text = make('span', '', option);
         answerButton.append(label, text);
         answerButton.setAttribute('aria-pressed', String(quiz.hasAnswered && quiz.yourChoiceIndex === choiceIndex));

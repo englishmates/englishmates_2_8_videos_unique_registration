@@ -1,0 +1,18 @@
+.quiz-symbol,
+#joinBattleQueue > span:first-child::before,
+#quizBattleRematch::before {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -.18em;
+  background: linear-gradient(135deg, #67e8f9 5%, #a78bfa 95%);
+  -webkit-mask: url("./quiz-mark.svg") center / contain no-repeat;
+  mask: url("./quiz-mark.svg") center / contain no-repeat;
+}
+#joinBattleQueue > span:first-child::before,
+#quizBattleRematch::before { content: ""; margin-right: .35em; }
+#communityVisualIcon.quiz-symbol {
+  width: 4.5rem;
+  height: 4.5rem;
+  filter: drop-shadow(0 0 15px #8b5cf666);
+}

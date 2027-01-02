@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="stylesheet" href="assets/quiz-mark.css">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="assets/appearance.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800&amp;display=swap"><link rel="stylesheet" href="assets/appearance.css">
@@ -25,6 +26,7 @@
   <script src="assets/site-config.js"></script>
   <script src="assets/play-billing.js"></script>
   <link rel="stylesheet" href="assets/site-dynamic.css"><script src="assets/site-content.js?v=20261211-community-visuals" defer></script>
+  <link rel="stylesheet" href="assets/guest-welcome.css?v=2">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -32,12 +34,31 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Englishmates">
   <script src="assets/pwa.js" defer></script>
+  <link rel="stylesheet" href="/assets/brand.css">
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script>
+    (function () {
+      const config = { apiKey: 'AIzaSyCFuF2PBq09cKOHBuoLDoypEgrI1gSmm4c', authDomain: 'englishmates-ratangarh-933f1.firebaseapp.com', projectId: 'englishmates-ratangarh-933f1', storageBucket: 'englishmates-ratangarh-933f1.firebasestorage.app', messagingSenderId: '501474121790', appId: '1:501474121790:web:5097a43a6be4e7bc07996f6' };
+      if (window.firebase && !firebase.apps.length) firebase.initializeApp(config);
+      window.EMGuestWelcomeConfig = {
+        storageKey: 'englishmates:calling-community-guest:v1', thresholdMs: 180000,
+        kicker: 'Calling Community · Guest preview',
+        title: 'Ready to practise with real learners?',
+        description: 'You can explore the feature previews without an account. Create a free adult learner account to match with people, join live rooms and save your practice.',
+        signupUrl: './community-profile.html', signupLabel: 'Create free account',
+        loginUrl: './community-profile.html?account=login', loginLabel: 'Already a member? Sign in',
+        guestLabel: 'Keep exploring the preview'
+      };
+    }());
+  </script>
+  <script src="assets/guest-welcome.js?v=2" defer></script>
 </head>
 <body>
   <div class="fixed inset-0 grid-bg opacity-30 pointer-events-none"></div>
   <header class="fixed top-0 left-0 right-0 z-50 glass">
     <nav class="max-w-7xl mx-auto h-[74px] px-4 lg:px-8 flex items-center justify-between">
-      <a href="./" class="flex items-center gap-3" aria-label="Englishmates home"><img src="assets/englishmates-logo.jpg" alt="Englishmates logo" class="w-[190px] sm:w-[220px] h-auto object-contain"></a>
+      <a href="./" class="flex items-center gap-3" aria-label="Englishmates home"><img src="/assets/englishmates-official-logo.jpg" alt="Englishmates" class="em-brand-logo"></a>
       <div class="hidden md:flex items-center gap-7 text-sm font-semibold">
         <a class="nav-link" href="./#programs">Programs</a>
         <a class="nav-link" href="./#tutor-preview">Find a Tutor</a>
@@ -71,23 +92,23 @@
           </div>
         </div>
         <aside class="lg:col-span-5 card rounded-[2rem] p-5 sm:p-7 flex flex-col">
-          <div class="flex items-start justify-between gap-3"><div><p class="text-xs uppercase tracking-[.18em] font-extrabold text-violet-300">Choose your practice</p><h2 class="text-2xl font-extrabold text-white mt-2">Three ways to speak and play</h2></div><span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-200"><i data-lucide="sparkles" class="w-5 h-5"></i></span></div>
+          <div class="flex items-start justify-between gap-3"><div><p class="text-xs uppercase tracking-[.18em] font-extrabold text-violet-300">3-minute guest preview · no account needed</p><h2 class="text-2xl font-extrabold text-white mt-2">Three ways to speak and play</h2></div><span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-200"><i data-lucide="sparkles" class="w-5 h-5"></i></span></div>
           <div id="communityCinematicStage" class="community-cinematic-stage relative overflow-hidden rounded-3xl mt-5 aspect-[16/10] min-h-[220px] border border-white/10 bg-gradient-to-br from-blue-950 via-violet-950 to-slate-950" aria-label="Calling Community feature preview">
             <div data-community-visual-fallback class="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_70%_20%,rgba(139,92,246,.55),transparent_42%),radial-gradient(ellipse_at_20%_80%,rgba(14,165,233,.35),transparent_45%)]"><div class="text-center"><span id="communityVisualIcon" class="text-6xl drop-shadow-[0_0_28px_rgba(167,139,250,.65)]" aria-hidden="true">📞</span><p class="text-white/70 text-xs uppercase tracking-[.28em] mt-4">Your next conversation starts here</p></div></div>
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-transparent pointer-events-none"></div>
             <div class="absolute inset-x-0 bottom-0 p-5 sm:p-6 pointer-events-none"><p id="communityVisualKicker" class="text-cyan-200 text-[10px] font-black tracking-[.22em] uppercase">One-to-one speaking</p><h3 id="communityVisualTitle" class="text-2xl sm:text-3xl font-black text-white mt-2">Talk with a stranger</h3><p id="communityVisualDescription" class="text-sm text-white/75 mt-2 max-w-sm">Meet a learner and practise English in a private audio call.</p></div>
           </div>
-          <div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="Choose a Calling Community preview"><button type="button" class="community-visual-choice" data-community-visual="talk" aria-pressed="true">📞 <span>1:1 Talk</span></button><button type="button" class="community-visual-choice" data-community-visual="rooms" aria-pressed="false">👥 <span>Topic Rooms</span></button><button type="button" class="community-visual-choice" data-community-visual="quiz" aria-pressed="false">⚔️ <span>Quiz Challenge</span></button></div>
+          <div class="grid grid-cols-3 gap-2 mt-3" role="group" aria-label="Choose a Calling Community preview"><button type="button" class="community-visual-choice" data-community-visual="talk" aria-pressed="true">📞 <span>1:1 Talk</span></button><button type="button" class="community-visual-choice" data-community-visual="rooms" aria-pressed="false">👥 <span>Topic Rooms</span></button><button type="button" class="community-visual-choice" data-community-visual="quiz" aria-pressed="false"><span class="quiz-symbol" aria-hidden="true"></span> <span>Quiz Challenge</span></button></div>
           <div class="flex items-center justify-between gap-3 mt-3"><p class="text-xs text-slate-400">Muted cinematic previews · choose a mode</p><button id="communityPreviewToggle" type="button" class="text-xs font-bold text-cyan-200 hover:text-white" aria-pressed="false">Pause previews</button></div>
-          <a href="./community-profile.html" class="mt-5 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 font-extrabold text-white bg-gradient-to-r from-blue-500 to-violet-500 hover:brightness-110 transition shadow-lg shadow-violet-950/35">Sign up and start practising <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
-          <p class="text-xs text-slate-400 text-center leading-5 mt-3">Create an account, verify your email, then build your profile one question at a time.</p>
+          <a href="./community-profile.html" class="mt-5 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 font-extrabold text-white bg-gradient-to-r from-blue-500 to-violet-500 hover:brightness-110 transition shadow-lg shadow-violet-950/35">Create an account for live practice <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+          <p class="text-xs text-slate-400 text-center leading-5 mt-3">Explore these previews first. Real partner calls and rooms require a verified account, adult eligibility and speech-moderation consent.</p>
         </aside>
       </div>
     </section>
 
     <section class="max-w-7xl mx-auto px-4 lg:px-8 py-8 relative" aria-labelledby="community-steps-title">
-      <div class="card rounded-[2rem] p-6 sm:p-8"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="text-violet-300 text-xs font-extrabold uppercase tracking-[.2em]">Easy to join</p><h2 id="community-steps-title" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">Sign up. Set your pace. Start practising.</h2></div><a href="./community-profile.html" class="text-sm font-bold text-cyan-200 hover:text-white">Create your profile →</a></div>
-        <ol class="grid sm:grid-cols-3 gap-3 mt-6"><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">01</span><h3 class="font-bold text-white mt-2">Create and verify</h3><p class="text-xs leading-5 text-slate-400 mt-1">Sign up with email or Google, then verify your email address.</p></li><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">02</span><h3 class="font-bold text-white mt-2">Answer one step at a time</h3><p class="text-xs leading-5 text-slate-400 mt-1">Choose your adult age confirmation, English level, interests and speaking goal in a guided profile.</p></li><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">03</span><h3 class="font-bold text-white mt-2">Get access</h3><p class="text-xs leading-5 text-slate-400 mt-1">After you submit the complete profile and required consent, access activates automatically.</p></li></ol>
+      <div class="card rounded-[2rem] p-6 sm:p-8"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="text-violet-300 text-xs font-extrabold uppercase tracking-[.2em]">Easy to join</p><h2 id="community-steps-title" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">Explore first. Join when you’re ready.</h2></div><a href="./community-profile.html" class="text-sm font-bold text-cyan-200 hover:text-white">Create an account for live practice →</a></div>
+        <ol class="grid sm:grid-cols-3 gap-3 mt-6"><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">01</span><h3 class="font-bold text-white mt-2">Try the guest preview</h3><p class="text-xs leading-5 text-slate-400 mt-1">Explore one-to-one talk, topic rooms and quiz-battle previews for three minutes without signing in.</p></li><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">02</span><h3 class="font-bold text-white mt-2">Create and verify</h3><p class="text-xs leading-5 text-slate-400 mt-1">When you’re ready to meet learners, sign up with email or Google and verify your email.</p></li><li class="rounded-2xl border border-white/10 bg-white/[.035] p-4"><span class="text-violet-300 text-xs font-black">03</span><h3 class="font-bold text-white mt-2">Set up and practise</h3><p class="text-xs leading-5 text-slate-400 mt-1">Confirm adult eligibility, choose your level and interests, then review speech-moderation consent before live audio.</p></li></ol>
       </div>
       <details class="card rounded-2xl p-5 mt-4"><summary class="cursor-pointer list-none flex items-center justify-between gap-4 font-bold text-white"><span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i> View more: pricing, privacy and safety</span><span class="text-cyan-200 text-sm">Open</span></summary><div class="grid md:grid-cols-2 gap-5 border-t border-white/10 mt-4 pt-4 text-sm text-slate-300"><div><h3 class="font-bold text-white">Pricing</h3><p class="leading-6 mt-2">Get 10 minutes of calling each day for free. The optional pass is ₹299 for 365 days, paid once and not auto-renewing. Live speech processing may have separate service costs.</p><h3 class="font-bold text-white mt-4">Privacy</h3><p class="leading-6 mt-2">Partners do not see your email, phone number, home address or exact location. Full call audio and English transcripts are not stored. If you explicitly consent, short microphone segments are processed live by Google Speech-to-Text; only Hindi-flagged text excerpts may be kept for up to 30 days for moderation review.</p></div><div><h3 class="font-bold text-white">Safety and eligibility</h3><ul class="space-y-2 leading-6 mt-2"><li>• The community is for adults in India; eligibility is checked before matching.</li><li>• Microphone access is requested only after both learners accept a call.</li><li>• End, block and report controls are available. Automated language detection can make mistakes; an administrator can review reported issues.</li><li>• Practice is audio-only. No camera stream is used.</li></ul></div></div></details>
     </section>
@@ -100,11 +121,11 @@
   </script>
   <script>
     const visualButtons=[...document.querySelectorAll('[data-community-visual]')];
-    const visualCopy={talk:['One-to-one speaking','Talk with a stranger','Meet a learner and practise English in a private audio call.','📞'],rooms:['Live group practice','Join a topic room','Meet learners in a hosted room and practise around one shared topic.','👥'],quiz:['Friendly competition','Quiz Challenge','Match one-to-one, answer English questions and see your score together.','⚔️']};
+    const visualCopy={talk:['One-to-one speaking','Talk with a stranger','Meet a learner and practise English in a private audio call.','📞'],rooms:['Live group practice','Join a topic room','Meet learners in a hosted room and practise around one shared topic.','👥'],quiz:['Friendly competition','Quiz Challenge','Match one-to-one, answer English questions and see your score together.','']};
     let previewPaused=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const toggle=document.getElementById('communityPreviewToggle');
     let communityPreviewIndex=0,communityPreviewTimer;
-    function showCommunityVisual(key){const copy=visualCopy[key]||visualCopy.talk;document.getElementById('communityVisualKicker').textContent=copy[0];document.getElementById('communityVisualTitle').textContent=copy[1];document.getElementById('communityVisualDescription').textContent=copy[2];document.getElementById('communityVisualIcon').textContent=copy[3];visualButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.communityVisual===key)));window.EMSiteContent?.selectCommunityVisual(key);const preview=document.getElementById('communityVisualMedia');if(preview instanceof HTMLVideoElement){if(previewPaused)preview.pause();else preview.play().catch(()=>{})}}
+    function showCommunityVisual(key){const copy=visualCopy[key]||visualCopy.talk;document.getElementById('communityVisualKicker').textContent=copy[0];document.getElementById('communityVisualTitle').textContent=copy[1];document.getElementById('communityVisualDescription').textContent=copy[2];document.getElementById('communityVisualIcon').textContent=copy[3];document.getElementById('communityVisualIcon').classList.toggle('quiz-symbol',key==='quiz');visualButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.communityVisual===key)));window.EMSiteContent?.selectCommunityVisual(key);const preview=document.getElementById('communityVisualMedia');if(preview instanceof HTMLVideoElement){if(previewPaused)preview.pause();else preview.play().catch(()=>{})}}
     function startCommunityPreviewTimer(){clearInterval(communityPreviewTimer);if(previewPaused)return;communityPreviewTimer=setInterval(()=>{communityPreviewIndex=(communityPreviewIndex+1)%visualButtons.length;showCommunityVisual(visualButtons[communityPreviewIndex].dataset.communityVisual)},7500)}
     visualButtons.forEach(button=>button.addEventListener('click',()=>{communityPreviewIndex=visualButtons.indexOf(button);showCommunityVisual(button.dataset.communityVisual)}));
     toggle.addEventListener('click',()=>{previewPaused=!previewPaused;toggle.setAttribute('aria-pressed',String(previewPaused));toggle.textContent=previewPaused?'Play previews':'Pause previews';const preview=document.getElementById('communityVisualMedia');if(preview instanceof HTMLVideoElement){if(previewPaused)preview.pause();else preview.play().catch(()=>{})}if(previewPaused)clearInterval(communityPreviewTimer);else startCommunityPreviewTimer()});

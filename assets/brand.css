@@ -1,0 +1,38 @@
+.em-brand-logo {
+  display: block;
+  width: clamp(142px, 18vw, 208px);
+  max-height: 54px;
+  height: auto;
+  aspect-ratio: 4 / 1;
+  object-fit: contain;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  background: #000;
+}
+.em-brand-logo--auth {
+  width: min(100%, 260px);
+  max-height: 66px;
+  margin-inline: auto;
+}
+.em-brand-logo--footer {
+  width: min(100%, 230px);
+  max-height: 58px;
+}
+.em-brand-logo--offline {
+  width: min(100%, 260px);
+  max-height: 66px;
+  margin: 0 auto 22px;
+}
+.em-brand-logo--404 {
+  width: min(100%, 198px);
+  max-height: 50px;
+  margin-inline: auto;
+}
+.em-brand-link {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+@media (max-width: 420px) {
+  .em-brand-logo { width: 142px; max-height: 40px; }
+}

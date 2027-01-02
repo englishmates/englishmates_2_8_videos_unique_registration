@@ -255,11 +255,47 @@
       await refreshDashboard();
     }
   }
+  function renderQuizSummary(summary) {
+    const target = $('quizBattleSkillSummary');
+    if (!target) return;
+    target.replaceChildren();
+    if (!summary?.total) return;
+    const title = document.createElement('h5');
+    title.textContent = 'Your practice snapshot';
+    const total = document.createElement('p');
+    total.textContent = summary.correct + ' of ' + summary.total + ' correct in this round. Difficulty groups give a practice signal, not a formal level assessment.';
+    target.append(title, total);
+    const levels = document.createElement('div');
+    levels.className = 'quiz-skill-levels';
+    (summary.levels || []).forEach(group => {
+      const row = document.createElement('div');
+      const label = document.createElement('span');
+      label.textContent = group.name + ' · ' + group.correct + '/' + group.total;
+      const track = document.createElement('span');
+      track.className = 'quiz-skill-track';
+      const fill = document.createElement('span');
+      fill.style.width = Math.round(100 * group.correct / group.total) + '%';
+      track.append(fill); row.append(label, track); levels.append(row);
+    });
+    target.append(levels);
+    const details = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.textContent = 'See results by topic';
+    const list = document.createElement('ul');
+    (summary.topics || []).forEach(group => {
+      const item = document.createElement('li');
+      item.textContent = group.name + ' · ' + group.correct + '/' + group.total;
+      list.append(item);
+    });
+    details.append(heading, list); target.append(details);
+  }
   function renderQuizBattle(battle) {
     const card = $('quizBattleCard');
     show('quizBattleCard', !!battle);
     if (!battle) { clearInterval(battleTicker); battleTicker = null; battleRenderKey = ''; return; }
     const question = battle.currentQuestion;
+    const category = $('quizBattleCategory');
+    if (category) category.textContent = [question?.category || 'English practice', question?.level].filter(Boolean).join(' · ');
     const reveal = ['revealing', 'completed'].includes(battle.status);
     $('quizBattleQuestionNumber').textContent = battle.status === 'completed' ? 'Final score · 10 questions' : `Question ${Math.min(10, Number(battle.questionNumber || 1))} of ${Number(battle.questionCount || 10)}`;
     const progress = card.querySelector('[role="progressbar"]');
@@ -282,8 +318,10 @@
       (question?.options || []).forEach((choice, index) => {
         const answer = document.createElement('button');
         answer.type = 'button';
-        answer.className = `min-h-14 rounded-xl border px-3 py-3 text-left text-sm font-bold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${tones[index]}`;
-        answer.textContent = `${String.fromCharCode(65 + index)}. ${choice}`;
+        answer.className = `quiz-choice min-h-14 rounded-xl border px-3 py-3 text-left text-sm font-bold text-white transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${tones[index]}`;
+        const letter = document.createElement('span'); letter.className = 'quiz-choice-letter'; letter.textContent = String.fromCharCode(65 + index);
+        const label = document.createElement('span'); label.textContent = choice;
+        answer.append(letter, label);
         answer.disabled = battle.status !== 'active' || battle.hasAnswered;
         if (reveal) {
           if (index === question?.correctIndex) answer.className += ' !border-emerald-300/60 !bg-emerald-400/20';
@@ -299,6 +337,7 @@
         $('quizBattleResultTitle').textContent = battle.isDraw ? '🤝 It’s a draw!' : battle.winnerIsMe ? '🏆 You won the English Battle!' : 'Quiz complete — your opponent won this round.';
         const scoreText = (battle.scores || []).map(entry => `${entry.isMe ? 'You' : (entry.alias || 'Opponent')}: ${Number(entry.score || 0)} points`).join(' · ');
         $('quizBattleResultText').textContent = `${scoreText}. Your result is saved in History.`;
+        renderQuizSummary(battle.skillSummary);
         show('quizBattleRematch', true);
       } else show('quizBattleResult', false);
       if (battle.status === 'revealing') {
@@ -414,7 +453,7 @@
     $('joinBattleQueue').disabled = !!queue || !!session;
     $('joinBattleQueue').classList.toggle('opacity-60', !!queue || !!session);
     $('joinQueue').querySelector('span').textContent = queue?.mode === 'talk' ? 'Searching for a talk partner…' : '📞 Talk with a stranger';
-    $('joinBattleQueue').querySelector('span').textContent = queue?.mode === 'quiz-battle' ? 'Searching for an opponent…' : '⚔️ English Battle';
+    $('joinBattleQueue').querySelector('span').textContent = queue?.mode === 'quiz-battle' ? 'Searching for an opponent…' : 'English Battle';
     show('queueStatus', !!queue);
     clearInterval(queueTicker);
     if (queue) {
@@ -458,12 +497,52 @@
     if (active) { syncCallControls(session); renderMessages(session); renderQuizBattle(isBattle ? session.quizBattle : null); }
     else renderQuizBattle(null);
   }
+  let dashboardRequest = null, quizRequest = null, lastDashboardAt = 0, pollRunning = false;
   async function refreshDashboard() {
     if (!auth?.currentUser?.emailVerified) return;
-    try { state = await api('GET'); renderProfile(state.profile); if (state.profile?.status === 'approved') renderMatching(state); }
-    catch (error) { if (error.status === 404) { state = { profile: null }; renderProfile(null); return; } message('profileMessage', error.message, true); }
+    if (quizRequest) await quizRequest;
+    if (dashboardRequest) return dashboardRequest;
+    dashboardRequest = (async () => {
+      try { state = await api('GET'); lastDashboardAt = Date.now(); renderProfile(state.profile); if (state.profile?.status === 'approved') renderMatching(state); }
+      catch (error) { if (error.status === 404) { state = { profile: null }; renderProfile(null); return; } message('profileMessage', error.message, true); }
+    })();
+    try { await dashboardRequest; } finally { dashboardRequest = null; }
   }
-  async function pollDashboard() { if (!document.hidden) await refreshDashboard(); poll = setTimeout(pollDashboard, state?.session || state?.queue ? 4000 : 15000); }
+  async function refreshQuizBattle() {
+    if (dashboardRequest) return dashboardRequest;
+    if (quizRequest) return quizRequest;
+    const sessionId = state?.session?.id;
+    if (!sessionId || !auth?.currentUser?.emailVerified) return;
+    quizRequest = (async () => {
+      try {
+        const url = new URL(Englishmates.api('calling-community'), location.href);
+        url.searchParams.set('quiz', '1');
+        const response = await fetch(url, { headers: { Authorization: 'Bearer ' + await token() }, cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok || !result.ok) return;
+        if (state?.session?.id !== sessionId || result.sessionId !== sessionId || !result.quizBattle) return;
+        state.session.quizBattle = result.quizBattle;
+        renderQuizBattle(result.quizBattle);
+      } catch (_) { /* The next poll can recover from a temporary connection failure. */ }
+    })();
+    try { await quizRequest; } finally { quizRequest = null; }
+  }
+  async function pollDashboard() {
+    if (pollRunning) return;
+    pollRunning = true;
+    try {
+      if (!document.hidden) {
+        const activeQuiz = state?.session?.activityType === 'quiz-battle' && ['active', 'revealing'].includes(state.session.quizBattle?.status);
+        if (activeQuiz && Date.now() - lastDashboardAt < 12000) await refreshQuizBattle();
+        else await refreshDashboard();
+      }
+    } finally {
+      pollRunning = false;
+      const activeQuiz = state?.session?.activityType === 'quiz-battle' && ['active', 'revealing'].includes(state.session.quizBattle?.status);
+      clearTimeout(poll);
+      poll = setTimeout(pollDashboard, activeQuiz ? 1500 : state?.session || state?.queue ? 4000 : 15000);
+    }
+  }
   window.addEventListener('calling-speech-blocked', async event => { if (event.detail?.contextType !== 'session' || event.detail?.contextId !== joinedSessionId) return; await leaveAudio(); message('matchingMessage', event.detail?.message || 'Audio access blocked after repeated Hindi speech detection.', true); });
   window.addEventListener('calling-quota-exhausted', async event => { if (event.detail?.contextType !== 'session' || event.detail?.contextId !== joinedSessionId) return; await leaveAudio(); message('matchingMessage', event.detail?.message || 'Today’s 10 free minutes are used. Choose a Calling Community pass to continue.', true); });
   window.addEventListener('calling-speech-error', async event => { if (event.detail?.contextType !== 'session' || event.detail?.contextId !== joinedSessionId) return; await leaveAudio(); message('matchingMessage', event.detail?.message || 'Live language moderation is unavailable, so audio was stopped.', true); });
@@ -482,7 +561,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
       message('matchingMessage', result.message || 'Searching for another English Battle opponent.');
       await refreshDashboard();
     } catch (error) { message('matchingMessage', error.message, true); }
-    finally { button.disabled = false; button.textContent = '⚔️ Find another opponent'; }
+    finally { button.disabled = false; button.textContent = 'Find another opponent'; }
   }
   async function loadAgora() { if (window.AgoraRTC) return window.AgoraRTC; await new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://download.agora.io/sdk/release/AgoraRTC_N-4.23.2.js'; script.onload = resolve; script.onerror = () => reject(new Error('The audio service could not load.')); document.head.appendChild(script); }); return window.AgoraRTC; }
   async function leaveAudio() { window.LiveParticipants?.clear('call:'); if (window.CallingSpeech) window.CallingSpeech.stop('session'); stopCallTopicRotation(); if (microphone) { microphone.stop(); microphone.close(); microphone = null; } if (agoraClient) { await agoraClient.leave().catch(() => {}); agoraClient = null; } remoteAudioTrack = null; joinedSessionId = null; muted = false; callPaused = false; show('startAudio', true); show('muteCall', false); show('pauseCall', false); $('startAudio').disabled = false; $('startAudio').textContent = 'Join audio call'; $('muteCall').textContent = 'Mute microphone'; $('pauseCall').textContent = 'Pause call'; }
@@ -540,6 +619,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
   async function initialise() {
     bindCommunityTabs();
     try { if (!firebase.apps.length) firebase.initializeApp(config); auth = firebase.auth(); } catch (error) { message('authMessage', 'Firebase could not start. Please check the site configuration.', true); return; }
+    if (new URLSearchParams(window.location.search).get('account') === 'login') setAuthMode(false);
     $('registerTab').addEventListener('click', () => setAuthMode(true)); $('loginTab').addEventListener('click', () => setAuthMode(false));
     $('registerForm').addEventListener('submit', async event => { event.preventDefault(); if (!$('speechConsentSignup').checked) { message('authMessage', 'Accept the speech moderation consent before creating an account.', true); return; } $('speechConsentProfile').checked = true; try { const result = await auth.createUserWithEmailAndPassword($('registerEmail').value.trim(), $('registerPassword').value); await result.user.updateProfile({ displayName: $('registerName').value.trim() }); await sendVerification(result.user); message('authMessage', 'Account created. Check your inbox for the verification link.'); } catch (error) { message('authMessage', friendly(error), true); } });
     $('loginForm').addEventListener('submit', async event => { event.preventDefault(); try { await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPassword').value); } catch (error) { message('authMessage', friendly(error), true); } });

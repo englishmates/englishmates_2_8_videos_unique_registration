@@ -1,7 +1,9 @@
 (function () {
   'use strict';
-  const key = 'englishmates:guest-welcome:v1';
-  const threshold = 60000;
+  const options = window.EMGuestWelcomeConfig && typeof window.EMGuestWelcomeConfig === 'object' ? window.EMGuestWelcomeConfig : {};
+  const key = typeof options.storageKey === 'string' && options.storageKey ? options.storageKey : 'englishmates:guest-welcome:v1';
+  const requestedThreshold = Number(options.thresholdMs);
+  const threshold = Number.isFinite(requestedThreshold) ? Math.max(5000, Math.min(10 * 60 * 1000, requestedThreshold)) : 60000;
   let elapsed = 0, started = null, timer = null, signedIn = false, ready = false, panel = null, dismissed = false;
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || '{}');
@@ -33,12 +35,20 @@
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-labelledby', 'guestWelcomeTitle');
     panel.innerHTML = '<button type="button" class="guest-welcome-close" aria-label="Dismiss account invitation">×</button>' +
-      '<p class="guest-welcome-kicker">Englishmates · Free account</p>' +
-      '<h2 id="guestWelcomeTitle">Keep your learning in one place</h2>' +
-      '<p>Save your learning progress and return to your courses whenever you need them.</p>' +
-      '<div class="guest-welcome-actions"><a class="guest-welcome-primary" href="./student-dashboard.html?account=signup#account">Sign up free</a>' +
-      '<a class="guest-welcome-login" href="./student-dashboard.html?account=login#account">Log in</a>' +
-      '<button type="button" class="guest-welcome-guest">Continue as guest</button></div>';
+      '<p class="guest-welcome-kicker"></p><h2 id="guestWelcomeTitle"></h2><p class="guest-welcome-description"></p>' +
+      '<div class="guest-welcome-actions"><a class="guest-welcome-primary"></a><a class="guest-welcome-login"></a>' +
+      '<button type="button" class="guest-welcome-guest"></button></div>';
+    panel.querySelector('.guest-welcome-kicker').textContent = options.kicker || 'Englishmates · Free account';
+    panel.querySelector('#guestWelcomeTitle').textContent = options.title || 'Keep your learning in one place';
+    panel.querySelector('.guest-welcome-description').textContent = options.description || 'Save your learning progress and return to your courses whenever you need them.';
+    const signup = panel.querySelector('.guest-welcome-primary');
+    signup.href = options.signupUrl || './student-dashboard.html?account=signup#account';
+    signup.textContent = options.signupLabel || 'Sign up free';
+    const login = panel.querySelector('.guest-welcome-login');
+    login.href = options.loginUrl || './student-dashboard.html?account=login#account';
+    login.textContent = options.loginLabel || 'Log in';
+    const guest = panel.querySelector('.guest-welcome-guest');
+    guest.textContent = options.guestLabel || 'Continue as guest';
     panel.querySelectorAll('button, a').forEach(control => control.addEventListener('click', dismiss));
     document.body.appendChild(panel);
   }
